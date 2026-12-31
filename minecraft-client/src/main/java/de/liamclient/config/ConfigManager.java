@@ -12,11 +12,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import de.liamclient.LiamClient;
+import de.liamclient.Modules;
+import de.liamclient.misc.Friends;
 import de.liamclient.module.HudModule;
 import de.liamclient.module.Module;
-import de.liamclient.module.ModuleManager;
+import de.liamclient.setting.Setting;
 
-/** Stores which modules are on and where the HUD boxes are (config/liamclient.json). */
+/** Stores modules, keys, settings, HUD positions and friends (config/liamclient.json). */
 public final class ConfigManager {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
@@ -26,24 +28,23 @@ public final class ConfigManager {
 		this.file = file;
 	}
 
-	public void load(ModuleManager modules) {
+	public void load() {
 		if (!Files.exists(file)) {
+			Modules.applyDefaults();
 			return;
 		}
+		Modules.applyDefaults();
 		try {
 			JsonObject root = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
-			for (Module module : modules.all()) {
-				JsonElement element = root.get(module.id());
-				if (element == null || !element.isJsonObject()) {
-					continue;
+			JsonObject modules = object(root, "modules");
+			for (Module module : Modules.all()) {
+				JsonObject entry = object(modules, module.id());
+				if (entry.size() > 0) {
+					read(module, entry);
 				}
-				JsonObject entry = element.getAsJsonObject();
-				if (entry.has("enabled")) {
-					module.setEnabled(entry.get("enabled").getAsBoolean());
-				}
-				if (module instanceof HudModule hud && entry.has("x") && entry.has("y")) {
-					hud.setRelativePosition(entry.get("x").getAsDouble(), entry.get("y").getAsDouble());
-				}
+			}
+			if (root.has("friends")) {
+				root.getAsJsonArray("friends").forEach(name -> Friends.add(name.getAsString()));
 			}
 		} catch (IOException | RuntimeException exception) {
 			// A broken file must never stop the game from starting.
@@ -51,17 +52,49 @@ public final class ConfigManager {
 		}
 	}
 
-	public void save(ModuleManager modules) {
-		JsonObject root = new JsonObject();
-		for (Module module : modules.all()) {
+	private static void read(Module module, JsonObject entry) {
+		JsonObject settings = object(entry, "settings");
+		for (Setting<?> setting : module.settings()) {
+			if (settings.has(setting.id())) {
+				setting.fromJson(settings.get(setting.id()));
+			}
+		}
+		if (entry.has("key")) {
+			module.setKey(entry.get("key").getAsInt());
+		}
+		if (entry.has("favorite")) {
+			module.setFavorite(entry.get("favorite").getAsBoolean());
+		}
+		if (module instanceof HudModule hud && entry.has("x") && entry.has("y")) {
+			hud.setRelativePosition(entry.get("x").getAsDouble(), entry.get("y").getAsDouble());
+		}
+		// Last, so that onEnable already sees the settings.
+		if (entry.has("enabled") && module.toggleable() && module.remembersState()) {
+			module.setEnabled(entry.get("enabled").getAsBoolean());
+		}
+	}
+
+	public void save() {
+		JsonObject modules = new JsonObject();
+		for (Module module : Modules.all()) {
 			JsonObject entry = new JsonObject();
 			entry.addProperty("enabled", module.isEnabled());
+			entry.addProperty("key", module.key());
+			entry.addProperty("favorite", module.isFavorite());
 			if (module instanceof HudModule hud) {
 				entry.addProperty("x", hud.relativeX());
 				entry.addProperty("y", hud.relativeY());
 			}
-			root.add(module.id(), entry);
+			JsonObject settings = new JsonObject();
+			for (Setting<?> setting : module.settings()) {
+				settings.add(setting.id(), setting.toJson());
+			}
+			entry.add("settings", settings);
+			modules.add(module.id(), entry);
 		}
+		JsonObject root = new JsonObject();
+		root.add("modules", modules);
+		root.add("friends", GSON.toJsonTree(Friends.all()));
 		try {
 			Files.createDirectories(file.getParent());
 			Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
@@ -70,5 +103,10 @@ public final class ConfigManager {
 		} catch (IOException exception) {
 			LiamClient.LOGGER.warn("Could not save {}", file, exception);
 		}
+	}
+
+	private static JsonObject object(JsonObject parent, String name) {
+		JsonElement element = parent.get(name);
+		return element != null && element.isJsonObject() ? element.getAsJsonObject() : new JsonObject();
 	}
 }

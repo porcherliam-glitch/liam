@@ -3,6 +3,8 @@ package de.liamclient.hud;
 import java.util.ArrayList;
 import java.util.List;
 
+import de.liamclient.gui.Draw;
+import de.liamclient.gui.Theme;
 import de.liamclient.module.HudModule;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -16,10 +18,10 @@ public final class ArmorModule extends HudModule {
 			EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND
 	};
 	private static final int ROW = 18;
-	private static final int WIDTH = 46;
+	private static final int WIDTH = 50;
 
 	public ArmorModule() {
-		super("armor", "Rüstung und Haltbarkeit", true, 0.99, 0.75);
+		super("armor", "Rüstung", "Rüstung und Haltbarkeit.", 0.99, 0.78);
 	}
 
 	@Override
@@ -29,19 +31,20 @@ public final class ArmorModule extends HudModule {
 
 	@Override
 	public int height(Minecraft client, boolean preview) {
-		return items(client, preview).size() * ROW;
+		return items(client, preview).size() * ROW + 4;
 	}
 
 	@Override
 	public void draw(GuiGraphics graphics, Minecraft client, int x, int y, boolean preview) {
-		int rowY = y;
+		Draw.pill(graphics, x, y, WIDTH, height(client, preview));
+		int rowY = y + 2;
 		for (ItemStack stack : items(client, preview)) {
-			graphics.renderItem(stack, x + 1, rowY + 1);
+			graphics.renderItem(stack, x + 4, rowY + 1);
 			if (stack.isDamageableItem()) {
 				int left = stack.getMaxDamage() - stack.getDamageValue();
-				graphics.drawString(client.font, String.valueOf(left), x + 20, rowY + 5, color(left, stack.getMaxDamage()));
+				graphics.drawString(client.font, String.valueOf(left), x + 23, rowY + 5, color(left, stack.getMaxDamage()));
 			} else if (stack.getCount() > 1) {
-				graphics.drawString(client.font, "x" + stack.getCount(), x + 20, rowY + 5, TEXT);
+				graphics.drawString(client.font, "x" + stack.getCount(), x + 23, rowY + 5, Theme.TEXT);
 			}
 			rowY += ROW;
 		}
@@ -67,8 +70,8 @@ public final class ArmorModule extends HudModule {
 	private static int color(int left, int max) {
 		double share = (double) left / max;
 		if (share > 0.5) {
-			return 0xFF55FF55;
+			return 0xFF55FF88;
 		}
-		return share > 0.2 ? 0xFFFFFF55 : 0xFFFF5555;
+		return share > 0.2 ? 0xFFFFDD55 : 0xFFFF6B6B;
 	}
 }

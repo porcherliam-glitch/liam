@@ -1,5 +1,8 @@
 package de.liamclient.hud;
 
+import de.liamclient.Modules;
+import de.liamclient.gui.Draw;
+import de.liamclient.gui.Theme;
 import de.liamclient.module.HudModule;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -12,15 +15,10 @@ public final class KeystrokesModule extends HudModule {
 	private static final int GAP = 2;
 	private static final int WIDTH = 3 * KEY + 2 * GAP;
 	private static final int BAR = 12;
-	private static final int HEIGHT = 2 * KEY + KEY + BAR + 3 * GAP;
-	private static final int PRESSED = 0xC0FFFFFF;
-	private static final int PRESSED_TEXT = 0xFF000000;
+	private static final int HEIGHT = 3 * KEY + BAR + 3 * GAP;
 
-	private final CpsModule cps;
-
-	public KeystrokesModule(CpsModule cps) {
-		super("keystrokes", "Tastenanzeige", true, 0.01, 0.5);
-		this.cps = cps;
+	public KeystrokesModule() {
+		super("keystrokes", "Tastenanzeige", "Gedrückte Tasten und Maustasten.", 0.01, 0.62);
 	}
 
 	@Override
@@ -44,17 +42,17 @@ public final class KeystrokesModule extends HudModule {
 		key(graphics, client, options.keyRight, "D", x + 2 * step, y + step, KEY, KEY);
 
 		int mouseWidth = (WIDTH - GAP) / 2;
-		key(graphics, client, options.keyAttack, "LMB " + cps.leftCps(), x, y + 2 * step, mouseWidth, KEY);
-		key(graphics, client, options.keyUse, "RMB " + cps.rightCps(), x + mouseWidth + GAP, y + 2 * step, mouseWidth, KEY);
+		key(graphics, client, options.keyAttack, "L " + Modules.CPS.leftCps(), x, y + 2 * step, mouseWidth, KEY);
+		key(graphics, client, options.keyUse, "R " + Modules.CPS.rightCps(), x + mouseWidth + GAP, y + 2 * step, mouseWidth, KEY);
 
 		key(graphics, client, options.keyJump, "———", x, y + 3 * step, WIDTH, BAR);
 	}
 
 	private void key(GuiGraphics graphics, Minecraft client, KeyMapping mapping, String label, int x, int y, int width, int height) {
 		boolean pressed = mapping.isDown();
-		graphics.fill(x, y, x + width, y + height, pressed ? PRESSED : BACKGROUND);
+		Draw.round(graphics, x, y, width, height, 4, pressed ? Theme.accent() : Theme.PILL);
 		int textX = x + (width - client.font.width(label)) / 2;
 		int textY = y + (height - client.font.lineHeight) / 2 + 1;
-		graphics.drawString(client.font, label, textX, textY, pressed ? PRESSED_TEXT : TEXT, false);
+		graphics.drawString(client.font, label, textX, textY, Theme.TEXT, false);
 	}
 }

@@ -9,47 +9,47 @@ import net.minecraft.client.gui.GuiGraphics;
  * or GUI scale changes.
  */
 public abstract class HudModule extends Module {
-	public static final int BACKGROUND = 0x80000000;
-	public static final int TEXT = 0xFFFFFFFF;
-
 	private double relativeX;
 	private double relativeY;
 
-	protected HudModule(String id, String name, boolean enabledByDefault, double defaultX, double defaultY) {
-		super(id, name, enabledByDefault);
+	protected HudModule(String id, String name, String description, double defaultX, double defaultY) {
+		super(id, name, Category.HUD, description);
 		setRelativePosition(defaultX, defaultY);
 	}
 
-	/** Width in GUI pixels. With {@code preview} true it must never be 0 (used by the editor). */
+	/**
+	 * Width in GUI pixels, 0 to hide the box. With {@code preview} true (the editor) it must
+	 * not be 0.
+	 */
 	public abstract int width(Minecraft client, boolean preview);
 
 	public abstract int height(Minecraft client, boolean preview);
 
 	public abstract void draw(GuiGraphics graphics, Minecraft client, int x, int y, boolean preview);
 
-	public int x(int screenWidth, int width) {
+	public final int x(int screenWidth, int width) {
 		return (int) Math.round(relativeX * Math.max(0, screenWidth - width));
 	}
 
-	public int y(int screenHeight, int height) {
+	public final int y(int screenHeight, int height) {
 		return (int) Math.round(relativeY * Math.max(0, screenHeight - height));
 	}
 
-	public void moveTo(int x, int y, int screenWidth, int screenHeight, int width, int height) {
+	public final void moveTo(int x, int y, int screenWidth, int screenHeight, int width, int height) {
 		int freeX = screenWidth - width;
 		int freeY = screenHeight - height;
 		setRelativePosition(freeX > 0 ? (double) x / freeX : 0, freeY > 0 ? (double) y / freeY : 0);
 	}
 
-	public double relativeX() {
+	public final double relativeX() {
 		return relativeX;
 	}
 
-	public double relativeY() {
+	public final double relativeY() {
 		return relativeY;
 	}
 
-	public void setRelativePosition(double x, double y) {
+	public final void setRelativePosition(double x, double y) {
 		relativeX = clamp(x);
 		relativeY = clamp(y);
 	}

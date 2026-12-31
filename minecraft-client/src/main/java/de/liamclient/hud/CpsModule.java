@@ -1,6 +1,5 @@
 package de.liamclient.hud;
 
-import de.liamclient.module.TextHudModule;
 import net.minecraft.client.Minecraft;
 
 public final class CpsModule extends TextHudModule {
@@ -8,7 +7,7 @@ public final class CpsModule extends TextHudModule {
 	private final ClickCounter right = new ClickCounter();
 
 	public CpsModule() {
-		super("cps", "CPS (Klicks pro Sekunde)", true, 0.01, 0.16);
+		super("cps", "CPS-Anzeige", "Klicks pro Sekunde, links und rechts.", 0.01, 0.16);
 	}
 
 	/** Called by the mouse mixin for every button press while playing. */
@@ -30,6 +29,6 @@ public final class CpsModule extends TextHudModule {
 
 	@Override
 	protected String text(Minecraft client) {
-		return "CPS: " + leftCps() + " | " + rightCps();
+		return "CPS " + leftCps() + " | " + rightCps();
 	}
 }
