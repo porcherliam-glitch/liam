@@ -1,0 +1,114 @@
+package de.novaclient;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import de.novaclient.config.ConfigManager;
+import de.novaclient.module.Module;
+import de.novaclient.ui.HudRenderer;
+import de.novaclient.ui.clickgui.ClickGuiScreen;
+import de.novaclient.ui.component.Toasts;
+import de.novaclient.ui.render.UiPipeline;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionResult;
+import org.lwjgl.glfw.GLFW;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class NovaClient implements ClientModInitializer {
+	public static final String MOD_ID = "novaclient";
+	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+	private static ConfigManager config;
+	private static KeyMapping menuKey;
+	private static String version;
+
+	@Override
+	public void onInitializeClient() {
+		UiPipeline.init();
+		KeyMapping.Category category = KeyMapping.Category.register(id("main"));
+		menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.novaclient.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
+		version = FabricLoader.getInstance().getModContainer(MOD_ID).orElseThrow().getMetadata().getVersion().getFriendlyString();
+		config = new ConfigManager(FabricLoader.getInstance().getConfigDir());
+		config.loadAll();
+
+		HudElementRegistry.addLast(id("hud"), new HudRenderer());
+		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (graphics, delta) -> {
+			if (Modules.CROSSHAIR.isEnabled()) {
+				Modules.CROSSHAIR.draw(graphics, Minecraft.getInstance());
+			} else {
+				vanilla.render(graphics, delta);
+			}
+		});
+
+		ClientTickEvents.START_CLIENT_TICK.register(client -> {
+			boolean inWorld = client.player != null && client.level != null && client.gameMode != null;
+			for (Module module : Modules.all()) {
+				module.alwaysTick(client);
+				if (inWorld && module.isEnabled()) {
+					module.onTick(client);
+				}
+			}
+			config.tick();
+		});
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			while (menuKey.consumeClick()) {
+				if (client.screen == null) {
+					client.setScreen(new ClickGuiScreen());
+				}
+			}
+		});
+
+		AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+			if (world.isClientSide()) {
+				Minecraft client = Minecraft.getInstance();
+				Modules.TARGET_HUD.setTarget(entity);
+				Modules.W_TAP.onAttack(client);
+				Modules.HIT_PARTICLES.onAttack(client, entity);
+			}
+			return InteractionResult.PASS;
+		});
+		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+			if (!overlay) {
+				Modules.AUTO_GG.onGameMessage(message.getString());
+			}
+		});
+		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> config.close());
+	}
+
+	/** Switches the modules bound to a key. Called by the keyboard mixin while playing. */
+	public static void onKeyPressed(int key) {
+		for (Module module : Modules.all()) {
+			if (module.key() == key && !module.worksWhileHeld()) {
+				module.toggle();
+				Toasts.module(module.name(), module.isEnabled());
+				config.changed();
+			}
+		}
+	}
+
+	public static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath(MOD_ID, path);
+	}
+
+	public static ConfigManager config() {
+		return config;
+	}
+
+	public static KeyMapping menuKey() {
+		return menuKey;
+	}
+
+	public static String version() {
+		return version;
+	}
+}

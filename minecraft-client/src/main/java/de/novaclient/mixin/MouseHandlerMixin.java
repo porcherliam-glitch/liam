@@ -1,0 +1,43 @@
+package de.novaclient.mixin;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import de.novaclient.Modules;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.client.player.LocalPlayer;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(MouseHandler.class)
+abstract class MouseHandlerMixin {
+	@Shadow
+	@Final
+	private Minecraft minecraft;
+
+	@Inject(method = "onButton", at = @At("HEAD"))
+	private void nova$mouseButtons(long window, MouseButtonInfo button, int action, CallbackInfo info) {
+		if (action == 1 && minecraft.screen == null && window == minecraft.getWindow().handle()) {
+			Modules.CPS.onMousePress(button.button());
+			if (button.button() == 2) {
+				Modules.FRIENDS.onMiddleClick(minecraft);
+			}
+		}
+	}
+
+	// Freelook turns only the camera; zooming makes the mouse slower, so aiming stays easy.
+	@WrapOperation(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))
+	private void nova$turn(LocalPlayer player, double x, double y, Operation<Void> original) {
+		float zoom = Modules.ZOOM.factor(1.0F);
+		if (Modules.FREELOOK.looking()) {
+			Modules.FREELOOK.turn(x * zoom, y * zoom);
+		} else {
+			original.call(player, x * zoom, y * zoom);
+		}
+	}
+}

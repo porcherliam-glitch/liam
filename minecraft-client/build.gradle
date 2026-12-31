@@ -6,7 +6,7 @@ version = project.mod_version
 group = project.maven_group
 
 base {
-    archivesName = "liamclient-${project.minecraft_version}"
+    archivesName = "nova-client-${project.minecraft_version}"
 }
 
 dependencies {
@@ -39,8 +39,13 @@ java {
 fabricApi {
     configureTests {
         createSourceSet = true
-        modId = 'liamclient-test'
+        modId = 'novaclient-test'
         enableGameTests = false
         eula = true
     }
+}
+
+// Run only a part of the test: -PnovaTest=interface or -PnovaTest=features
+loom.runs.named('clientGameTest') {
+    property 'nova.test', project.findProperty('novaTest') ?: 'all'
 }

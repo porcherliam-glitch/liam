@@ -1,18 +1,21 @@
 {
   "schemaVersion": 1,
-  "id": "liamclient",
+  "id": "novaclient",
   "version": "${version}",
-  "name": "Liam Client",
-  "description": "HUD- und Komfort-Client für Minecraft 1.21.11. Menü mit rechter Umschalttaste.",
+  "name": "NOVA Client",
+  "description": "NOVA Client für Minecraft 1.21.11. Menü mit der rechten Umschalttaste.",
   "environment": "client",
   "entrypoints": {
-    "client": ["de.liamclient.LiamClient"]
+    "client": ["de.novaclient.NovaClient"]
   },
-  "mixins": ["liamclient.mixins.json"],
+  "mixins": ["novaclient.mixins.json"],
   "depends": {
     "fabricloader": ">=0.18.0",
     "fabric-api": "*",
     "minecraft": "1.21.11",
     "java": ">=21"
+  },
+  "breaks": {
+    "liamclient": "*"
   }
 }

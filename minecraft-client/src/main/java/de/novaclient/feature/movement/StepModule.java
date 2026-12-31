@@ -1,0 +1,38 @@
+package de.novaclient.feature.movement;
+
+import de.novaclient.module.Category;
+import de.novaclient.module.Module;
+import de.novaclient.setting.NumberSetting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+
+public final class StepModule extends Module {
+	private static final double NORMAL = 0.6;
+
+	private final NumberSetting height = number("height", "Höhe", 1.0, 1.0, 2.5, 0.5);
+
+	public StepModule() {
+		super("step", "Step", Category.MOVEMENT, "Läuft Blöcke hoch, ohne zu springen.");
+	}
+
+	@Override
+	public void onTick(Minecraft client) {
+		set(client, client.player.isShiftKeyDown() ? NORMAL : height.get());
+	}
+
+	@Override
+	protected void onDisable(Minecraft client) {
+		set(client, NORMAL);
+	}
+
+	private static void set(Minecraft client, double value) {
+		if (client.player == null) {
+			return;
+		}
+		AttributeInstance step = client.player.getAttribute(Attributes.STEP_HEIGHT);
+		if (step != null) {
+			step.setBaseValue(value);
+		}
+	}
+}
