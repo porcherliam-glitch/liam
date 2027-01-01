@@ -9,6 +9,7 @@ import java.util.function.Predicate;
 
 import de.novaclient.Modules;
 import de.novaclient.NovaClient;
+import de.novaclient.config.ClientSettings;
 import de.novaclient.config.ConfigManager;
 import de.novaclient.feature.misc.Friends;
 import de.novaclient.module.Module;
@@ -36,13 +37,23 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext testContext) {
 		context = testContext;
 		input = context.getInput();
+		String part = System.getProperty("nova.test", "all");
+		if (part.equals("all") || part.equals("sky")) {
+			context.waitTicks(50);
+			check(brightness(context.takeScreenshot("fx-title")) > 12, "the title screen has its own background");
+		}
+		// Without a graphics card the background would slow down loading the world.
+		context.runOnClient(c -> ClientSettings.INSTANCE.disableTitleBackground());
 		// A small world is enough and loads quickly without a graphics card.
 		context.runOnClient(c -> {
 			c.options.renderDistance().set(4);
 			c.options.simulationDistance().set(5);
+			// Few pictures while loading leave the processor to the world.
+			c.options.framerateLimit().set(20);
 		});
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
 			world = singleplayer;
+			context.runOnClient(c -> c.options.framerateLimit().set(260));
 			world.getClientWorld().waitForChunksRender();
 			command("gamerule advance_time false");
 			command("gamerule spawn_mobs false");
@@ -51,16 +62,30 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			InterfaceTest interfaceTest = new InterfaceTest(this, context);
 
-			// The parts do not depend on each other, so they can run in two games at once: -PnovaTest=interface or features.
-			String part = System.getProperty("nova.test", "all");
-			if (!part.equals("features")) {
+			// The parts do not depend on each other, so they can run in several games at once: -PnovaTest=interface, features, sky, worn, fights or looks.
+			boolean all = part.equals("all");
+			EffectsTest effects = new EffectsTest(this, context);
+			if (all || part.equals("sky")) {
+				effects.files();
+				effects.skies();
+			}
+			if (all || part.equals("worn")) {
+				effects.worn();
+			}
+			if (all || part.equals("fights")) {
+				effects.fights();
+			}
+			if (all || part.equals("looks")) {
+				effects.looks();
+			}
+			if (all || part.equals("interface")) {
 				interfaceTest.menu();
 				interfaceTest.hudEditor();
 				interfaceTest.profiles();
 				interfaceTest.speed();
 				interfaceTest.resolutions();
 			}
-			if (!part.equals("interface")) {
+			if (all || part.equals("features")) {
 				everyModuleOnce();
 				combat();
 				movement();
@@ -410,12 +435,30 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 
 	// Helpers
 
-	private void home() {
+	/** Average brightness of the upper left corner of a picture, from 0 to 255. */
+	static double brightness(Path picture) {
+		try {
+			java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(picture.toFile());
+			double sum = 0;
+			int size = Math.min(image.getWidth(), image.getHeight()) / 5;
+			for (int x = 0; x < size; x++) {
+				for (int y = 0; y < size; y++) {
+					int color = image.getRGB(x, y);
+					sum += ((color >> 16 & 0xFF) + (color >> 8 & 0xFF) + (color & 0xFF)) / 3.0;
+				}
+			}
+			return sum / size / size;
+		} catch (IOException exception) {
+			return -1;
+		}
+	}
+
+	void home() {
 		command("tp @p 0.5 -60 0.5 0 0");
 		context.waitTicks(5);
 	}
 
-	private void command(String command) {
+	void command(String command) {
 		world.getServer().runCommand(command);
 	}
 

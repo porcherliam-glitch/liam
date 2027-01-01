@@ -45,7 +45,7 @@ fabricApi {
     }
 }
 
-// Run only a part of the test: -PnovaTest=interface or -PnovaTest=features
+// Run only a part of the test: -PnovaTest=interface (or features, sky, worn, fights, looks)
 loom.runs.named('clientGameTest') {
     property 'nova.test', project.findProperty('novaTest') ?: 'all'
 }

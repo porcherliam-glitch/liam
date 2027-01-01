@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.mojang.blaze3d.platform.Window;
 import de.novaclient.config.ClientSettings;
+import de.novaclient.fx.SoundFx;
 import de.novaclient.ui.anim.Anim;
 import de.novaclient.ui.anim.AnimationManager;
 import de.novaclient.ui.render.Canvas;
@@ -304,6 +305,7 @@ public abstract class NovaScreen extends Screen {
 
 	@Override
 	public void onClose() {
+		SoundFx.menu("close");
 		ui.input().focus(null);
 		if (parent() == null && minecraft.level != null && AnimationManager.enabled()) {
 			leaving = this;

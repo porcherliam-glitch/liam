@@ -1,5 +1,6 @@
 package de.novaclient.ui.component;
 
+import de.novaclient.fx.SoundFx;
 import de.novaclient.ui.anim.Anim;
 import de.novaclient.ui.render.Canvas;
 import de.novaclient.ui.render.Colors;
@@ -133,6 +134,7 @@ public final class Button extends Component implements KeyTarget {
 		if (disabled || !contains(mouseX, mouseY)) {
 			return false;
 		}
+		SoundFx.menu("click");
 		action.run();
 		return true;
 	}

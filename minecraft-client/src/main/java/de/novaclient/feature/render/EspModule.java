@@ -1,27 +1,36 @@
 package de.novaclient.feature.render;
 
+import com.mojang.blaze3d.textures.GpuTextureView;
+import de.novaclient.Modules;
+import de.novaclient.fx.Silhouettes;
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ColorSetting;
+import de.novaclient.setting.ModeSetting;
+import de.novaclient.setting.NumberSetting;
 import de.novaclient.util.Targets;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 
-/** Outlines creatures through walls, using the game's glowing effect (only you see it). */
+/** Creatures shine through walls. The game draws their silhouettes as for the glowing effect, only you see it. */
 public final class EspModule extends Module {
 	private final BoolSetting players = bool("players", "Spieler", true);
 	private final BoolSetting monsters = bool("monsters", "Monster", true);
 	private final BoolSetting animals = bool("animals", "Tiere", false);
+	private final ModeSetting style = mode("style", "Aussehen", "Leuchten", "Farbe", "Hologramm", "Nebel", "Glas", "Farbverlauf", "Einfacher Umriss");
+	private final NumberSetting edge = number("edge", "Rand", 1.5, 0, 6, 0.5);
+	private final NumberSetting light = number("light", "Leuchten (%)", 100, 0, 200, 10);
+	private final NumberSetting fill = number("fill", "Füllung (%)", 45, 0, 100, 5);
 	private final ColorSetting playerColor = color("player_color", "Farbe Spieler", 0xFFFF3355, false);
 	private final ColorSetting friendColor = color("friend_color", "Farbe Freunde", 0xFF55FF55, false);
 	private final ColorSetting monsterColor = color("monster_color", "Farbe Monster", 0xFFFF8833, false);
 	private final ColorSetting animalColor = color("animal_color", "Farbe Tiere", 0xFFFFEE55, false);
 
 	public EspModule() {
-		super("esp", "ESP", Category.RENDER, "Umrisse von Spielern und Mobs durch Wände.");
+		super("esp", "ESP", Category.RENDER, "Spieler und Mobs leuchten durch Wände.");
 	}
 
 	public boolean shows(Entity entity) {
@@ -33,6 +42,15 @@ public final class EspModule extends Module {
 			return players.on();
 		}
 		return Targets.matches(entity, players.on(), monsters.on(), animals.on());
+	}
+
+	/** False for the plain outline of the game. */
+	public boolean hasOwnStyle() {
+		return !style.is("Einfacher Umriss") && (isEnabled() || Modules.ITEM_ESP.isEnabled());
+	}
+
+	public void drawSilhouettes(GpuTextureView mask) {
+		Silhouettes.draw(mask, "creature light", style.index(), edge, light, fill);
 	}
 
 	/** Outline color without alpha. */

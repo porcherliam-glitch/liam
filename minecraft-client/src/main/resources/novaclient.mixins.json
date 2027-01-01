@@ -3,13 +3,18 @@
   "package": "de.novaclient.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "AbstractClientPlayerMixin",
     "BlockMixin",
     "BlockStateMixin",
     "CameraMixin",
+    "ClientPacketListenerMixin",
     "EntityMixin",
+    "EntityRendererMixin",
+    "FogRendererMixin",
     "GameRendererMixin",
     "GuiMixin",
     "ItemInHandRendererMixin",
+    "ItemModelResolverMixin",
     "KeyboardHandlerMixin",
     "KeyboardInputMixin",
     "LevelMixin",
@@ -17,13 +22,16 @@
     "LightTextureMixin",
     "LiquidBlockRendererMixin",
     "LivingEntityAccessor",
+    "LivingEntityMixin",
     "LocalPlayerMixin",
     "MinecraftAccessor",
     "MinecraftMixin",
     "MouseHandlerMixin",
     "MultiPlayerGameModeAccessor",
+    "PanoramaRendererMixin",
     "ScreenEffectRendererMixin",
-    "SectionCompilerMixin"
+    "SectionCompilerMixin",
+    "SkyRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

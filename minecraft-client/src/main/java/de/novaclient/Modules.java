@@ -11,11 +11,20 @@ import de.novaclient.feature.combat.AutoWeaponModule;
 import de.novaclient.feature.combat.ShieldBreakerModule;
 import de.novaclient.feature.combat.TriggerBotModule;
 import de.novaclient.feature.combat.WTapModule;
+import de.novaclient.feature.cosmetic.CapeModule;
 import de.novaclient.feature.cosmetic.ChinaHatModule;
+import de.novaclient.feature.cosmetic.DamageNumbersModule;
+import de.novaclient.feature.cosmetic.HandGlowModule;
 import de.novaclient.feature.cosmetic.HitParticlesModule;
+import de.novaclient.feature.cosmetic.HitSoundsModule;
 import de.novaclient.feature.cosmetic.JumpCirclesModule;
+import de.novaclient.feature.cosmetic.KillEffectModule;
+import de.novaclient.feature.cosmetic.PetModule;
+import de.novaclient.feature.cosmetic.TargetRingModule;
+import de.novaclient.feature.cosmetic.TotemModule;
 import de.novaclient.feature.cosmetic.TrailModule;
 import de.novaclient.feature.cosmetic.ViewModelModule;
+import de.novaclient.feature.cosmetic.WingsModule;
 import de.novaclient.feature.exploit.FastUseModule;
 import de.novaclient.feature.exploit.HitBoxesModule;
 import de.novaclient.feature.exploit.NoBreakDelayModule;
@@ -58,15 +67,21 @@ import de.novaclient.feature.render.FreecamModule;
 import de.novaclient.feature.render.FreelookModule;
 import de.novaclient.feature.render.FullbrightModule;
 import de.novaclient.feature.render.ItemEspModule;
+import de.novaclient.feature.render.MotionBlurModule;
+import de.novaclient.feature.render.NametagsModule;
+import de.novaclient.feature.render.PictureModule;
 import de.novaclient.feature.render.RemovalsModule;
 import de.novaclient.feature.render.TracersModule;
 import de.novaclient.feature.render.TrajectoriesModule;
 import de.novaclient.feature.render.ZoomModule;
 import de.novaclient.feature.world.ChestStealerModule;
+import de.novaclient.feature.world.FogModule;
 import de.novaclient.feature.world.NoWeatherModule;
 import de.novaclient.feature.world.ScaffoldModule;
+import de.novaclient.feature.world.SkyModule;
 import de.novaclient.feature.world.StorageEspModule;
 import de.novaclient.feature.world.TimeChangerModule;
+import de.novaclient.feature.world.WorldParticlesModule;
 import de.novaclient.feature.world.XRayModule;
 import de.novaclient.module.Category;
 import de.novaclient.module.HudModule;
@@ -114,6 +129,9 @@ public final class Modules {
 	public static final CrosshairModule CROSSHAIR = new CrosshairModule();
 	public static final BlockOverlayModule BLOCK_OVERLAY = new BlockOverlayModule();
 	public static final DeathPointModule DEATH_POINT = new DeathPointModule();
+	public static final NametagsModule NAMETAGS = new NametagsModule();
+	public static final PictureModule PICTURE = new PictureModule();
+	public static final MotionBlurModule MOTION_BLUR = new MotionBlurModule();
 
 	// World
 	public static final StorageEspModule STORAGE_ESP = new StorageEspModule();
@@ -122,6 +140,9 @@ public final class Modules {
 	public static final ChestStealerModule CHEST_STEALER = new ChestStealerModule();
 	public static final NoWeatherModule NO_WEATHER = new NoWeatherModule();
 	public static final TimeChangerModule TIME_CHANGER = new TimeChangerModule();
+	public static final SkyModule SKY = new SkyModule();
+	public static final FogModule FOG = new FogModule();
+	public static final WorldParticlesModule WORLD_PARTICLES = new WorldParticlesModule();
 
 	// Exploits
 	public static final NoFallModule NO_FALL = new NoFallModule();
@@ -157,6 +178,15 @@ public final class Modules {
 	public static final TrailModule TRAIL = new TrailModule();
 	public static final HitParticlesModule HIT_PARTICLES = new HitParticlesModule();
 	public static final ViewModelModule VIEW_MODEL = new ViewModelModule();
+	public static final WingsModule WINGS = new WingsModule();
+	public static final CapeModule CAPE = new CapeModule();
+	public static final PetModule PET = new PetModule();
+	public static final HandGlowModule HAND_GLOW = new HandGlowModule();
+	public static final HitSoundsModule HIT_SOUNDS = new HitSoundsModule();
+	public static final DamageNumbersModule DAMAGE_NUMBERS = new DamageNumbersModule();
+	public static final KillEffectModule KILL_EFFECT = new KillEffectModule();
+	public static final TargetRingModule TARGET_RING = new TargetRingModule();
+	public static final TotemModule TOTEM = new TotemModule();
 
 	/** In the order the menu shows them. */
 	private static final List<Module> ALL = List.of(
@@ -164,11 +194,12 @@ public final class Modules {
 			AUTO_SPRINT, FLY, SPEED, STEP, INVENTORY_MOVE, ELYTRA_BOOST, PARKOUR,
 			AUTO_EAT, AUTO_TOOL, AUTO_RESPAWN, AUTO_RECONNECT, AUTO_DISCONNECT,
 			ESP, ITEM_ESP, TRACERS, TRAJECTORIES, FULLBRIGHT, ZOOM, FREECAM, FREELOOK, REMOVALS, CROSSHAIR, BLOCK_OVERLAY, DEATH_POINT,
-			STORAGE_ESP, XRAY, SCAFFOLD, CHEST_STEALER, NO_WEATHER, TIME_CHANGER,
+			NAMETAGS, PICTURE, MOTION_BLUR,
+			SKY, WORLD_PARTICLES, FOG, STORAGE_ESP, XRAY, SCAFFOLD, CHEST_STEALER, NO_WEATHER, TIME_CHANGER,
 			NO_FALL, NO_SLOW, HIT_BOXES, FAST_USE, NO_BREAK_DELAY, NO_JUMP_DELAY,
 			FRIENDS, AUTO_GG,
 			INFO_BAR, ARRAY_LIST, KEYSTROKES, COORDINATES, FPS, CPS, CLOCK, SERVER_INFO, KEYBIND_LIST, POTIONS, ARMOR, TARGET_HUD, SPEED_DISPLAY, INVENTORY,
-			CHINA_HAT, JUMP_CIRCLES, TRAIL, HIT_PARTICLES, VIEW_MODEL);
+			CHINA_HAT, WINGS, CAPE, PET, HIT_PARTICLES, HIT_SOUNDS, DAMAGE_NUMBERS, KILL_EFFECT, TARGET_RING, TOTEM, JUMP_CIRCLES, TRAIL, HAND_GLOW, VIEW_MODEL);
 
 	private static final List<HudModule> HUD = ALL.stream()
 			.filter(HudModule.class::isInstance)

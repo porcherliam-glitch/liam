@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import de.novaclient.NovaClient;
+import de.novaclient.fx.SoundFx;
 import de.novaclient.module.HudModule;
 import de.novaclient.module.Module;
 import de.novaclient.setting.Setting;
@@ -90,6 +91,7 @@ final class SettingsPanelComponent extends Component {
 
 	private void toggle() {
 		module.toggle();
+		SoundFx.menu(module.isEnabled() ? "on" : "off");
 		NovaClient.config().changed();
 	}
 

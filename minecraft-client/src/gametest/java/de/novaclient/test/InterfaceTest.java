@@ -142,6 +142,7 @@ final class InterfaceTest {
 		show(Modules.ESP);
 		ColorSetting color = (ColorSetting) setting(Modules.ESP, "player_color");
 		ColorRow colorRow = (ColorRow) context.computeOnClient(c -> screen(c).panelSettings().row(color.name()));
+		scrollTo(colorRow);
 		clickPoint(context.computeOnClient(c -> colorRow.swatchCenter()));
 		settle();
 		press(context.computeOnClient(c -> colorRow.areaPoint(0.5F, 0.5F)));
@@ -158,6 +159,7 @@ final class InterfaceTest {
 		ColorRow last = (ColorRow) context.computeOnClient(c -> screen(c).panelSettings().row(setting(Modules.ESP, "animal_color").name()));
 		clickPoint(context.computeOnClient(c -> colorRow.swatchCenter()));
 		settle();
+		scrollTo(last);
 		clickPoint(context.computeOnClient(c -> last.swatchCenter()));
 		settle();
 		float bottom = context.computeOnClient(c -> screen(c).windowBounds()[1] + screen(c).windowBounds()[3]);
@@ -481,6 +483,19 @@ final class InterfaceTest {
 
 	private void show(Module module) {
 		context.runOnClient(c -> screen(c).showModule(module));
+		settle();
+	}
+
+	/** Turns the mouse wheel over the settings until a row can be clicked. */
+	private void scrollTo(SettingRow row) {
+		moveTo(new float[] {row.x() + row.width() / 2, context.computeOnClient(c -> screen(c).windowBounds()[1] + screen(c).windowBounds()[3] / 2)});
+		for (int i = 0; i < 30; i++) {
+			if (client(c -> row.y() + 40 < screen(c).windowBounds()[1] + screen(c).windowBounds()[3] - 75)) {
+				break;
+			}
+			input.scroll(-1);
+			context.waitTicks(4);
+		}
 		settle();
 	}
 

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Locale;
 
 import de.novaclient.NovaClient;
+import de.novaclient.fx.SoundFx;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.ui.anim.Anim;
 import de.novaclient.ui.component.Overlay;
@@ -72,6 +73,7 @@ public final class DropdownList extends Overlay {
 		List<String> options = options();
 		if (index >= 0 && index < options.size()) {
 			setting.set(options.get(index));
+			SoundFx.menu("select");
 			NovaClient.config().changed();
 			close(ui);
 		}

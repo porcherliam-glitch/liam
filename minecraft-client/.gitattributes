@@ -5,3 +5,8 @@ gradlew text eol=lf
 *.jar   binary
 *.png   binary -filter
 *.zip   binary -filter
+*.ogg   binary -filter
+*.mesh  binary -filter
+*.fsh   text eol=lf
+*.vsh   text eol=lf
+*.py    text eol=lf

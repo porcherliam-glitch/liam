@@ -1,0 +1,77 @@
+package de.novaclient.fx;
+
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import de.novaclient.config.ClientSettings;
+import de.novaclient.ui.anim.AnimationManager;
+import de.novaclient.ui.render.Colors;
+import de.novaclient.ui.theme.ThemeManager;
+import net.minecraft.client.Minecraft;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
+
+/** Draws a sky over the whole screen; blocks are drawn on top of it later. */
+public final class SkyPainter {
+	private static final Matrix4f TO_WORLD = new Matrix4f();
+	private static final Matrix4f SCREEN = new Matrix4f();
+
+	private SkyPainter() {
+	}
+
+	/** Remembers how this frame looks into the world. */
+	static void setCamera(Matrix4fc projection, Matrix4fc rotation) {
+		projection.mul(rotation, TO_WORLD).invert();
+	}
+
+	/**
+	 * @param detail how fine the clouds are, from 2 to 5
+	 * @param half draws in half the resolution, which needs only a quarter of the power
+	 */
+	public static void draw(SkyStyle style, int top, int horizon, int accent, float speed, float brightness, int detail, float stars, boolean half) {
+		RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+		FxUniforms uniforms = new FxUniforms()
+				.matrix(TO_WORLD)
+				.color(top, AnimationManager.time() * speed)
+				.color(horizon, brightness)
+				.color(accent, detail)
+				.vec4(stars, 0, 0, 0);
+		if (half) {
+			RenderTarget small = Passes.target("small sky", (main.width + 1) / 2, (main.height + 1) / 2);
+			Passes.draw(FxPipelines.sky(style), small, uniforms.upload());
+			Passes.draw(FxPipelines.COPY, main, new FxUniforms().upload(), small.getColorTextureView());
+		} else {
+			Passes.draw(FxPipelines.sky(style), main, uniforms.upload());
+		}
+	}
+
+	/** What the shader makes of a color at the horizon. */
+	public static int atHorizon(int color, float brightness) {
+		int result = 0xFF;
+		for (int shift = 16; shift >= 0; shift -= 8) {
+			float value = (color >> shift & 0xFF) / 255F * brightness;
+			value += ((float) (1 - Math.exp(-value * 1.25)) - value) * 0.45F;
+			result = result << 8 | Math.max(0, Math.min(255, Math.round(value * 255)));
+		}
+		return result;
+	}
+
+	/** The slowly turning background of the title screen, in the colors of the theme. */
+	public static boolean drawTitleScreen() {
+		if (!ClientSettings.INSTANCE.titleBackground()) {
+			return false;
+		}
+		RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+		float turn = AnimationManager.time() * 0.012F;
+		SCREEN.setPerspective((float) Math.toRadians(75), (float) main.width / main.height, 0.05F, 100).rotateX(-0.42F).rotateY(turn);
+		SCREEN.invert(TO_WORLD);
+		int dark = ThemeManager.background();
+		try {
+			draw(SkyStyle.NEBULA, Colors.mix(dark, ThemeManager.primary(), 0.05F), Colors.mix(dark, ThemeManager.primary(), 0.22F),
+					ThemeManager.primary(), 1, 1, 4, 1, true);
+			return true;
+		} catch (RuntimeException exception) {
+			Fx.failed("title background", exception);
+			ClientSettings.INSTANCE.disableTitleBackground();
+			return false;
+		}
+	}
+}

@@ -3,6 +3,7 @@ package de.novaclient.ui.clickgui;
 import java.util.List;
 
 import de.novaclient.NovaClient;
+import de.novaclient.fx.SoundFx;
 import de.novaclient.module.Module;
 import de.novaclient.ui.anim.Anim;
 import de.novaclient.ui.anim.AnimationManager;
@@ -50,6 +51,7 @@ final class ModuleCardComponent extends Component {
 
 	void toggle() {
 		module.toggle();
+		SoundFx.menu(module.isEnabled() ? "on" : "off");
 		NovaClient.config().changed();
 	}
 

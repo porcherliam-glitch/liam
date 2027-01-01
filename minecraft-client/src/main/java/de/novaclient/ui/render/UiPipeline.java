@@ -10,7 +10,8 @@ import net.minecraft.client.renderer.RenderPipelines;
 
 /** The shader and vertex layout used for everything the client draws on screen. */
 public final class UiPipeline {
-	static final VertexFormat FORMAT = VertexFormat.builder()
+	/** Also used by the effects in the world. */
+	public static final VertexFormat FORMAT = VertexFormat.builder()
 			.add("Position", VertexFormatElement.POSITION)
 			.add("Color", VertexFormatElement.COLOR)
 			.add("UV0", VertexFormatElement.UV0)

@@ -1,5 +1,6 @@
 package de.novaclient.ui.setting;
 
+import de.novaclient.fx.SoundFx;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.ui.component.ToggleSwitch;
 import de.novaclient.ui.component.UiContext;
@@ -15,6 +16,7 @@ final class BoolRow extends SettingRow {
 	}
 
 	private void flip() {
+		SoundFx.menu("click");
 		setting.set(!setting.on());
 		changed();
 	}

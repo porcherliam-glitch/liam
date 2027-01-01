@@ -2,6 +2,9 @@ package de.novaclient;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import de.novaclient.config.ConfigManager;
+import de.novaclient.fx.Combat;
+import de.novaclient.fx.Fx;
+import de.novaclient.fx.SoundFx;
 import de.novaclient.module.Module;
 import de.novaclient.ui.HudRenderer;
 import de.novaclient.ui.clickgui.ClickGuiScreen;
@@ -58,12 +61,14 @@ public final class NovaClient implements ClientModInitializer {
 					module.onTick(client);
 				}
 			}
+			Fx.tick(client);
 			config.tick();
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (menuKey.consumeClick()) {
 				if (client.screen == null) {
 					client.setScreen(new ClickGuiScreen());
+					SoundFx.menu("open");
 				}
 			}
 		});
@@ -73,7 +78,7 @@ public final class NovaClient implements ClientModInitializer {
 				Minecraft client = Minecraft.getInstance();
 				Modules.TARGET_HUD.setTarget(entity);
 				Modules.W_TAP.onAttack(client);
-				Modules.HIT_PARTICLES.onAttack(client, entity);
+				Combat.onAttack(client, entity);
 			}
 			return InteractionResult.PASS;
 		});
@@ -91,6 +96,7 @@ public final class NovaClient implements ClientModInitializer {
 			if (module.key() == key && !module.worksWhileHeld()) {
 				module.toggle();
 				Toasts.module(module.name(), module.isEnabled());
+				SoundFx.menu(module.isEnabled() ? "on" : "off");
 				config.changed();
 			}
 		}

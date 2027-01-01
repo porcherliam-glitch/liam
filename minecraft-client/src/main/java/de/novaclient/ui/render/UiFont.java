@@ -3,6 +3,7 @@ package de.novaclient.ui.render;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.minecraft.client.gui.render.TextureSetup;
 import it.unimi.dsi.fastutil.ints.Int2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 
@@ -28,6 +29,39 @@ public enum UiFont {
 		float kerning(int left, int right) {
 			return left < 0x8000 && right < 0x10000 ? kerning.get(left << 16 | right) : 0;
 		}
+	}
+
+	/** Receives the place of each letter: x to the right, y down from the baseline, and its part of the texture. */
+	@FunctionalInterface
+	public interface LetterSink {
+		void accept(float left, float top, float right, float bottom, float u0, float v0, float u1, float v1);
+	}
+
+	/** Walks through the letters of a text, for drawing it somewhere else than on a {@link Canvas}. */
+	public void layout(String text, float size, LetterSink sink) {
+		Metrics metrics = Atlas.font(this);
+		float texel = size / Atlas.EM;
+		float pen = 0;
+		int previous = 0;
+		for (int i = 0; i < text.length();) {
+			int code = text.codePointAt(i);
+			i += Character.charCount(code);
+			float[] glyph = metrics.glyph(code);
+			pen += metrics.kerning(previous, code) * size;
+			if (glyph.length > 1) {
+				float left = pen + glyph[1] * texel;
+				float top = glyph[2] * texel;
+				sink.accept(left, top, left + glyph[5] * texel, top + glyph[6] * texel, glyph[3] / Atlas.WIDTH, glyph[4] / Atlas.HEIGHT,
+						(glyph[3] + glyph[5]) / Atlas.WIDTH, (glyph[4] + glyph[6]) / Atlas.HEIGHT);
+			}
+			pen += glyph[0] * size;
+			previous = code;
+		}
+	}
+
+	/** The texture the letters are in. */
+	public static TextureSetup texture() {
+		return Atlas.texture();
 	}
 
 	public float width(String text, float size) {

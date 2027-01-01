@@ -1,5 +1,6 @@
 package de.novaclient.ui.setting;
 
+import de.novaclient.fx.SoundFx;
 import de.novaclient.setting.NumberSetting;
 import de.novaclient.ui.anim.Anim;
 import de.novaclient.ui.component.TextField;
@@ -114,7 +115,11 @@ final class NumberRow extends SettingRow {
 
 	@Override
 	public void mouseDragged(UiContext ui, double mouseX, double mouseY) {
+		double before = setting.get();
 		setting.setFraction((mouseX - x - PADDING) / trackWidth());
+		if (setting.get() != before) {
+			SoundFx.menuTick();
+		}
 	}
 
 	@Override

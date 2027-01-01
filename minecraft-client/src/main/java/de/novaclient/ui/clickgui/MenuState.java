@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 
 import de.novaclient.Modules;
+import de.novaclient.fx.SoundFx;
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
 
@@ -58,6 +59,7 @@ final class MenuState {
 
 	/** Click on a category: opens it, or narrows down a running search. */
 	void select(Category value) {
+		SoundFx.menu("select");
 		if (searching() && value != Category.SETTINGS) {
 			searchCategory = searchCategory == value ? null : value;
 			return;
@@ -80,6 +82,9 @@ final class MenuState {
 
 	void open(Module module) {
 		opened = module;
+		if (module != null) {
+			SoundFx.menu("click");
+		}
 	}
 
 	private boolean matches(Module module) {

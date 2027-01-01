@@ -1,0 +1,92 @@
+{
+  "hit.click": {
+    "sounds": [
+      "novaclient:hit/click"
+    ]
+  },
+  "hit.bell": {
+    "sounds": [
+      "novaclient:hit/bell"
+    ]
+  },
+  "hit.glass": {
+    "sounds": [
+      "novaclient:hit/glass"
+    ]
+  },
+  "hit.bubble": {
+    "sounds": [
+      "novaclient:hit/bubble"
+    ]
+  },
+  "hit.laser": {
+    "sounds": [
+      "novaclient:hit/laser"
+    ]
+  },
+  "hit.coin": {
+    "sounds": [
+      "novaclient:hit/coin"
+    ]
+  },
+  "hit.bass": {
+    "sounds": [
+      "novaclient:hit/bass"
+    ]
+  },
+  "hit.punch": {
+    "sounds": [
+      "novaclient:hit/punch"
+    ]
+  },
+  "hit.pling": {
+    "sounds": [
+      "novaclient:hit/pling"
+    ]
+  },
+  "hit.crystal": {
+    "sounds": [
+      "novaclient:hit/crystal"
+    ]
+  },
+  "kill": {
+    "sounds": [
+      "novaclient:kill"
+    ]
+  },
+  "menu.on": {
+    "sounds": [
+      "novaclient:menu/on"
+    ]
+  },
+  "menu.off": {
+    "sounds": [
+      "novaclient:menu/off"
+    ]
+  },
+  "menu.open": {
+    "sounds": [
+      "novaclient:menu/open"
+    ]
+  },
+  "menu.close": {
+    "sounds": [
+      "novaclient:menu/close"
+    ]
+  },
+  "menu.click": {
+    "sounds": [
+      "novaclient:menu/click"
+    ]
+  },
+  "menu.select": {
+    "sounds": [
+      "novaclient:menu/select"
+    ]
+  },
+  "menu.tick": {
+    "sounds": [
+      "novaclient:menu/tick"
+    ]
+  }
+}
