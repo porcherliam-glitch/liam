@@ -101,6 +101,8 @@ final class InterfaceTest {
 		// Slider
 		NumberSetting range = (NumberSetting) setting(Modules.AURA, "range");
 		SettingRow rangeRow = context.computeOnClient(c -> screen(c).panelSettings().row(range.name()));
+		scrollTo(rangeRow);
+		settle();
 		press(row(rangeRow, 0.1F, 40));
 		moveTo(row(rangeRow, 0.9F, 40));
 		input.releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);

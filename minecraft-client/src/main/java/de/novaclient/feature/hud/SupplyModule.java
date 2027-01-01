@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import de.novaclient.module.HudModule;
+import de.novaclient.setting.BoolSetting;
 import de.novaclient.ui.render.Canvas;
 import de.novaclient.ui.render.UiFont;
 import de.novaclient.ui.theme.ThemeManager;
@@ -18,16 +19,24 @@ public final class SupplyModule extends HudModule {
 	private static final Item[] ITEMS = {Items.TOTEM_OF_UNDYING, Items.END_CRYSTAL, Items.ENCHANTED_GOLDEN_APPLE, Items.GOLDEN_APPLE, Items.ENDER_PEARL, Items.EXPERIENCE_BOTTLE, Items.ARROW};
 	private static final float CELL = 46;
 
+	private final BoolSetting[] shown = new BoolSetting[ITEMS.length];
+	private final BoolSetting upright = bool("upright", "Untereinander", false);
+
 	public SupplyModule() {
 		super("supply", "Totem Counter", "Zählt Totems, Kristalle, Äpfel, Perlen und Pfeile.", 0.5, 0.70, false);
+		String[] names = {"Totems", "Endkristalle", "Verzauberte Äpfel", "Goldene Äpfel", "Enderperlen", "Erfahrungsflaschen", "Pfeile"};
+		for (int i = 0; i < ITEMS.length; i++) {
+			shown[i] = bool("show_" + i, names[i], true);
+		}
 	}
 
-	private static List<ItemStack> items(Minecraft client, boolean preview) {
+	private List<ItemStack> items(Minecraft client, boolean preview) {
 		List<ItemStack> result = new ArrayList<>();
 		if (client.player != null) {
-			for (Item item : ITEMS) {
+			for (int i = 0; i < ITEMS.length; i++) {
+				Item item = ITEMS[i];
 				int count = Hotbar.count(client, item);
-				if (count > 0) {
+				if (count > 0 && shown[i].on()) {
 					result.add(new ItemStack(item, Math.min(99, count)));
 				}
 			}
@@ -42,12 +51,12 @@ public final class SupplyModule extends HudModule {
 	@Override
 	public float width(Minecraft client, boolean preview) {
 		int count = items(client, preview).size();
-		return count == 0 ? 0 : count * CELL + 8;
+		return count == 0 ? 0 : (upright.on() ? 1 : count) * CELL + 8;
 	}
 
 	@Override
 	public float height(Minecraft client, boolean preview) {
-		return 30;
+		return upright.on() ? items(client, preview).size() * 24 + 6 : 30;
 	}
 
 	@Override
@@ -55,10 +64,10 @@ public final class SupplyModule extends HudModule {
 		plate(canvas, 0, 0, width, height, 9);
 		List<ItemStack> items = items(client, preview);
 		for (int i = 0; i < items.size(); i++) {
-			canvas.textCentered(UiFont.SEMIBOLD, 12, String.valueOf(items.get(i).getCount()), i * CELL + 31, height / 2, ThemeManager.TEXT);
+			canvas.textCentered(UiFont.SEMIBOLD, 12, String.valueOf(items.get(i).getCount()), (upright.on() ? 0 : i * CELL) + 31, upright.on() ? i * 24 + 15 : height / 2, ThemeManager.TEXT);
 		}
 		for (int i = 0; i < items.size(); i++) {
-			canvas.item(items.get(i), i * CELL + 8, 5, 20, false);
+			canvas.item(items.get(i), (upright.on() ? 0 : i * CELL) + 8, (upright.on() ? i * 24 : 0) + 5, 20, false);
 		}
 	}
 }

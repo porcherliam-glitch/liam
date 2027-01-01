@@ -95,6 +95,14 @@ public final class WaypointsModule extends Module implements WorldEffect {
 		Toasts.success("Waypoints", "Alle Wegpunkte dieser Welt gelöscht");
 	}
 
+	/** The closest place of this world and dimension, or null. */
+	public Vec3 nearest() {
+		Minecraft client = Minecraft.getInstance();
+		String dimension = client.level.dimension().identifier().toString();
+		return here().stream().filter(point -> point.dimension.equals(dimension)).min(Comparator.comparingDouble(point -> client.player.distanceToSqr(point.x, point.y, point.z)))
+				.map(point -> new Vec3(point.x, point.y, point.z)).orElse(null);
+	}
+
 	/** For the test. */
 	public int count() {
 		return here().size();

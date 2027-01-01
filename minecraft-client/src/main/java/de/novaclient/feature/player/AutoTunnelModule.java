@@ -1,81 +1,135 @@
 package de.novaclient.feature.player;
 
+import de.novaclient.feature.bot.BotModule;
 import de.novaclient.module.Category;
-import de.novaclient.module.Module;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.NumberSetting;
-import de.novaclient.ui.component.Toasts;
+import de.novaclient.util.Aim;
+import de.novaclient.util.Hotbar;
 import de.novaclient.util.Miner;
 import de.novaclient.util.Walker;
+import de.novaclient.util.Work;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 
 /** Digs a tunnel straight ahead and walks through it. */
-public final class AutoTunnelModule extends Module {
-	private final NumberSetting height = number("height", "Höhe", 2, 2, 3, 1);
-	private final BoolSetting walk = bool("walk", "Automatisch weiterlaufen", true);
+public final class AutoTunnelModule extends BotModule {
+	private NumberSetting height;
+	private NumberSetting width;
+	private NumberSetting goal;
+	private BoolSetting torches;
+	private NumberSetting torchDistance;
+	private BoolSetting bridge;
+	private Direction ahead = Direction.NORTH;
+	private BlockPos start;
+	private int lastTorch;
 
 	public AutoTunnelModule() {
-		super("auto_tunnel", "Auto Tunnel", Category.PLAYER, "Gräbt einen Tunnel geradeaus und stoppt vor Lava und Abgründen.");
+		super("auto_tunnel", "Auto Tunnel", Category.PLAYER, "Gräbt einen Tunnel geradeaus, setzt Fackeln und stoppt vor Lava.");
 	}
 
 	@Override
-	public boolean remembersState() {
-		return false;
+	protected void describe() {
+		height = number("height", "Höhe", 2, 2, 5, 1);
+		width = number("width", "Breite", 1, 1, 5, 2);
+		goal = number("goal", "Länge (0 = endlos)", 0, 0, 1000, 10);
+		torches = bool("torches", "Fackeln setzen", true);
+		torchDistance = number("torch_distance", "Abstand der Fackeln", 9, 4, 20, 1);
+		torchDistance.showIf(torches::on);
+		bridge = bool("bridge", "Löcher im Boden schließen", true);
 	}
 
 	@Override
-	public void onTick(Minecraft client) {
-		if (client.screen != null) {
+	protected void onEnable(Minecraft client) {
+		super.onEnable(client);
+		start = null;
+		lastTorch = 0;
+		if (client.player != null) {
+			ahead = client.player.getDirection();
+		}
+	}
+
+	@Override
+	protected void work(Minecraft client, LocalPlayer player) {
+		BlockPos feet = player.blockPosition();
+		if (start == null) {
+			start = feet;
+		}
+		int done = Math.abs(ahead.getAxis() == Direction.Axis.X ? feet.getX() - start.getX() : feet.getZ() - start.getZ());
+		if (goal.asInt() > 0 && done >= goal.asInt()) {
+			finish("Der Tunnel ist " + done + " Blöcke lang", true);
 			return;
 		}
-		LocalPlayer player = client.player;
-		Direction ahead = player.getDirection();
-		player.setYRot(Mth.rotLerp(0.3F, player.getYRot(), ahead.toYRot()));
-		BlockPos feet = player.blockPosition();
+		status("Gräbt, " + done + " Blöcke geschafft");
+		// Always along the line of the first step
+		BlockPos line = ahead.getAxis() == Direction.Axis.X ? new BlockPos(feet.getX(), start.getY(), start.getZ()) : new BlockPos(start.getX(), start.getY(), feet.getZ());
+		Direction side = ahead.getClockWise();
+		int half = width.asInt() / 2;
 		for (int step = 1; step <= 2; step++) {
-			BlockPos next = feet.relative(ahead, step);
-			for (BlockPos pos : BlockPos.betweenClosed(next.offset(-1, -1, -1), next.offset(1, height.asInt(), 1))) {
+			for (BlockPos pos : BlockPos.betweenClosed(line.relative(ahead, step).offset(-1, -1, -1), line.relative(ahead, step).offset(1, height.asInt(), 1))) {
 				if (client.level.getFluidState(pos).is(FluidTags.LAVA)) {
-					stop("Lava voraus");
+					finish("Lava voraus, angehalten", false);
 					return;
 				}
 			}
 			for (int y = height.asInt() - 1; y >= 0; y--) {
-				BlockPos pos = next.above(y);
-				BlockState state = client.level.getBlockState(pos);
-				if (!state.getCollisionShape(client.level, pos).isEmpty()) {
-					if (state.getDestroySpeed(client.level, pos) < 0) {
-						stop("Unzerstörbarer Block voraus");
+				for (int a = -half; a <= half; a++) {
+					BlockPos pos = line.relative(ahead, step).relative(side, a).above(y);
+					if (client.level.getBlockState(pos).getCollisionShape(client.level, pos).isEmpty()) {
+						continue;
+					}
+					if (client.level.getBlockState(pos).getDestroySpeed(client.level, pos) < 0) {
+						finish("Unzerstörbarer Block voraus", false);
 						return;
 					}
-					Miner.dig(client, pos);
-					walk(step == 2);
+					if (Miner.inReach(client, pos)) {
+						Work.Result result = Work.mine(client, pos, turnSpeed());
+						if (result == Work.Result.IMPOSSIBLE) {
+							continue;
+						}
+						if (step == 2 && result == Work.Result.BUSY) {
+							walk(client, player, line.relative(ahead, 1), 0.6);
+						}
+						return;
+					}
+				}
+			}
+			BlockPos ground = line.relative(ahead, step).below();
+			if (client.level.getBlockState(ground).canBeReplaced()) {
+				int blocks = Hotbar.blocks(client);
+				if (!bridge.on() || blocks < 0) {
+					finish(bridge.on() ? "Loch voraus, aber keine Blöcke dabei" : "Loch voraus, angehalten", false);
+					return;
+				}
+				if (Work.place(client, ground, blocks, turnSpeed()) != Work.Result.IMPOSSIBLE) {
 					return;
 				}
 			}
-			if (client.level.getBlockState(next.below()).getCollisionShape(client.level, next.below()).isEmpty()
-					&& client.level.getBlockState(next.below(2)).getCollisionShape(client.level, next.below(2)).isEmpty()) {
-				stop("Abgrund voraus");
+		}
+		if (torches.on() && done - lastTorch >= torchDistance.asInt()) {
+			int torch = Hotbar.find(client, stack -> stack.is(Items.TORCH));
+			BlockPos place = line.relative(ahead.getOpposite());
+			if (torch >= 0 && client.level.isEmptyBlock(place) && client.level.getBlockState(place.below()).isFaceSturdy(client.level, place.below(), Direction.UP)) {
+				if (Work.useOn(client, place.below(), Direction.UP, torch, 80) != Work.Result.BUSY) {
+					lastTorch = done;
+				}
 				return;
 			}
+			lastTorch = done;
 		}
-		walk(true);
+		walk(client, player, line.relative(ahead, 2), 1);
+		Aim.at(Aim.WALK, Vec3.atCenterOf(line.relative(ahead, 5)).add(0, 0.6, 0), turnSpeed() * 0.5F);
 	}
 
-	private void walk(boolean free) {
-		if (walk.on() && free) {
-			Walker.press(true, false, false, false, false, false, false);
+	private static void walk(Minecraft client, LocalPlayer player, BlockPos to, double speed) {
+		Vec3 way = Vec3.atBottomCenterOf(to).subtract(player.position()).multiply(1, 0, 1);
+		if (way.length() > 0.2) {
+			Walker.move(way.normalize().scale(speed), player.horizontalCollision && player.onGround(), false, false);
 		}
-	}
-
-	private void stop(String why) {
-		setEnabled(false);
-		Toasts.error("Auto Tunnel", why + ", angehalten");
 	}
 }

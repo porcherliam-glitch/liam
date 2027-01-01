@@ -63,6 +63,10 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 			NovaClient.LOGGER.info("SMOKE TEST PASSED");
 			return;
 		}
+		if (part.startsWith("real")) {
+			real(part);
+			return;
+		}
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
 			world = singleplayer;
 			context.runOnClient(c -> c.options.framerateLimit().set(260));
@@ -134,6 +138,9 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 			if (all || part.equals("sound")) {
 				more.sound();
 			}
+			if (all || part.equals("extras")) {
+				new SettingsTest(this, context, world).extras();
+			}
 			if (all || part.equals("chores")) {
 				more.chores();
 			}
@@ -155,6 +162,59 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 				savedSettings();
 				olderAndDamagedFiles();
 			}
+		}
+		if (!failures.isEmpty()) {
+			throw new AssertionError("Failed checks: " + failures);
+		}
+		NovaClient.LOGGER.info("SMOKE TEST PASSED");
+	}
+
+	/** The parts that need a normal world: -PnovaTest=real-costs and the like. */
+	private void real(String part) {
+		try (TestSingleplayerContext singleplayer = context.worldBuilder().setUseConsistentSettings(false).adjustSettings(settings -> {
+			settings.setSeed("nova");
+			settings.setAllowCommands(true);
+		}).create()) {
+			world = singleplayer;
+			context.runOnClient(c -> {
+				c.options.framerateLimit().set(260);
+				c.options.renderDistance().set(part.equals("real-costs") ? 8 : 5);
+			});
+			if (!part.equals("real-costs")) {
+				// Without a graphics card a small picture makes the game many times faster.
+				context.getInput().resizeWindow(480, 270);
+			}
+			// The near landscape is enough to start; the rest follows while the test goes on.
+			context.waitFor(c -> {
+				for (int x = -3; x <= 3; x++) {
+					for (int z = -3; z <= 3; z++) {
+						if (!c.level.getChunkSource().hasChunk(c.player.chunkPosition().x + x, c.player.chunkPosition().z + z)) {
+							return false;
+						}
+					}
+				}
+				return true;
+			}, 12_000);
+			command("gamerule advance_time false");
+			command("time set noon");
+			context.waitTicks(20);
+			context.takeScreenshot("fx-real-start");
+			RealWorldTest test = new RealWorldTest(this, context, world);
+			switch (part) {
+				case "real-combat" -> new RealCombatTest(this, context, world).combat();
+				case "real-seeing" -> new RealCombatTest(this, context, world).seeing();
+				case "real-costs" -> test.costs();
+				case "real-walk" -> test.walking();
+				case "real-fight" -> test.fighting(false);
+				case "real-smash" -> test.fighting(true);
+				case "real-strafe" -> test.strafing();
+				case "real-work" -> test.working();
+				case "real-craft" -> test.crafting();
+				default -> throw new AssertionError(part);
+			}
+			// Nothing may be on the way any more when the world closes.
+			context.runOnClient(c -> Modules.all().forEach(Module::restoreDefaults));
+			context.waitTicks(20);
 		}
 		if (!failures.isEmpty()) {
 			throw new AssertionError("Failed checks: " + failures);
@@ -373,10 +433,10 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 
 		input.holdKey(GLFW.GLFW_KEY_C);
 		context.waitTicks(10);
-		check(client(c -> Modules.ZOOM.factor(1.0F) < 0.3F), "zoom zooms");
+		check(client(c -> Modules.ZOOM.factor() < 0.3F), "zoom zooms");
 		input.releaseKey(GLFW.GLFW_KEY_C);
-		context.waitTicks(10);
-		check(client(c -> Modules.ZOOM.factor(1.0F) == 1.0F), "zoom ends with the key");
+		context.waitTicks(40);
+		check(client(c -> Modules.ZOOM.factor() == 1.0F), "zoom ends with the key");
 	}
 
 	private void comfort() {

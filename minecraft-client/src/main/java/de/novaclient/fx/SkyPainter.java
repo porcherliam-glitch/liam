@@ -15,6 +15,7 @@ public final class SkyPainter {
 	private static final Matrix4f TO_SCREEN = new Matrix4f();
 	private static final Matrix4f SCREEN = new Matrix4f();
 	private static float turned;
+	private static float slope = 0.7F;
 
 	private SkyPainter() {
 	}
@@ -23,6 +24,12 @@ public final class SkyPainter {
 	static void setCamera(Matrix4fc projection, Matrix4fc rotation) {
 		projection.mul(rotation, TO_SCREEN);
 		TO_SCREEN.invert(TO_WORLD);
+		slope = 1 / projection.m11();
+	}
+
+	/** Size of one pixel at a distance of one block. */
+	static float pixel() {
+		return 2 * slope / Math.max(1, Minecraft.getInstance().getMainRenderTarget().height);
 	}
 
 	/** From the screen (-1 to 1) to places relative to the camera. */

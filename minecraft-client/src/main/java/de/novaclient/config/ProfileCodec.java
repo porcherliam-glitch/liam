@@ -6,7 +6,6 @@ import de.novaclient.Modules;
 import de.novaclient.NovaClient;
 import de.novaclient.module.HudModule;
 import de.novaclient.module.Module;
-import de.novaclient.setting.ActionSetting;
 import de.novaclient.setting.Setting;
 
 /** Turns the state of all modules into JSON and back. */
@@ -72,7 +71,7 @@ final class ProfileCodec {
 	static JsonObject writeSettings(Module module) {
 		JsonObject settings = new JsonObject();
 		for (Setting<?> setting : module.settings()) {
-			if (!(setting instanceof ActionSetting)) {
+			if (setting.isStored()) {
 				settings.add(setting.id(), setting.toJson());
 			}
 		}
@@ -82,7 +81,13 @@ final class ProfileCodec {
 	static void readSettings(Module module, JsonObject settings) {
 		for (Setting<?> setting : module.settings()) {
 			if (settings.has(setting.id())) {
-				setting.fromJson(settings.get(setting.id()));
+				try {
+					setting.fromJson(settings.get(setting.id()));
+				} catch (RuntimeException exception) {
+					// A value from another version: only this one goes back to normal.
+					setting.reset();
+					NovaClient.LOGGER.warn("Ignoring the value {} of {}", setting.id(), module.id());
+				}
 			}
 		}
 	}

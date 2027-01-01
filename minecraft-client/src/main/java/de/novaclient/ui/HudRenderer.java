@@ -9,6 +9,7 @@ import de.novaclient.ui.component.Toasts;
 import de.novaclient.ui.hudeditor.HudEditorScreen;
 import de.novaclient.ui.render.Canvas;
 import de.novaclient.ui.render.UiScale;
+import de.novaclient.util.CostMeter;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -43,6 +44,7 @@ public final class HudRenderer implements HudElement {
 	}
 
 	private void drawModule(HudModule module, Minecraft client, float screenWidth, float screenHeight) {
+		long start = System.nanoTime();
 		try {
 			float width = module.width(client, false);
 			if (width <= 0) {
@@ -55,6 +57,7 @@ public final class HudRenderer implements HudElement {
 			canvas.scale(scale, 0, 0);
 			module.draw(canvas, client, width, height, false);
 			canvas.restore();
+			CostMeter.draw(module, System.nanoTime() - start);
 		} catch (RuntimeException exception) {
 			// One broken display must not crash the game.
 			NovaClient.LOGGER.error("Display {} failed, switching it off", module.id(), exception);

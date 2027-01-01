@@ -1,57 +1,85 @@
 package de.novaclient.feature.render;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import de.novaclient.fx.Shape;
 import de.novaclient.fx.WorldCanvas;
 import de.novaclient.fx.WorldEffect;
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
+import de.novaclient.setting.BoolSetting;
+import de.novaclient.setting.ColorSetting;
+import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
 import de.novaclient.ui.render.Colors;
-import de.novaclient.ui.theme.ThemeManager;
+import de.novaclient.util.AreaScanner;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.phys.Vec3;
 
 /** Marks dark places where monsters can appear. */
 public final class LightEspModule extends Module implements WorldEffect {
 	private final NumberSetting range = number("range", "Umkreis", 12, 4, 24, 2);
-	private final List<BlockPos> dark = new ArrayList<>();
-	private final List<Boolean> always = new ArrayList<>();
-	private int ticks;
+	private final BoolSetting night = bool("night", "Auch Stellen, die nur nachts dunkel sind", true);
+	private final ModeSetting style = mode("style", "Aussehen", "Ring", "Fläche", "Kreuz aus Licht");
+	private final NumberSetting size = number("size", "Größe (%)", 92, 20, 100, 2);
+	private final ColorSetting always = color("always", "Farbe: immer dunkel", 0xFFFF5C7A, false);
+	private final ColorSetting nightColor = color("night_color", "Farbe: nur nachts dunkel", 0xFFFFC857, false);
+	private final AreaScanner<Boolean> scanner = new AreaScanner<>(LightEspModule::isDark);
 
 	public LightEspModule() {
 		super("light_esp", "Light Debug", Category.RENDER, "Markiert dunkle Stellen, an denen Monster erscheinen können.");
+		nightColor.showIf(night::on);
+	}
+
+	@Override
+	protected void onDisable(Minecraft client) {
+		scanner.clear();
 	}
 
 	@Override
 	public void onTick(Minecraft client) {
-		if (ticks++ % 10 != 0) {
-			return;
+		scanner.tick(client, range.asInt(), 6, 4, 4);
+	}
+
+	/** True for dark at any time, false for only at night, null for bright. */
+	private static Boolean isDark(ClientLevel level, BlockPos pos) {
+		if (!level.isEmptyBlock(pos)) {
+			return null;
 		}
-		dark.clear();
-		always.clear();
-		BlockPos center = client.player.blockPosition();
-		int radius = range.asInt();
-		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-radius, -6, -radius), center.offset(radius, 4, radius))) {
-			BlockPos below = pos.below();
-			if (client.level.getBrightness(LightLayer.BLOCK, pos) == 0 && client.level.isEmptyBlock(pos)
-					&& client.level.getBlockState(below).isFaceSturdy(client.level, below, Direction.UP)) {
-				dark.add(pos.immutable());
-				always.add(client.level.getBrightness(LightLayer.SKY, pos) < 8);
-			}
+		BlockPos below = pos.below();
+		if (level.isEmptyBlock(below) || level.getBrightness(LightLayer.BLOCK, pos) != 0 || !level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)) {
+			return null;
 		}
+		return level.getBrightness(LightLayer.SKY, pos) < 8;
+	}
+
+	/** For the test. */
+	public int count() {
+		return scanner.found().size();
 	}
 
 	@Override
 	public void renderEffect(WorldCanvas canvas, Minecraft client, float partialTick) {
-		for (int i = 0; i < dark.size(); i++) {
-			BlockPos pos = dark.get(i);
-			int color = always.get(i) ? ThemeManager.ERROR : ThemeManager.WARNING;
-			canvas.ground(Shape.RING, pos.getX() + 0.5, pos.getY() + 0.02, pos.getZ() + 0.5, 0.46F, 0, Colors.fade(color, 0.8F), 0.6F, 0.62F, 0.09F, 0);
+		float half = size.asFloat() / 200;
+		for (AreaScanner.Hit<Boolean> spot : scanner.found()) {
+			if (!spot.value() && !night.on()) {
+				continue;
+			}
+			BlockPos pos = spot.pos();
+			int color = (spot.value() ? always : nightColor).argb();
+			double x = pos.getX() + 0.5;
+			double y = pos.getY() + 0.02;
+			double z = pos.getZ() + 0.5;
+			switch (style.index()) {
+				case 1 -> canvas.ground(Shape.SOLID, x, y, z, half, 0, Colors.fade(color, 0.32F), 0.4F, 0, 0, 0);
+				case 2 -> {
+					canvas.ribbon(new Vec3(x - half, y, z - half), new Vec3(x + half, y, z + half), 0.03F, 0.03F, color, color, 0.5F);
+					canvas.ribbon(new Vec3(x - half, y, z + half), new Vec3(x + half, y, z - half), 0.03F, 0.03F, color, color, 0.5F);
+				}
+				default -> canvas.ground(Shape.RING, x, y, z, half, 0, Colors.fade(color, 0.8F), 0.6F, 0.62F, 0.09F, 0);
+			}
 		}
 	}
 }

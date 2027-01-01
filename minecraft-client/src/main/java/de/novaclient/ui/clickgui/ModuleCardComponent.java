@@ -5,6 +5,7 @@ import java.util.List;
 import de.novaclient.NovaClient;
 import de.novaclient.fx.SoundFx;
 import de.novaclient.module.Module;
+import de.novaclient.setting.HeadingSetting;
 import de.novaclient.ui.anim.Anim;
 import de.novaclient.ui.anim.AnimationManager;
 import de.novaclient.ui.component.Component;
@@ -166,7 +167,7 @@ final class ModuleCardComponent extends Component {
 		float strength = star.to(module.isFavorite(), Anim.FAST);
 		canvas.icon(module.isFavorite() ? Icon.STAR_FILLED : Icon.STAR, x + width - PADDING - 6, middle, 13 + 2 * strength * (1 - strength) * 4,
 				Colors.mix(overStar ? ThemeManager.TEXT : ThemeManager.FAINT, ThemeManager.WARNING, strength));
-		int settings = module.settings().size();
+		int settings = (int) module.settings().stream().filter(setting -> !(setting instanceof HeadingSetting)).count();
 		if (settings > 0) {
 			boolean overSettings = ui.isOver(x + width - PADDING - 47, middle - 10, 30, 20);
 			if (overSettings) {

@@ -2,44 +2,69 @@ package de.novaclient.feature.combat;
 
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
-import de.novaclient.setting.NumberSetting;
+import de.novaclient.setting.BoolSetting;
+import de.novaclient.setting.ModeSetting;
+import de.novaclient.setting.RangeSetting;
+import de.novaclient.util.Explosions;
+import de.novaclient.util.Hotbar;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
-/** Places and hits crystals where you look, as long as you hold the right mouse button. */
 public final class CrystalMacroModule extends Module {
-	private final NumberSetting placeDelay = number("place_delay", "Pause beim Setzen (Ticks)", 1, 0, 10, 1);
-	private final NumberSetting hitDelay = number("hit_delay", "Pause beim Schlagen (Ticks)", 1, 0, 10, 1);
+	private final RangeSetting placeDelay = range("place_delay", "Pause beim Setzen (Ticks)", 1, 1, 0, 10, 1);
+	private final RangeSetting hitDelay = range("hit_delay", "Pause beim Schlagen (Ticks)", 1, 1, 0, 10, 1);
+	private final ModeSetting when = mode("when", "Wann", "Rechtsklick halten", "Immer mit Kristall in der Hand");
+	private final BoolSetting obsidian = bool("obsidian", "Auf normalem Boden zuerst Obsidian setzen", false);
+	private final BoolSetting totem = bool("totem", "Aufhören, wenn du sonst stirbst", true);
 	private int placeWait;
 	private int hitWait;
 
 	public CrystalMacroModule() {
-		super("crystal_macro", "Crystal Macro", Category.COMBAT, "Rechtsklick halten: setzt und zündet Kristalle im Wechsel (Crystal Tap, CrystalXIM).");
+		super("crystal_macro", "Crystal Macro", Category.COMBAT, "Setzt und zündet Kristalle im Wechsel, solange du Rechtsklick hältst (Crystal Tap, CrystalXIM).");
 	}
 
 	@Override
 	public void onTick(Minecraft client) {
 		placeWait--;
 		hitWait--;
-		if (client.screen != null || !client.options.keyUse.isDown() || !client.player.getMainHandItem().is(Items.END_CRYSTAL)) {
+		if (client.screen != null || when.index() == 0 && !client.options.keyUse.isDown() || !client.player.getMainHandItem().is(Items.END_CRYSTAL)) {
 			return;
 		}
-		if (client.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof EndCrystal) {
-			if (hitWait <= 0) {
-				client.gameMode.attack(client.player, hit.getEntity());
+		if (client.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof EndCrystal crystal) {
+			if (hitWait <= 0 && !isDeadly(client, crystal.position())) {
+				client.gameMode.attack(client.player, crystal);
 				client.player.swing(InteractionHand.MAIN_HAND);
-				hitWait = hitDelay.asInt() + 1;
+				hitWait = hitDelay.randomInt() + 1;
 			}
-		} else if (placeWait <= 0 && client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
-				&& AutoCrystalModule.canPlace(client, hit.getBlockPos())) {
-			client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit);
-			client.player.swing(InteractionHand.MAIN_HAND);
-			placeWait = placeDelay.asInt() + 1;
+		} else if (placeWait <= 0 && client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+			if (AutoCrystalModule.canPlace(client, hit.getBlockPos())) {
+				if (isDeadly(client, Vec3.atBottomCenterOf(hit.getBlockPos().above()))) {
+					return;
+				}
+				client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit);
+				client.player.swing(InteractionHand.MAIN_HAND);
+				placeWait = placeDelay.randomInt() + 1;
+			} else if (obsidian.on() && hit.getDirection() == Direction.UP && !client.level.getBlockState(hit.getBlockPos()).is(Blocks.OBSIDIAN)) {
+				int slot = Hotbar.find(client, stack -> stack.is(Items.OBSIDIAN));
+				if (slot >= 0) {
+					Hotbar.with(client, slot, () -> client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit));
+					client.player.swing(InteractionHand.MAIN_HAND);
+					placeWait = placeDelay.randomInt() + 1;
+				}
+			}
 		}
+	}
+
+	private boolean isDeadly(Minecraft client, Vec3 place) {
+		return totem.on() && Hotbar.count(client, Items.TOTEM_OF_UNDYING) == 0 && !client.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)
+				&& Explosions.damage(client.player, place, Explosions.CRYSTAL) >= client.player.getHealth() + client.player.getAbsorptionAmount();
 	}
 }

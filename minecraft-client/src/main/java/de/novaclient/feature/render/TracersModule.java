@@ -17,6 +17,9 @@ import net.minecraft.world.phys.Vec3;
 
 public final class TracersModule extends Module implements WorldEffect {
 	private final BoolSetting monsters = bool("monsters", "Auch Monster", false);
+	private final BoolSetting animals = bool("animals", "Auch Tiere", false);
+	private final NumberSetting range = number("range", "Reichweite (Blöcke)", 128, 8, 256, 8);
+	private final BoolSetting fade = bool("fade", "Weit entfernte blasser", true);
 	private final BoolSetting body = bool("body", "Leuchtpunkt am Ziel", true);
 	private final NumberSetting thickness = number("thickness", "Dicke", 1.5, 0.5, 5, 0.5);
 	private final ColorSetting playerColor = color("player_color", "Farbe Spieler", 0xFFFF3355, true);
@@ -33,7 +36,7 @@ public final class TracersModule extends Module implements WorldEffect {
 		for (Entity entity : client.level.entitiesForRendering()) {
 			if (entity instanceof Player player && Targets.isFriend(player)) {
 				line(canvas, entity, partialTick, friendColor.argb());
-			} else if (Targets.matches(entity, true, monsters.on(), false)) {
+			} else if (Targets.matches(entity, true, monsters.on(), animals.on())) {
 				line(canvas, entity, partialTick, (entity instanceof Player ? playerColor : monsterColor).argb());
 			}
 		}
@@ -41,6 +44,11 @@ public final class TracersModule extends Module implements WorldEffect {
 
 	private void line(WorldCanvas canvas, Entity entity, float partialTick, int color) {
 		Vec3 end = entity.getPosition(partialTick).add(0, entity.getBbHeight() / 2, 0);
+		double away = canvas.distance(end.x, end.y, end.z);
+		if (away > range.get()) {
+			return;
+		}
+		color = fade.on() ? Colors.fade(color, (float) (1 - 0.75 * away / range.get())) : color;
 		canvas.tracer(end, thickness.asFloat(), color);
 		if (body.on()) {
 			float size = (float) Math.max(0.10, canvas.distance(end.x, end.y, end.z) * 0.010);

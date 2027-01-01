@@ -1,5 +1,7 @@
 package de.novaclient.setting;
 
+import java.util.function.BooleanSupplier;
+
 import com.google.gson.JsonElement;
 
 /** One adjustable value of a module, shown in the menu and saved to the profile. */
@@ -8,6 +10,7 @@ public abstract class Setting<T> {
 	private final String name;
 	private final T defaultValue;
 	protected T value;
+	private BooleanSupplier shown = () -> true;
 
 	protected Setting(String id, String name, T value) {
 		this.id = id;
@@ -26,6 +29,21 @@ public abstract class Setting<T> {
 
 	public final T get() {
 		return value;
+	}
+
+	/** Shows this setting only while the condition is true, so that the menu stays tidy. */
+	public final Setting<T> showIf(BooleanSupplier condition) {
+		shown = condition;
+		return this;
+	}
+
+	public final boolean isShown() {
+		return shown.getAsBoolean();
+	}
+
+	/** False for buttons and titles, which have no value. */
+	public boolean isStored() {
+		return true;
 	}
 
 	public final boolean isModified() {

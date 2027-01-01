@@ -36,7 +36,7 @@ public final class AutoAnchorModule extends TargetingModule {
 		if (--wait > 0 || client.screen != null || client.player.isUsingItem() || client.level.dimension() == Level.NETHER) {
 			return;
 		}
-		LivingEntity target = Targets.nearest(client, range.get() + 3, true, this::isTarget);
+		LivingEntity target = pick(client, range.get() + 3, true);
 		int glowstone = Hotbar.find(client, stack -> stack.is(Items.GLOWSTONE));
 		if (target == null || glowstone < 0) {
 			return;

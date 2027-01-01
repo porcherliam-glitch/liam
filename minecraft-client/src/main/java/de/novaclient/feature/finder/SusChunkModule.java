@@ -80,7 +80,8 @@ public final class SusChunkModule extends Module implements WorldEffect {
 				}
 			}
 		}
-		for (int i = 0; i < 4 && !waiting.isEmpty(); i++) {
+		long end = System.nanoTime() + 500_000;
+		while (!waiting.isEmpty() && System.nanoTime() < end) {
 			check(waiting.poll());
 		}
 	}

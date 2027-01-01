@@ -6,6 +6,7 @@ import de.novaclient.module.Category;
 import de.novaclient.module.Module;
 import de.novaclient.module.ThemedColor;
 import de.novaclient.setting.BoolSetting;
+import de.novaclient.setting.NumberSetting;
 import de.novaclient.ui.anim.AnimationManager;
 import de.novaclient.ui.render.Colors;
 import net.minecraft.client.Minecraft;
@@ -41,6 +42,8 @@ public final class EntityFinderModule extends Module implements WorldEffect {
 	private final BoolSetting tracers;
 	private final BoolSetting onlyValuable;
 	private final BoolSetting villagers;
+	private final NumberSetting range = number("range", "Reichweite (Blöcke)", 128, 8, 256, 8);
+	private final NumberSetting size = number("size", "Licht (%)", 100, 0, 200, 10);
 	private final ThemedColor color = themedColor();
 	private int shown;
 
@@ -96,10 +99,13 @@ public final class EntityFinderModule extends Module implements WorldEffect {
 			shown++;
 			Vec3 at = entity.getPosition(partialTick);
 			double away = canvas.distance(at.x, at.y, at.z);
+			if (away > range.get()) {
+				continue;
+			}
 			if (kind == Kind.LOOT) {
-				canvas.glow(at.x, at.y + 0.25, at.z, 0.7F, Colors.fade(tint, 0.45F));
+				canvas.glow(at.x, at.y + 0.25, at.z, 0.7F, Colors.fade(tint, 0.45F * Math.min(2, size.asFloat() / 100)));
 				if (tint != 0xFFB9BCCB) {
-					canvas.beam(at.x, at.y, at.z, 0.10F, 3, Colors.fade(tint, 0.7F), AnimationManager.time() * 0.4F);
+					canvas.beam(at.x, at.y, at.z, 0.10F, 3 * size.asFloat() / 100, Colors.fade(tint, 0.7F), AnimationManager.time() * 0.4F);
 				}
 			} else {
 				canvas.box(entity.getBoundingBox().move(at.subtract(entity.position())).inflate(0.05), tint, 0.16F, 0.02F);

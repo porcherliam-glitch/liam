@@ -36,7 +36,7 @@ public final class TotemHitModule extends TargetingModule {
 			return;
 		}
 		totemTicks--;
-		boolean fight = totemTicks <= 0 && Targets.nearest(client, range.get(), false, this::isTarget) != null;
+		boolean fight = totemTicks <= 0 && pick(client, range.get(), false) != null;
 		if (!fight) {
 			if (client.player.getMainHandItem().has(DataComponents.WEAPON)) {
 				Hotbar.select(client, totem);

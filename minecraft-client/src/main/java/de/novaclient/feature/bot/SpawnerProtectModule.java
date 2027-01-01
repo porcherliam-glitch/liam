@@ -7,6 +7,7 @@ import de.novaclient.setting.NumberSetting;
 import de.novaclient.ui.component.Toasts;
 import de.novaclient.util.Miner;
 import de.novaclient.util.Targets;
+import de.novaclient.util.Work;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -48,7 +49,7 @@ public final class SpawnerProtectModule extends Module {
 		BlockPos center = client.player.blockPosition();
 		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-5, -5, -5), center.offset(5, 5, 5))) {
 			if (client.level.getBlockState(pos).is(Blocks.SPAWNER) && Miner.inReach(client, pos)) {
-				Miner.digWithTool(client, pos.immutable());
+				Work.mine(client, pos.immutable(), 80);
 				return;
 			}
 		}

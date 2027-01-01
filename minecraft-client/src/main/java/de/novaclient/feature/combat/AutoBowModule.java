@@ -3,6 +3,7 @@ package de.novaclient.feature.combat;
 import de.novaclient.module.Category;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.NumberSetting;
+import de.novaclient.util.Aim;
 import de.novaclient.util.Targets;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -16,11 +17,16 @@ public final class AutoBowModule extends TargetingModule {
 	private final NumberSetting ticks;
 	private final BoolSetting aim = bool("aim", "Auf Gegner zielen", false);
 	private final NumberSetting range = number("range", "Reichweite beim Zielen", 40, 10, 80, 5);
+	private final NumberSetting speed = number("speed", "Kamera-Tempo", 60, 5, 100, 5);
+	private final BoolSetting patient = bool("patient", "Erst loslassen, wenn das Ziel getroffen wird", true);
 
 	public AutoBowModule(boolean trident) {
 		super(trident ? "trident_assist" : "auto_bow", trident ? "Trident Assist" : "Auto Bow", Category.COMBAT,
 				trident ? "Wirft den Dreizack, sobald er bereit ist, und zielt auf Wunsch." : "Schießt den Bogen ab, sobald er gespannt ist, und zielt auf Wunsch.");
 		this.trident = trident;
+		range.showIf(aim::on);
+		speed.showIf(aim::on);
+		patient.showIf(aim::on);
 		ticks = number("ticks", trident ? "Ausholen (Ticks)" : "Spannen (Ticks)", trident ? 10 : 20, trident ? 10 : 3, 25, 1);
 	}
 
@@ -30,28 +36,22 @@ public final class AutoBowModule extends TargetingModule {
 		if (!player.isUsingItem() || !(trident ? player.getUseItem().is(Items.TRIDENT) : player.getUseItem().getItem() instanceof BowItem)) {
 			return;
 		}
-		if (aim.on()) {
-			LivingEntity target = Targets.nearest(client, range.get(), false, this::isTarget);
-			if (target != null) {
-				aim(player, target);
-			}
+		LivingEntity target = aim.on() ? pick(client, range.get(), false) : null;
+		if (target != null) {
+			aim(player, target);
 		}
-		if (player.getTicksUsingItem() >= ticks.asInt()) {
+		if (player.getTicksUsingItem() >= ticks.asInt() && (target == null || !patient.on() || Aim.error() < 2.5F)) {
 			client.gameMode.releaseUsingItem(player);
 		}
 	}
 
 	/** Leads the target and holds higher the further it is away. */
 	private void aim(LocalPlayer player, LivingEntity target) {
-		double speed = trident ? 2.5 : 3.0 * Math.max(0.2, BowItem.getPowerForTime(ticks.asInt()));
-		Vec3 eyes = player.getEyePosition();
-		double flight = eyes.distanceTo(target.getEyePosition()) / speed;
-		Vec3 spot = target.position().add(0, target.getBbHeight() * 0.7, 0).add(target.getDeltaMovement().multiply(1, 0, 1).scale(flight));
-		double dx = spot.x - eyes.x;
-		double dz = spot.z - eyes.z;
-		double flat = Math.sqrt(dx * dx + dz * dz);
-		double dy = spot.y - eyes.y + 0.025 * flight * flight;
-		player.setYRot((float) Math.toDegrees(Math.atan2(dz, dx)) - 90);
-		player.setXRot((float) -Math.toDegrees(Math.atan2(dy, flat)));
+		double power = trident ? 2.5 : 3.0 * Math.max(0.2, BowItem.getPowerForTime(ticks.asInt()));
+		Aim.at(Aim.FIGHT, partialTick -> {
+			Vec3 at = target.getPosition(partialTick).add(0, target.getBbHeight() * 0.7, 0);
+			double flight = player.getEyePosition(partialTick).distanceTo(at) / power;
+			return at.add(target.getDeltaMovement().multiply(flight, 0, flight)).add(0, 0.025 * flight * flight, 0);
+		}, speed.asFloat());
 	}
 }

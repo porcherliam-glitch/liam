@@ -4,6 +4,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.NativeImage;
 import de.novaclient.ui.anim.AnimationManager;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -20,32 +21,49 @@ public final class GroundPainter {
 	private static DynamicTexture heights;
 	private static int mapX;
 	private static int mapZ;
-	private static long mapTick = Long.MIN_VALUE;
+	private static long mapTick;
+	private static ClientLevel mapLevel;
+	private static final int[] next = new int[MAP * MAP];
+	private static int nextX;
+	private static int nextZ;
+	private static int column = MAP;
 
 	private GroundPainter() {
 	}
 
+	/** Measures the heights again and again, a few columns in every picture, so that no single picture takes longer. */
 	private static void updateHeights(Minecraft client, Vec3 camera) {
-		long now = client.level.getGameTime();
 		int x = Mth.floor(camera.x) - MAP / 2;
 		int z = Mth.floor(camera.z) - MAP / 2;
-		if (heights != null && Math.abs(now - mapTick) < MAP_TICKS && Math.abs(x - mapX) < 8 && Math.abs(z - mapZ) < 8) {
-			return;
-		}
 		if (heights == null) {
 			heights = new DynamicTexture(() -> "NOVA heights", new NativeImage(MAP, MAP, false));
 		}
-		mapTick = now;
-		mapX = x;
-		mapZ = z;
-		NativeImage image = heights.getPixels();
-		for (int dx = 0; dx < MAP; dx++) {
+		boolean jumped = mapLevel != client.level || Math.abs(x - mapX) > MAP / 4 || Math.abs(z - mapZ) > MAP / 4;
+		if (jumped || column >= MAP && client.level.getGameTime() - mapTick >= MAP_TICKS) {
+			mapLevel = client.level;
+			nextX = x;
+			nextZ = z;
+			column = 0;
+			mapTick = client.level.getGameTime();
+		}
+		if (column >= MAP) {
+			return;
+		}
+		int until = jumped ? MAP : Math.min(MAP, column + 8);
+		for (; column < until; column++) {
 			for (int dz = 0; dz < MAP; dz++) {
-				int height = client.level.getHeight(Heightmap.Types.MOTION_BLOCKING, x + dx, z + dz) + 512;
-				image.setPixel(dx, dz, 0xFF000000 | (height >> 8 & 0xFF) << 16 | (height & 0xFF) << 8);
+				next[column * MAP + dz] = client.level.getHeight(Heightmap.Types.MOTION_BLOCKING, nextX + column, nextZ + dz) + 512;
 			}
 		}
-		heights.upload();
+		if (column >= MAP) {
+			NativeImage image = heights.getPixels();
+			for (int i = 0; i < next.length; i++) {
+				image.setPixel(i / MAP, i % MAP, 0xFF000000 | (next[i] >> 8 & 0xFF) << 16 | (next[i] & 0xFF) << 8);
+			}
+			mapX = nextX;
+			mapZ = nextZ;
+			heights.upload();
+		}
 	}
 
 	/**

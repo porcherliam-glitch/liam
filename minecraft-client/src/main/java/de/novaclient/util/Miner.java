@@ -26,29 +26,14 @@ public final class Miner {
 		return keep > 0;
 	}
 
-	public static void dig(Minecraft client, BlockPos pos) {
+	public static void dig(Minecraft client, BlockPos pos, Direction side) {
 		keep = 2;
-		Vec3 way = client.player.getEyePosition().subtract(Vec3.atCenterOf(pos));
-		client.gameMode.continueDestroyBlock(pos, Direction.getApproximateNearest(way));
+		client.gameMode.continueDestroyBlock(pos, side);
 		client.player.swing(InteractionHand.MAIN_HAND);
 	}
 
-	/** Takes the best tool of the hotbar first. */
-	public static void digWithTool(Minecraft client, BlockPos pos) {
-		BlockState state = client.level.getBlockState(pos);
-		int best = -1;
-		float speed = client.player.getMainHandItem().getDestroySpeed(state);
-		for (int slot = 0; slot < 9; slot++) {
-			float other = client.player.getInventory().getItem(slot).getDestroySpeed(state);
-			if (other > speed + 0.01F) {
-				speed = other;
-				best = slot;
-			}
-		}
-		if (best >= 0) {
-			Hotbar.select(client, best);
-		}
-		dig(client, pos);
+	public static void dig(Minecraft client, BlockPos pos) {
+		dig(client, pos, Direction.getApproximateNearest(client.player.getEyePosition().subtract(Vec3.atCenterOf(pos))));
 	}
 
 	public static boolean inReach(Minecraft client, BlockPos pos) {

@@ -6,11 +6,13 @@ import de.novaclient.feature.bot.AreaMinerModule;
 import de.novaclient.feature.bot.AutoMineModule;
 import de.novaclient.feature.bot.AutoPromoModule;
 import de.novaclient.feature.bot.AutoTpaModule;
+import de.novaclient.feature.bot.BotModule;
 import de.novaclient.feature.bot.ElytraPilotModule;
 import de.novaclient.feature.bot.ItemBuyerModule;
 import de.novaclient.feature.bot.OreMinerModule;
 import de.novaclient.feature.bot.PvpBotModule;
 import de.novaclient.feature.bot.SpawnerProtectModule;
+import de.novaclient.feature.bot.TravelModule;
 import de.novaclient.feature.bot.TreeFarmerModule;
 import de.novaclient.feature.bot.VillagerTraderModule;
 import de.novaclient.feature.combat.AggroPearlModule;
@@ -105,6 +107,7 @@ import de.novaclient.feature.finder.SusChunkModule;
 import de.novaclient.feature.hud.ArmorModule;
 import de.novaclient.feature.hud.ArrayListModule;
 import de.novaclient.feature.hud.ArrowsModule;
+import de.novaclient.feature.hud.BotStatusModule;
 import de.novaclient.feature.hud.ClickPulseModule;
 import de.novaclient.feature.hud.ClockModule;
 import de.novaclient.feature.hud.CoordinatesModule;
@@ -115,6 +118,7 @@ import de.novaclient.feature.hud.InventoryModule;
 import de.novaclient.feature.hud.IslandModule;
 import de.novaclient.feature.hud.KeybindListModule;
 import de.novaclient.feature.hud.KeystrokesModule;
+import de.novaclient.feature.hud.LagFinderModule;
 import de.novaclient.feature.hud.NearbyModule;
 import de.novaclient.feature.hud.PotionModule;
 import de.novaclient.feature.hud.RegionMapModule;
@@ -231,6 +235,7 @@ import de.novaclient.feature.world.WeatherChangerModule;
 import de.novaclient.feature.world.WeatherNotifierModule;
 import de.novaclient.feature.world.WorldParticlesModule;
 import de.novaclient.feature.world.XRayModule;
+import de.novaclient.fx.WorldEffect;
 import de.novaclient.module.Category;
 import de.novaclient.module.HudModule;
 import de.novaclient.module.Module;
@@ -416,10 +421,15 @@ public final class Modules {
 	public static final EntityFinderModule LOOT_ESP = new EntityFinderModule(EntityFinderModule.Kind.LOOT);
 
 	// Bots
-	public static final PvpBotModule PVP_BOT = new PvpBotModule();
+	public static final PvpBotModule SWORD_PVP = new PvpBotModule(PvpBotModule.Style.SWORD);
+	public static final PvpBotModule CRYSTAL_PVP = new PvpBotModule(PvpBotModule.Style.CRYSTAL);
+	public static final PvpBotModule MACE_PVP = new PvpBotModule(PvpBotModule.Style.MACE);
+	public static final PvpBotModule UHC_PVP = new PvpBotModule(PvpBotModule.Style.UHC);
+	public static final PvpBotModule SMP_PVP = new PvpBotModule(PvpBotModule.Style.SMP);
 	public static final AutoMineModule AUTO_MINE = new AutoMineModule();
 	public static final AreaMinerModule AREA_MINER = new AreaMinerModule();
 	public static final OreMinerModule ORE_MINER = new OreMinerModule();
+	public static final TravelModule TRAVEL = new TravelModule();
 	public static final TreeFarmerModule TREE_FARMER = new TreeFarmerModule();
 	public static final BuilderModule AUTO_BUILDER = new BuilderModule(false);
 	public static final ElytraPilotModule ELYTRA_PILOT = new ElytraPilotModule();
@@ -479,6 +489,8 @@ public final class Modules {
 	public static final ArrowsModule ARROWS = new ArrowsModule();
 	public static final RegionMapModule REGION_MAP = new RegionMapModule();
 	public static final StaffListModule STAFF_LIST = new StaffListModule();
+	public static final BotStatusModule BOT_STATUS = new BotStatusModule();
+	public static final LagFinderModule LAG_FINDER = new LagFinderModule();
 	public static final ClickPulseModule CLICK_PULSE = new ClickPulseModule();
 	public static final IslandModule ISLAND = new IslandModule();
 
@@ -544,7 +556,7 @@ public final class Modules {
 			BASE_FINDER, NETHERITE_FINDER, SPAWNER_FINDER, AMETHYST_FINDER, ANCHOR_HUNTER, SUS_CHUNKS, MOTION_SCANNER, PLAYER_SCANNER, DEEP_PLAYERS,
 			TRADER_FINDER, ELYTRA_FINDER, LOOT_ESP,
 			// Bots
-			PVP_BOT, AUTO_MINE, AREA_MINER, ORE_MINER, TREE_FARMER, AUTO_BUILDER, ELYTRA_PILOT, VILLAGER_TRADER, ITEM_BUYER, AUCTION_FLIPPER, AUTO_SELL,
+			SWORD_PVP, CRYSTAL_PVP, MACE_PVP, UHC_PVP, SMP_PVP, AUTO_MINE, AREA_MINER, ORE_MINER, TRAVEL, TREE_FARMER, AUTO_BUILDER, ELYTRA_PILOT, VILLAGER_TRADER, ITEM_BUYER, AUCTION_FLIPPER, AUTO_SELL,
 			ORDER_DROPPER, BONE_DROPPER, SPAWNER_PROTECT, BASE_ALERT, AUTO_TPA, AUTO_PROMO,
 			// Exploits
 			NO_FALL, NO_SLOW, HIT_BOXES, FAST_USE, NO_BREAK_DELAY, NO_JUMP_DELAY,
@@ -553,7 +565,7 @@ public final class Modules {
 			MENU_DEPTH, MINI_GAMES, DISCORD,
 			// HUD
 			INFO_BAR, ARRAY_LIST, KEYSTROKES, COORDINATES, FPS, CPS, CLOCK, SERVER_INFO, KEYBIND_LIST, POTIONS, ARMOR, TARGET_HUD, SPEED_DISPLAY, INVENTORY,
-			SUPPLY, NEARBY, ARROWS, REGION_MAP, STAFF_LIST, CLICK_PULSE, ISLAND,
+			SUPPLY, NEARBY, ARROWS, REGION_MAP, STAFF_LIST, BOT_STATUS, LAG_FINDER, CLICK_PULSE, ISLAND,
 			// Cosmetics
 			SWORDS, WEAPON_TRAIL, CRYSTAL_LOOK, PROJECTILE_TRAIL, ITEM_PHYSICS, CHINA_HAT, WINGS, CAPE, PET, HIT_PARTICLES, HIT_SOUNDS, DAMAGE_NUMBERS,
 			KILL_EFFECT, TARGET_RING, TOTEM, JUMP_CIRCLES, TRAIL, HAND_GLOW, VIEW_MODEL, SELF_VISUALS, WAVING_FOLIAGE, EMOTES, IDLE_EMOTE, WALK_STYLE,
@@ -562,6 +574,12 @@ public final class Modules {
 	private static final List<HudModule> HUD = ALL.stream()
 			.filter(HudModule.class::isInstance)
 			.map(HudModule.class::cast)
+			.toList();
+
+	private static final List<Module> EFFECTS = ALL.stream().filter(WorldEffect.class::isInstance).toList();
+	private static final List<BotModule> BOTS = ALL.stream()
+			.filter(BotModule.class::isInstance)
+			.map(BotModule.class::cast)
 			.toList();
 
 	static {
@@ -586,7 +604,7 @@ public final class Modules {
 		MENU_DEPTH.also("GUI Animation", "World Menu");
 		INFO_BAR.also("Show HUD");
 		MINI_GAMES.also("Armor Game", "Arrow Game", "Fishing Game", "Higher or Lower", "Horse Racing", "Even or Odd", "Paper");
-		PVP_BOT.also("Crystal PvP", "Sword PvP", "Mace PvP", "UHC PvP", "SMP PvP");
+		SWORD_PVP.also("PvP Bot");
 		SKY.also("Sky Shader");
 		WEAPON_TRAIL.also("Weapon Trail");
 		SWORDS.also("Custom Swords");
@@ -609,6 +627,15 @@ public final class Modules {
 
 	public static List<Module> all() {
 		return ALL;
+	}
+
+	/** All modules that draw something in the world. */
+	public static List<Module> effects() {
+		return EFFECTS;
+	}
+
+	public static List<BotModule> bots() {
+		return BOTS;
 	}
 
 	public static List<HudModule> hud() {

@@ -7,8 +7,10 @@ import java.util.List;
 import de.novaclient.setting.ActionSetting;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ColorSetting;
+import de.novaclient.setting.HeadingSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
+import de.novaclient.setting.RangeSetting;
 import de.novaclient.setting.Setting;
 import de.novaclient.setting.TextSetting;
 import de.novaclient.ui.input.KeyState;
@@ -67,6 +69,11 @@ public abstract class Module {
 		return register(new NumberSetting(settingId, title, value, min, max, step));
 	}
 
+	/** Two numbers; the module takes a random one between them each time. */
+	protected final RangeSetting range(String settingId, String title, double low, double high, double min, double max, double step) {
+		return register(new RangeSetting(settingId, title, low, high, min, max, step));
+	}
+
 	protected final ModeSetting mode(String settingId, String title, String... options) {
 		return register(new ModeSetting(settingId, title, options));
 	}
@@ -77,6 +84,11 @@ public abstract class Module {
 
 	protected final TextSetting text(String settingId, String title, String value, String hint) {
 		return register(new TextSetting(settingId, title, value, hint));
+	}
+
+	/** A title above the following settings. */
+	protected final void heading(String title) {
+		register(new HeadingSetting("heading_" + settings.size(), title));
 	}
 
 	/** A button in the settings. */

@@ -1,19 +1,93 @@
 package de.novaclient.feature.world;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
+import de.novaclient.setting.BoolSetting;
+import de.novaclient.setting.TextSetting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Hides everything but ores. Several mixins read {@link #active}. */
 public final class XRayModule extends Module {
-	/** Read very often and from the chunk building threads, so it is a plain static flag. */
+	/** Read very often and from the chunk building threads, so these are plain static values. */
 	public static volatile boolean active;
+	private static volatile Set<Block> shown = Set.of();
+
+	private final List<BoolSetting> kinds = new ArrayList<>();
+	private final BoolSetting containers;
+	private final BoolSetting spawners;
+	private final BoolSetting liquids;
+	private final TextSetting more;
+	private String built = "";
 
 	public XRayModule() {
-		super("xray", "XRay", Category.WORLD, "Zeigt nur noch Erze durch die Wände.");
+		super("xray", "XRay", Category.WORLD, "Zeigt nur noch Erze und was du willst durch die Wände.");
+		heading("Was zeigen");
+		String[] ids = {"diamond", "netherite", "emerald", "gold", "iron", "redstone", "lapis", "coal", "copper", "quartz"};
+		String[] names = {"Diamant", "Netherit", "Smaragd", "Gold", "Eisen", "Redstone", "Lapis", "Kohle", "Kupfer", "Quarz"};
+		for (int i = 0; i < ids.length; i++) {
+			kinds.add(bool(ids[i], names[i], true));
+		}
+		containers = bool("containers", "Kisten und Fässer", true);
+		spawners = bool("spawners", "Spawner", true);
+		liquids = bool("liquids", "Lava", false);
+		more = text("more", "Weitere Blöcke", "", "zum Beispiel amethyst_block, obsidian");
+	}
+
+	private static final List<TagKey<Block>> TAGS = List.of(BlockTags.DIAMOND_ORES, BlockTags.EMERALD_ORES, BlockTags.GOLD_ORES, BlockTags.IRON_ORES, BlockTags.REDSTONE_ORES, BlockTags.LAPIS_ORES,
+			BlockTags.COAL_ORES, BlockTags.COPPER_ORES);
+	private static final int[] TAG_OF_KIND = {0, 2, 3, 4, 5, 6, 7, 8};
+
+	private String choice() {
+		StringBuilder text = new StringBuilder(more.get());
+		kinds.forEach(kind -> text.append(kind.on() ? '1' : '0'));
+		return text.append(containers.on()).append(spawners.on()).append(liquids.on()).toString();
+	}
+
+	private void collect() {
+		built = choice();
+		Set<Block> blocks = new HashSet<>();
+		for (Block block : BuiltInRegistries.BLOCK) {
+			BlockState state = block.defaultBlockState();
+			for (int i = 0; i < TAGS.size(); i++) {
+				if (kinds.get(TAG_OF_KIND[i]).on() && state.is(TAGS.get(i))) {
+					blocks.add(block);
+				}
+			}
+		}
+		if (kinds.get(1).on()) {
+			blocks.add(Blocks.ANCIENT_DEBRIS);
+		}
+		if (kinds.get(9).on()) {
+			blocks.add(Blocks.NETHER_QUARTZ_ORE);
+		}
+		if (containers.on()) {
+			blocks.addAll(List.of(Blocks.CHEST, Blocks.TRAPPED_CHEST, Blocks.ENDER_CHEST, Blocks.BARREL));
+		}
+		if (spawners.on()) {
+			blocks.addAll(List.of(Blocks.SPAWNER, Blocks.TRIAL_SPAWNER));
+		}
+		if (liquids.on()) {
+			blocks.add(Blocks.LAVA);
+		}
+		for (String name : more.get().toLowerCase(Locale.ROOT).split(",")) {
+			Identifier id = name.isBlank() ? null : Identifier.tryParse(name.trim());
+			if (id != null) {
+				BuiltInRegistries.BLOCK.getOptional(id).ifPresent(blocks::add);
+			}
+		}
+		shown = Set.copyOf(blocks);
 	}
 
 	@Override
@@ -23,6 +97,7 @@ public final class XRayModule extends Module {
 
 	@Override
 	protected void onEnable(Minecraft client) {
+		collect();
 		active = true;
 		rebuild(client);
 	}
@@ -33,6 +108,14 @@ public final class XRayModule extends Module {
 		rebuild(client);
 	}
 
+	@Override
+	public void onTick(Minecraft client) {
+		if (client.screen == null && !built.equals(choice())) {
+			collect();
+			rebuild(client);
+		}
+	}
+
 	private static void rebuild(Minecraft client) {
 		if (client.level != null) {
 			client.levelRenderer.allChanged();
@@ -40,9 +123,11 @@ public final class XRayModule extends Module {
 	}
 
 	public static boolean isVisible(BlockState state) {
-		return state.is(BlockTags.COAL_ORES) || state.is(BlockTags.IRON_ORES) || state.is(BlockTags.COPPER_ORES)
-				|| state.is(BlockTags.GOLD_ORES) || state.is(BlockTags.REDSTONE_ORES) || state.is(BlockTags.LAPIS_ORES)
-				|| state.is(BlockTags.EMERALD_ORES) || state.is(BlockTags.DIAMOND_ORES) || state.is(Blocks.NETHER_QUARTZ_ORE)
-				|| state.is(Blocks.ANCIENT_DEBRIS) || state.is(Blocks.SPAWNER);
+		return shown.contains(state.getBlock());
+	}
+
+	/** Any ore, for the nuker. */
+	public static boolean isOre(BlockState state) {
+		return state.is(Blocks.ANCIENT_DEBRIS) || state.is(Blocks.NETHER_QUARTZ_ORE) || TAGS.stream().anyMatch(state::is);
 	}
 }

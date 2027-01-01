@@ -7,6 +7,7 @@ import de.novaclient.Modules;
 import de.novaclient.NovaClient;
 import de.novaclient.feature.world.GroundModule;
 import de.novaclient.module.Module;
+import de.novaclient.util.CostMeter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.state.CameraRenderState;
@@ -84,7 +85,7 @@ public final class Fx {
 		long start = System.nanoTime();
 		float partialTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 		CANVAS.begin(camera);
-		for (Module module : Modules.all()) {
+		for (Module module : Modules.effects()) {
 			if (module.isEnabled() && module instanceof WorldEffect effect) {
 				guard(module, () -> effect.renderEffect(CANVAS, client, partialTick));
 				CANVAS.throughWalls(false);
@@ -170,6 +171,7 @@ public final class Fx {
 	}
 
 	public static void endFrame() {
+		CostMeter.endFrame();
 		FxUniforms.endFrame();
 	}
 
@@ -189,8 +191,10 @@ public final class Fx {
 	}
 
 	private static void guard(Module module, Runnable draw) {
+		long start = System.nanoTime();
 		try {
 			draw.run();
+			CostMeter.draw(module, System.nanoTime() - start);
 		} catch (RuntimeException exception) {
 			failed(module.id(), exception);
 			module.setEnabled(false);

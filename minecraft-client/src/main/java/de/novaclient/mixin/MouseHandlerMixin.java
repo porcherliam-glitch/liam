@@ -32,10 +32,20 @@ abstract class MouseHandlerMixin {
 		}
 	}
 
+	@Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
+	private void nova$zoomWheel(long window, double x, double y, CallbackInfo info) {
+		if (minecraft.screen == null && window == minecraft.getWindow().handle() && Modules.ZOOM.onScroll(y)) {
+			info.cancel();
+		}
+	}
+
 	// Freelook turns only the camera; zooming makes the mouse slower, so aiming stays easy.
 	@WrapOperation(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))
 	private void nova$turn(LocalPlayer player, double x, double y, Operation<Void> original) {
-		float zoom = Modules.ZOOM.factor(1.0F);
+		float zoom = Modules.ZOOM.mouseFactor();
+		if (Modules.AUTO_MINE.holdsView()) {
+			return;
+		}
 		if (Modules.FREELOOK.looking()) {
 			Modules.FREELOOK.turn(x * zoom, y * zoom);
 		} else {

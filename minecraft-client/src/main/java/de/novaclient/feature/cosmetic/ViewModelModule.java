@@ -13,21 +13,24 @@ import net.minecraft.world.entity.player.Player;
 
 /** Moves, resizes and animates the hands in first person. */
 public final class ViewModelModule extends Module {
-	private final NumberSetting x = number("x", "Seite", 0, -1, 1, 0.1);
-	private final NumberSetting y = number("y", "Höhe", 0, -1, 1, 0.1);
-	private final NumberSetting z = number("z", "Entfernung", 0, -1, 1, 0.1);
-	private final NumberSetting scale = number("scale", "Größe", 1, 0.4, 1.6, 0.1);
-	private final NumberSetting tilt = number("tilt", "Neigung (Grad)", 0, -90, 90, 5);
+	private final NumberSetting x = number("x", "Seite", 0, -1.5, 1.5, 0.01);
+	private final NumberSetting y = number("y", "Höhe", 0, -1.5, 1.5, 0.01);
+	private final NumberSetting z = number("z", "Entfernung", 0, -1.5, 1.5, 0.01);
+	private final NumberSetting scale = number("scale", "Größe", 1, 0.3, 2, 0.01);
+	private final NumberSetting tilt = number("tilt", "Neigung (Grad)", 0, -180, 180, 1);
+	private final NumberSetting turn = number("turn", "Drehung (Grad)", 0, -180, 180, 1);
+	private final NumberSetting nod = number("nod", "Kippen (Grad)", 0, -180, 180, 1);
+	private final ModeSetting hands = mode("hands", "Gilt für", "Beide Hände", "Nur Haupthand", "Nur zweite Hand");
 	private final ModeSetting swing = mode("swing", "Schlag-Animation", "Normal", "Ruhig", "Wischer", "Stoß", "Hacken", "Drehung", "Salto");
 	private final BoolSetting steady = bool("steady", "Hand sinkt nach einem Schlag nicht ab", true);
-	private final NumberSetting swingSpeed = number("swing_speed", "Schlag-Tempo (%)", 100, 30, 200, 10);
+	private final NumberSetting swingSpeed = number("swing_speed", "Schlag-Tempo (%)", 100, 10, 400, 5);
 
 	public ViewModelModule() {
 		super("view_model", "ViewModel", Category.COSMETICS, "Position, Größe und Schlag-Animation deiner Hände.");
 	}
 
 	public void apply(PoseStack pose, InteractionHand hand) {
-		if (!isEnabled()) {
+		if (!isEnabled() || hands.index() == 1 && hand != InteractionHand.MAIN_HAND || hands.index() == 2 && hand == InteractionHand.MAIN_HAND) {
 			return;
 		}
 		float side = hand == InteractionHand.MAIN_HAND ? 1 : -1;
@@ -35,6 +38,8 @@ public final class ViewModelModule extends Module {
 		// Scale around the place where the hand normally is, not around the camera.
 		pose.translate(side * (0.56F + x.asFloat() * 0.5F), -0.52F + y.asFloat() * 0.5F, -0.72F - z.asFloat() * 0.5F);
 		pose.mulPose(Axis.ZP.rotationDegrees(-side * tilt.asFloat()));
+		pose.mulPose(Axis.YP.rotationDegrees(side * turn.asFloat()));
+		pose.mulPose(Axis.XP.rotationDegrees(nod.asFloat()));
 		pose.scale(size, size, size);
 		pose.translate(-side * 0.56F, 0.52F, 0.72F);
 	}

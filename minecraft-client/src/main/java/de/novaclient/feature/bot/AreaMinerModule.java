@@ -1,47 +1,67 @@
 package de.novaclient.feature.bot;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import de.novaclient.fx.WorldCanvas;
-import de.novaclient.fx.WorldEffect;
-import de.novaclient.module.Category;
-import de.novaclient.module.Module;
-import de.novaclient.module.ThemedColor;
+import de.novaclient.setting.BoolSetting;
+import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
-import de.novaclient.ui.component.Toasts;
+import de.novaclient.util.Aim;
+import de.novaclient.util.Hotbar;
 import de.novaclient.util.Miner;
-import de.novaclient.util.Walker;
+import de.novaclient.util.Work;
+import de.novaclient.util.path.Goal;
+import de.novaclient.util.path.Navigator;
+import de.novaclient.util.path.PathFinder;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Empties a whole box in front of you, layer by layer. */
-public final class AreaMinerModule extends Module implements WorldEffect {
-	private final NumberSetting width = number("width", "Breite", 7, 1, 32, 1);
-	private final NumberSetting length = number("length", "Länge", 7, 1, 32, 1);
-	private final NumberSetting depth = number("depth", "Tiefe nach unten", 3, 0, 60, 1);
-	private final NumberSetting height = number("height", "Höhe nach oben", 2, 1, 10, 1);
-	private final ThemedColor color = themedColor();
+public final class AreaMinerModule extends BotModule {
+	private NumberSetting width;
+	private NumberSetting length;
+	private NumberSetting depth;
+	private NumberSetting height;
+	private ModeSetting start;
+	private BoolSetting liquids;
+	private BoolSetting full;
+	private final Set<BlockPos> skipped = new HashSet<>();
 	private BlockPos low;
 	private BlockPos high;
 	private BlockPos current;
+	private int layer;
+	private int total;
 	private int left;
 
 	public AreaMinerModule() {
-		super("area_miner", "Auto Area Miner", Category.BOTS, "Gräbt einen Bereich vor dir komplett leer und läuft selbst hin.");
+		super("area_miner", "Auto Area Miner", "Gräbt einen Bereich komplett leer, läuft selbst und stopft Wasser und Lava.");
 	}
 
 	@Override
-	public boolean remembersState() {
-		return false;
+	protected void describe() {
+		width = number("width", "Breite", 7, 1, 64, 1);
+		length = number("length", "Länge", 7, 1, 64, 1);
+		depth = number("depth", "Tiefe nach unten", 3, 0, 120, 1);
+		height = number("height", "Höhe nach oben", 2, 1, 20, 1);
+		start = mode("start", "Bereich liegt", "Vor dir", "Um dich herum");
+		liquids = bool("liquids", "Wasser und Lava mit Blöcken stopfen", true);
+		full = bool("full", "Stoppen, wenn das Inventar voll ist", true);
 	}
 
 	@Override
 	protected void onEnable(Minecraft client) {
+		super.onEnable(client);
 		low = null;
 		current = null;
+		skipped.clear();
 	}
 
 	/** Blocks that are left, for the test. */
@@ -49,71 +69,135 @@ public final class AreaMinerModule extends Module implements WorldEffect {
 		return left;
 	}
 
+	private void plan(LocalPlayer player) {
+		BlockPos feet = player.blockPosition();
+		Direction ahead = player.getDirection();
+		Direction side = ahead.getClockWise();
+		int first = start.index() == 0 ? 1 : -(length.asInt() / 2);
+		BlockPos a = feet.relative(ahead, first).relative(side, -(width.asInt() / 2)).below(depth.asInt());
+		BlockPos b = feet.relative(ahead, first + length.asInt() - 1).relative(side, width.asInt() - 1 - width.asInt() / 2).above(height.asInt() - 1);
+		low = new BlockPos(Math.min(a.getX(), b.getX()), a.getY(), Math.min(a.getZ(), b.getZ()));
+		high = new BlockPos(Math.max(a.getX(), b.getX()), b.getY(), Math.max(a.getZ(), b.getZ()));
+		layer = high.getY();
+		total = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(low, high)) {
+			total += isWork(player.level(), pos) ? 1 : 0;
+		}
+		left = total;
+	}
+
+	private boolean isWork(Level level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		if (skipped.contains(pos) || state.isAir()) {
+			return false;
+		}
+		if (!state.getFluidState().isEmpty() && state.canBeReplaced()) {
+			return liquids.on() && state.getFluidState().isSource();
+		}
+		return state.getDestroySpeed(level, pos) >= 0;
+	}
+
 	@Override
-	public void onTick(Minecraft client) {
-		if (client.screen != null) {
+	protected void work(Minecraft client, LocalPlayer player) {
+		if (low == null) {
+			plan(player);
+		}
+		if (full.on() && player.getInventory().getFreeSlot() < 0) {
+			finish("Das Inventar ist voll", false);
 			return;
 		}
-		if (low == null) {
-			BlockPos feet = client.player.blockPosition();
-			Direction ahead = client.player.getDirection();
-			Direction side = ahead.getClockWise();
-			BlockPos a = feet.relative(ahead).relative(side, -(width.asInt() / 2)).below(depth.asInt());
-			BlockPos b = feet.relative(ahead, length.asInt()).relative(side, width.asInt() - 1 - width.asInt() / 2).above(height.asInt() - 1);
-			low = new BlockPos(Math.min(a.getX(), b.getX()), a.getY(), Math.min(a.getZ(), b.getZ()));
-			high = new BlockPos(Math.max(a.getX(), b.getX()), b.getY(), Math.max(a.getZ(), b.getZ()));
-		}
-		if (current == null || !isWork(client, current) || !Miner.inReach(client, current)) {
-			current = next(client);
+		if (current == null || !isWork(client.level, current)) {
+			current = next(client, player);
 		}
 		if (current == null) {
-			Toasts.success(name(), "Der Bereich ist leer");
-			setEnabled(false);
+			finish("Der Bereich ist leer", true);
 			return;
 		}
-		if (Miner.inReach(client, current)) {
-			Miner.digWithTool(client, current);
-		} else {
-			Walker.towards(client, Vec3.atCenterOf(current), 1, false);
+		status("Noch " + left + " von " + total + " Blöcken");
+		BlockState state = client.level.getBlockState(current);
+		boolean liquid = !state.getFluidState().isEmpty() && state.canBeReplaced();
+		Work.Result result = liquid ? Work.place(client, current, Hotbar.blocks(client), turnSpeed()) : Miner.inReach(client, current) ? Work.mine(client, current, turnSpeed())
+				: Work.Result.IMPOSSIBLE;
+		if (result == Work.Result.DONE) {
+			current = null;
+			return;
+		}
+		if (result == Work.Result.BUSY) {
+			navigator.stop();
+			return;
+		}
+		navigator.rules(PathFinder.Rules.WORK);
+		Navigator.State state2 = navigator.go(client, liquid ? Goal.near(current, 3) : Goal.reach(current));
+		if (state2 == Navigator.State.UNREACHABLE || state2 == Navigator.State.ARRIVED) {
+			BlockPos other = state2 == Navigator.State.ARRIVED ? visibleNeighbour(client) : null;
+			if (other != null) {
+				current = other;
+			} else {
+				skipped.add(current);
+				current = null;
+			}
+			navigator.stop();
 		}
 	}
 
-	private static boolean isWork(Minecraft client, BlockPos pos) {
-		BlockState state = client.level.getBlockState(pos);
-		return !state.isAir() && state.getFluidState().isEmpty() && state.getDestroySpeed(client.level, pos) >= 0 && !Miner.nextToLava(client, pos);
+	/** Any block of this layer that can be seen from here. */
+	private BlockPos visibleNeighbour(Minecraft client) {
+		BlockPos eyes = BlockPos.containing(client.player.getEyePosition());
+		for (BlockPos pos : BlockPos.betweenClosed(eyes.offset(-4, -4, -4), eyes.offset(4, 4, 4))) {
+			if (isInside(pos) && isWork(client.level, pos) && Work.visiblePoint(client, pos) != null) {
+				return pos.immutable();
+			}
+		}
+		return null;
 	}
 
-	/** The highest layer first, and there the nearest block. */
-	private BlockPos next(Minecraft client) {
-		Vec3 eyes = client.player.getEyePosition();
-		BlockPos best = null;
-		double bestDistance = Double.MAX_VALUE;
-		left = 0;
-		for (int y = high.getY(); y >= low.getY() && best == null; y--) {
+	private boolean isInside(BlockPos pos) {
+		return pos.getX() >= low.getX() && pos.getX() <= high.getX() && pos.getY() >= low.getY() && pos.getY() <= high.getY() && pos.getZ() >= low.getZ() && pos.getZ() <= high.getZ();
+	}
+
+	/** The highest layer first. In it the block that is near and close to where the camera already looks. */
+	private BlockPos next(Minecraft client, LocalPlayer player) {
+		Vec3 eyes = player.getEyePosition();
+		for (; layer >= low.getY(); layer--) {
+			BlockPos best = null;
+			double bestValue = Double.MAX_VALUE;
+			int here = 0;
 			for (int x = low.getX(); x <= high.getX(); x++) {
 				for (int z = low.getZ(); z <= high.getZ(); z++) {
-					BlockPos pos = new BlockPos(x, y, z);
-					if (isWork(client, pos)) {
-						left++;
-						double distance = eyes.distanceToSqr(Vec3.atCenterOf(pos));
-						if (distance < bestDistance) {
-							bestDistance = distance;
-							best = pos;
-						}
+					BlockPos pos = new BlockPos(x, layer, z);
+					if (!isWork(client.level, pos)) {
+						continue;
+					}
+					here++;
+					Vec3 middle = Vec3.atCenterOf(pos);
+					double distance = eyes.distanceTo(middle);
+					double value = distance + (distance < 5 ? Aim.angleTo(player, middle) / 40 : 10);
+					// The block under your own feet last
+					if (pos.equals(player.blockPosition().below())) {
+						value += 50;
+					}
+					if (value < bestValue) {
+						bestValue = value;
+						best = pos;
 					}
 				}
 			}
+			if (best != null) {
+				left = here + (layer - low.getY()) * (high.getX() - low.getX() + 1) * (high.getZ() - low.getZ() + 1);
+				return best;
+			}
 		}
-		return best;
+		left = 0;
+		return null;
 	}
 
 	@Override
-	public void renderEffect(WorldCanvas canvas, Minecraft client, float partialTick) {
+	protected void mark(WorldCanvas canvas, Minecraft client, float partialTick) {
 		if (low != null) {
-			canvas.box(AABB.encapsulatingFullBlocks(low, high).inflate(0.02), color.argb(), 0.05F, 0.03F);
+			canvas.box(AABB.encapsulatingFullBlocks(low, high).inflate(0.02), argb(), 0.05F, 0.03F);
 			if (current != null) {
 				canvas.throughWalls(true);
-				canvas.box(new AABB(current).inflate(0.01), color.argb(), 0.22F, 0.02F);
+				canvas.box(new AABB(current).inflate(0.01), argb(), 0.22F, 0.02F);
 			}
 		}
 	}

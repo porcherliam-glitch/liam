@@ -1,6 +1,7 @@
 package de.novaclient.feature.bot;
 
-import java.util.regex.Pattern;
+import java.util.Arrays;
+import java.util.Locale;
 
 import de.novaclient.feature.misc.Friends;
 import de.novaclient.module.Category;
@@ -12,8 +13,7 @@ import net.minecraft.client.Minecraft;
 
 /** Accepts teleport requests of your friends. */
 public final class AutoTpaModule extends Module {
-	private static final Pattern REQUEST = Pattern.compile("(?i).*(tpa|teleport).*");
-
+	private final TextSetting words = text("words", "Woran er Anfragen erkennt", "tpa, teleport", "tpa, teleport");
 	private final TextSetting command = text("command", "Antwort", "/tpaccept", "/tpaccept");
 	private final BoolSetting onlyFriends = bool("only_friends", "Nur von Freunden", true);
 	private final NumberSetting delay = number("delay", "Warten (Ticks)", 10, 0, 100, 5);
@@ -25,7 +25,7 @@ public final class AutoTpaModule extends Module {
 
 	/** Called for every message of the server. */
 	public void onMessage(String message) {
-		if (isEnabled() && wait < 0 && REQUEST.matcher(message).matches() && (!onlyFriends.on() || Friends.all().stream().anyMatch(message::contains))) {
+		if (isEnabled() && wait < 0 && Arrays.stream(words.get().toLowerCase(Locale.ROOT).split(",")).anyMatch(word -> !word.isBlank() && message.toLowerCase(Locale.ROOT).contains(word.trim())) && (!onlyFriends.on() || Friends.all().stream().anyMatch(message::contains))) {
 			wait = delay.asInt();
 		}
 	}

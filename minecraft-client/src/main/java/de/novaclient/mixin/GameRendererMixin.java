@@ -8,6 +8,7 @@ import de.novaclient.fx.Fx;
 import de.novaclient.fx.HeldItems;
 import de.novaclient.ui.anim.AnimationManager;
 import de.novaclient.ui.theme.ThemeManager;
+import de.novaclient.util.Aim;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -22,6 +23,10 @@ abstract class GameRendererMixin {
 	@Inject(method = "render", at = @At("HEAD"))
 	private void nova$startFrame(DeltaTracker tracker, boolean renderLevel, CallbackInfo info) {
 		AnimationManager.nextFrame();
+		if (renderLevel) {
+			Modules.ZOOM.frame(AnimationManager.delta());
+			Aim.frame(Minecraft.getInstance(), tracker.getGameTimeDeltaPartialTick(true), AnimationManager.delta());
+		}
 		ThemeManager.update();
 	}
 
@@ -57,7 +62,7 @@ abstract class GameRendererMixin {
 		if (!worldView) {
 			return Modules.CUSTOM_FOV.hand(fov);
 		}
-		return Modules.CUSTOM_FOV.world(fov, Minecraft.getInstance().options.fov().get()) * Modules.ZOOM.factor(partialTick);
+		return Modules.CUSTOM_FOV.world(fov, Minecraft.getInstance().options.fov().get()) * Modules.ZOOM.factor();
 	}
 
 	@ModifyReturnValue(method = "getProjectionMatrix", at = @At("RETURN"))

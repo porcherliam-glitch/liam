@@ -7,5 +7,8 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(Minecraft.class)
 public interface MinecraftAccessor {
 	@Accessor("rightClickDelay")
+	int nova$rightClickDelay();
+
+	@Accessor("rightClickDelay")
 	void nova$setRightClickDelay(int ticks);
 }

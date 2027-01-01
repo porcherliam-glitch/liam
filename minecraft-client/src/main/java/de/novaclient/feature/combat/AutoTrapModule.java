@@ -29,7 +29,7 @@ public final class AutoTrapModule extends TargetingModule {
 		if (--wait > 0 || client.screen != null) {
 			return;
 		}
-		LivingEntity target = Targets.nearest(client, range.get(), false, this::isTarget);
+		LivingEntity target = pick(client, range.get(), false);
 		if (target == null) {
 			return;
 		}

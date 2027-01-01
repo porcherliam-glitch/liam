@@ -1,8 +1,9 @@
 package de.novaclient.feature.render;
 
-import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
+import de.novaclient.fx.Cells;
 import de.novaclient.fx.WorldCanvas;
 import de.novaclient.fx.WorldEffect;
 import de.novaclient.module.Category;
@@ -10,16 +11,15 @@ import de.novaclient.module.Module;
 import de.novaclient.module.ThemedColor;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ModeSetting;
+import de.novaclient.setting.NumberSetting;
 import de.novaclient.ui.component.Toasts;
 import de.novaclient.ui.render.Colors;
+import de.novaclient.util.BlockScanner;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -51,9 +51,15 @@ public final class BlockEspModule extends Module implements WorldEffect {
 	private final ModeSetting kind;
 	private final BoolSetting tracers = bool("tracers", "Linien dorthin", false);
 	private final ThemedColor color = themedColor();
-	private final List<BlockPos> found = new ArrayList<>();
-	private final List<BlockPos> next = new ArrayList<>();
-	private final List<LevelChunk> waiting = new ArrayList<>();
+	private final BlockScanner scanner = new BlockScanner(this::fits, LIMIT);
+	private final NumberSetting radius;
+	private final NumberSetting fill;
+	private final NumberSetting line;
+	private final BoolSetting merge;
+	private final NumberSetting most;
+	private List<Cells.Cell> cells = List.of();
+	private boolean merged;
+	private int known;
 	private int searched = -1;
 
 	public BlockEspModule(Kind purpose) {
@@ -62,6 +68,11 @@ public final class BlockEspModule extends Module implements WorldEffect {
 		kind = purpose == Kind.CHOICE ? mode("kind", "Was suchen", "Diamanten", "Netherit", "Smaragde", "Gold", "Eisen", "Redstone und Lapis", "Spawner", "Amethyst", "Endportal",
 				"Ender- und Shulkerkisten") : null;
 		message = purpose == Kind.CHOICE ? null : bool("message", "Meldung bei neuem Fund", true);
+		radius = number("radius", "Suchen bis (Chunks)", 8, 1, 24, 1);
+		fill = number("fill", "Füllung (%)", 10, 0, 60, 2);
+		line = number("line", "Dicke der Linien", 2, 0, 8, 0.5);
+		merge = bool("merge", "Nebeneinander liegende Blöcke verbinden", true);
+		most = number("most", "Höchstens so viele zeigen", 1500, 50, 6000, 50);
 	}
 
 	private int choice() {
@@ -69,10 +80,15 @@ public final class BlockEspModule extends Module implements WorldEffect {
 	}
 
 	@Override
+	protected void onEnable(Minecraft client) {
+		scanner.clear();
+		known = 0;
+	}
+
+	@Override
 	protected void onDisable(Minecraft client) {
-		found.clear();
-		next.clear();
-		waiting.clear();
+		cells = List.of();
+		scanner.clear();
 	}
 
 	private boolean fits(BlockState state) {
@@ -104,72 +120,51 @@ public final class BlockEspModule extends Module implements WorldEffect {
 
 	@Override
 	public void onTick(Minecraft client) {
+		if (merged != merge.on() && scanner.isComplete()) {
+			show(client);
+		}
+		if (client.player.tickCount % 4 == 0 && scanner.refresh(client, 16)) {
+			show(client);
+		}
 		if (searched != choice()) {
 			searched = choice();
-			onDisable(client);
+			scanner.clear();
 		}
-		if (waiting.isEmpty()) {
-			// One round is finished: show its result and start the next one.
-			if (message != null && message.on() && next.size() > found.size()) {
-				BlockPos pos = next.getLast();
-				Toasts.success(name(), next.size() + " gefunden, zum Beispiel bei " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
+		if (scanner.tick(client, Math.min(radius.asInt(), client.options.getEffectiveRenderDistance()), 20)) {
+			show(client);
+			int now = scanner.found().size();
+			if (message != null && message.on() && now > known && scanner.isComplete()) {
+				BlockPos pos = scanner.found().getLast();
+				Toasts.success(name(), now + " gefunden, zum Beispiel bei " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
 			}
-			found.clear();
-			found.addAll(next);
-			next.clear();
-			int radius = client.options.getEffectiveRenderDistance();
-			int x = client.player.chunkPosition().x;
-			int z = client.player.chunkPosition().z;
-			for (int dx = -radius; dx <= radius; dx++) {
-				for (int dz = -radius; dz <= radius; dz++) {
-					LevelChunk chunk = client.level.getChunkSource().getChunkNow(x + dx, z + dz);
-					if (chunk != null) {
-						waiting.add(chunk);
-					}
-				}
-			}
-		}
-		// A few chunks per tick, so that nothing stutters
-		for (int i = 0; i < 12 && !waiting.isEmpty() && next.size() < LIMIT; i++) {
-			search(waiting.removeLast());
-		}
-		if (next.size() >= LIMIT) {
-			waiting.clear();
+			known = scanner.isComplete() ? now : known;
 		}
 	}
 
-	private void search(LevelChunk chunk) {
-		LevelChunkSection[] sections = chunk.getSections();
-		for (int index = 0; index < sections.length; index++) {
-			LevelChunkSection section = sections[index];
-			// The palette of a section tells without looking at 4096 blocks.
-			if (section.hasOnlyAir() || !section.maybeHas(this::fits)) {
-				continue;
-			}
-			int bottom = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(index));
-			for (int i = 0; i < 4096; i++) {
-				int x = i & 15;
-				int y = i >> 8;
-				int z = i >> 4 & 15;
-				if (fits(section.getBlockState(x, y, z))) {
-					next.add(new BlockPos(chunk.getPos().getMinBlockX() + x, bottom + y, chunk.getPos().getMinBlockZ() + z));
-				}
-			}
+	private void show(Minecraft client) {
+		List<BlockPos> blocks = scanner.found();
+		if (blocks.size() > most.asInt()) {
+			// The nearest ones
+			BlockPos center = client.player.blockPosition();
+			blocks = blocks.stream().sorted(Comparator.comparingDouble(pos -> pos.distSqr(center))).limit(most.asInt()).toList();
 		}
+		merged = merge.on();
+		cells = Cells.of(blocks, merged);
 	}
 
 	/** For the test. */
 	public int count() {
-		return found.size();
+		return scanner.found().size();
 	}
 
 	@Override
 	public void renderEffect(WorldCanvas canvas, Minecraft client, float partialTick) {
 		canvas.throughWalls(true);
-		for (BlockPos pos : found) {
-			canvas.box(new AABB(pos).inflate(-0.03), color.argb(), 0.10F, 0.018F);
+		int tint = color.argb();
+		for (Cells.Cell cell : cells) {
+			canvas.cell(cell, tint, fill.asFloat() / 100, line.asFloat() * 0.009F);
 			if (tracers.on()) {
-				canvas.tracer(Vec3.atCenterOf(pos), 1, Colors.fade(color.argb(), 0.6F));
+				canvas.tracer(cell.center(), 1, Colors.fade(tint, 0.6F));
 			}
 		}
 	}

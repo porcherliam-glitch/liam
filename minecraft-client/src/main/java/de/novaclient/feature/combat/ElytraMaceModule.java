@@ -36,7 +36,7 @@ public final class ElytraMaceModule extends TargetingModule {
 		if (!player.isFallFlying() || Hotbar.find(client, stack -> stack.is(Items.MACE)) < 0) {
 			return;
 		}
-		LivingEntity target = Targets.nearest(client, 60, true, this::isTarget);
+		LivingEntity target = pick(client, 60, true);
 		if (target == null || player.getY() - target.getY() < height.get()) {
 			return;
 		}
@@ -51,7 +51,7 @@ public final class ElytraMaceModule extends TargetingModule {
 	}
 
 	private void dive(Minecraft client, LocalPlayer player) {
-		LivingEntity target = Targets.nearest(client, 30, true, this::isTarget);
+		LivingEntity target = pick(client, 30, true);
 		if (target != null && !player.onGround()) {
 			Hotbar.select(client, Math.max(0, Hotbar.find(client, stack -> stack.is(Items.MACE))));
 			// Steer onto the opponent while falling.

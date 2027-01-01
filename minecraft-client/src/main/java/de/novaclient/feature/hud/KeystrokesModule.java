@@ -1,11 +1,14 @@
 package de.novaclient.feature.hud;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import de.novaclient.Modules;
 import de.novaclient.module.HudModule;
 import de.novaclient.setting.BoolSetting;
+import de.novaclient.setting.ModeSetting;
+import de.novaclient.setting.NumberSetting;
 import de.novaclient.ui.anim.Anim;
 import de.novaclient.ui.render.Canvas;
 import de.novaclient.ui.render.Colors;
@@ -24,6 +27,9 @@ public final class KeystrokesModule extends HudModule {
 
 	private final BoolSetting mouse = bool("mouse", "Maustasten mit CPS", true);
 	private final BoolSetting space = bool("space", "Leertaste", true);
+	private final BoolSetting arrows = bool("arrows", "Eigene Tastenbelegung zeigen", false);
+	private final ModeSetting press = mode("press", "Gedrückt", "Farbverlauf", "Weiß", "Nur Leuchten");
+	private final NumberSetting fade = number("fade", "Tempo des Leuchtens", 14, 4, 40, 1);
 	private final Map<KeyMapping, Anim> lights = new HashMap<>();
 
 	public KeystrokesModule() {
@@ -62,13 +68,23 @@ public final class KeystrokesModule extends HudModule {
 	}
 
 	private float key(Canvas canvas, KeyMapping mapping, String label, String small, float x, float y, float width, float height) {
-		float light = lights.computeIfAbsent(mapping, key -> new Anim(0)).to(mapping.isDown(), Anim.FAST);
+		float light = lights.computeIfAbsent(mapping, key -> new Anim(0)).to(mapping.isDown(), fade.asFloat());
+		if (arrows.on() && small == null && !label.isEmpty()) {
+			label = mapping.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
+			label = label.length() > 3 ? label.substring(0, 3) : label;
+		}
 		plate(canvas, x, y, width, height, 7);
 		if (light > 0) {
 			canvas.shadow(x + 3, y + 3, width - 6, height - 6, 7, 8, Colors.fade(ThemeManager.primary(), 0.4F * light));
-			canvas.gradientDiagonal(x, y, width, height, 7, Colors.fade(ThemeManager.accent(0), light), Colors.fade(ThemeManager.accent(0.7F), light));
+			if (press.index() == 0) {
+				canvas.gradientDiagonal(x, y, width, height, 7, Colors.fade(ThemeManager.accent(0), light), Colors.fade(ThemeManager.accent(0.7F), light));
+			} else if (press.index() == 1) {
+				canvas.rect(x, y, width, height, 7, Colors.fade(0xFFF2F3FA, light));
+			} else {
+				canvas.outline(x, y, width, height, 7, canvas.hairline() * 2, Colors.fade(ThemeManager.accent(0), light));
+			}
 		}
-		int color = Colors.mix(ThemeManager.TEXT, ThemeManager.onAccent(), light);
+		int color = Colors.mix(ThemeManager.TEXT, press.index() == 1 ? 0xFF14151F : press.index() == 2 ? ThemeManager.accent(0) : ThemeManager.onAccent(), light);
 		float middle = y + height / 2;
 		canvas.textMiddle(UiFont.SEMIBOLD, small == null ? 13 : 10, label, x + width / 2, small == null ? middle : middle - 5, color);
 		if (small != null) {

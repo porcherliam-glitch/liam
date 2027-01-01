@@ -17,6 +17,11 @@ public final class ActionSetting extends Setting<Boolean> {
 	}
 
 	@Override
+	public boolean isStored() {
+		return false;
+	}
+
+	@Override
 	public JsonElement toJson() {
 		return JsonNull.INSTANCE;
 	}

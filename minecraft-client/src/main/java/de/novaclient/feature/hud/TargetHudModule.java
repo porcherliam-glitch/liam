@@ -1,6 +1,13 @@
 package de.novaclient.feature.hud;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
 import de.novaclient.module.HudModule;
+import de.novaclient.setting.BoolSetting;
+import de.novaclient.setting.ModeSetting;
+import de.novaclient.setting.NumberSetting;
 import de.novaclient.ui.anim.Anim;
 import de.novaclient.ui.render.Canvas;
 import de.novaclient.ui.render.Colors;
@@ -9,15 +16,22 @@ import de.novaclient.ui.render.UiFont;
 import de.novaclient.ui.theme.ThemeManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.EntityHitResult;
 
 /** Name and health of whoever you are fighting. */
 public final class TargetHudModule extends HudModule {
 	private static final float WIDTH = 190;
-	private static final int KEEP_TICKS = 60;
 
+	private final NumberSetting keep = number("keep", "Anzeigen für (Sek.)", 3, 0.5, 15, 0.5);
+	private final BoolSetting distance = bool("distance", "Entfernung zeigen", true);
+	private final BoolSetting armor = bool("armor", "Rüstung und Waffe zeigen", true);
+	private final BoolSetting odds = bool("odds", "Zeigen, wer gerade vorne liegt", false);
+	private final ModeSetting barColor = mode("bar_color", "Farbe des Balkens", "Thema", "Nach Leben");
 	private LivingEntity target;
 	private int ticksLeft;
 	private LivingEntity shown;
@@ -32,7 +46,7 @@ public final class TargetHudModule extends HudModule {
 	public void setTarget(Entity entity) {
 		if (entity instanceof LivingEntity living) {
 			target = living;
-			ticksLeft = KEEP_TICKS;
+			ticksLeft = Math.round(keep.asFloat() * 20);
 		}
 	}
 
@@ -53,7 +67,7 @@ public final class TargetHudModule extends HudModule {
 
 	@Override
 	public float height(Minecraft client, boolean preview) {
-		return 50;
+		return armor.on() && !gear(preview).isEmpty() ? 74 : 50;
 	}
 
 	@Override
@@ -74,12 +88,46 @@ public final class TargetHudModule extends HudModule {
 		float heartsWidth = UiFont.SEMIBOLD.width(hearts, 10);
 		canvas.textRight(UiFont.SEMIBOLD, 10, hearts, width - 11, 17, ThemeManager.MUTED);
 		canvas.textCentered(UiFont.SEMIBOLD, 12.5F, UiFont.SEMIBOLD.fit(name, 12.5F, width - 71 - heartsWidth), 50, 17, ThemeManager.TEXT);
+		String info = target != null && distance.on() && client.player != null ? String.format(Locale.GERMANY, "%.1f m", target.distanceTo(client.player)) : "";
+		if (target != null && odds.on() && client.player != null) {
+			float own = client.player.getHealth() + client.player.getAbsorptionAmount();
+			info += (info.isEmpty() ? "" : "   ") + (own > health + 1 ? "Du liegst vorne" : own < health - 1 ? "Gegner liegt vorne" : "Gleichstand");
+		}
+		if (!info.isEmpty()) {
+			canvas.textCentered(UiFont.MEDIUM, 9, info, 50, 42, ThemeManager.FAINT);
+		}
 		float space = width - 61;
 		// The pale part shows what the last hits took away.
 		float now = bar.to(share, Anim.NORMAL);
 		float before = Math.max(now, lostHealth.to(share, 3.5F));
-		canvas.rect(50, 31, space, 6, 3, 0x26FFFFFF);
-		canvas.rect(50, 31, space * before, 6, 3, Colors.fade(ThemeManager.ERROR, 0.65F));
-		canvas.gradientX(50, 31, space * now, 6, 3, ThemeManager.accent(0), ThemeManager.accent(0.8F));
+		canvas.rect(50, 27, space, 6, 3, 0x26FFFFFF);
+		canvas.rect(50, 27, space * before, 6, 3, Colors.fade(ThemeManager.ERROR, 0.65F));
+		if (barColor.index() == 1) {
+			int life = now > 0.5F ? Colors.mix(ThemeManager.WARNING, ThemeManager.SUCCESS, now * 2 - 1) : Colors.mix(ThemeManager.ERROR, ThemeManager.WARNING, now * 2);
+			canvas.rect(50, 27, space * now, 6, 3, life);
+		} else {
+			canvas.gradientX(50, 27, space * now, 6, 3, ThemeManager.accent(0), ThemeManager.accent(0.8F));
+		}
+		if (armor.on()) {
+			List<ItemStack> gear = gear(preview);
+			for (int i = 0; i < gear.size(); i++) {
+				canvas.item(gear.get(i), 10 + i * 24, 50, 18, false);
+			}
+		}
+	}
+
+	private List<ItemStack> gear(boolean preview) {
+		List<ItemStack> gear = new ArrayList<>();
+		if (target != null) {
+			for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+				if (!target.getItemBySlot(slot).isEmpty()) {
+					gear.add(target.getItemBySlot(slot));
+				}
+			}
+		} else if (preview) {
+			gear.add(new ItemStack(Items.DIAMOND_SWORD));
+			gear.add(new ItemStack(Items.DIAMOND_CHESTPLATE));
+		}
+		return gear;
 	}
 }

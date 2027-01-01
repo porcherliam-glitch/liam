@@ -1,13 +1,13 @@
 # NOVA Client (Minecraft Java 1.21.11)
 
-Ein eigener Client als **Fabric-Mod**: 257 Module, eine eigene Oberfläche, viele visuelle Effekte, ein HUD-Editor und Profile.
+Ein eigener Client als **Fabric-Mod**: 264 Module, eine eigene Oberfläche, viele visuelle Effekte, ein HUD-Editor und Profile.
 
 ## Installieren (Windows)
 
 1. **Fabric installieren:** Auf <https://fabricmc.net/use/installer/> den Installer für Windows laden, starten, als Minecraft-Version **1.21.11** wählen und auf „Installieren“ klicken. Der Minecraft-Launcher sollte dabei geschlossen sein.
 2. **Fabric API laden:** Auf <https://modrinth.com/mod/fabric-api> die Datei für **1.21.11** herunterladen.
 3. **Mods-Ordner öffnen:** `Windows-Taste + R` drücken, `%appdata%\.minecraft` eingeben, Enter. Dort den Ordner `mods` öffnen (falls er fehlt: neu anlegen).
-4. **Beide Dateien hineinkopieren:** die Fabric API und `nova-client-1.21.11-0.5.0.jar`.
+4. **Beide Dateien hineinkopieren:** die Fabric API und `nova-client-1.21.11-0.6.0.jar`.
 5. **Alte Version löschen:** Liegt im Ordner noch eine ältere `nova-client`-Datei oder eine, die mit `liamclient` beginnt, bitte löschen. Es darf nur eine davon im Ordner sein. Deine Einstellungen bleiben erhalten.
 6. Im Minecraft-Launcher das Profil **fabric-loader-1.21.11** auswählen und spielen.
 
@@ -86,6 +86,30 @@ Hüte, Flügel, Umhang, Emotes und Skins siehst du in der Außenansicht (Taste F
 
 **Zu wenig FPS?** Im Modul „CustomSky“ die Qualität auf „Niedrig“ stellen, dann „Shader Light“, „Realistic Water“, „Shader Look“ und „Motion Blur“ ausschalten. Das Modul „Performance“ schaltet außerdem teure Details vom Spiel ab.
 
+## Bots
+
+Alle Bots finden ihren Weg selbst: Sie laufen um Hindernisse herum, springen, schwimmen, steigen Leitern und graben oder bauen, wenn es erlaubt ist. Die Anzeige **Bot-Status** sagt dir immer, was sie gerade tun, und eine leuchtende Linie zeigt ihren Weg. Jeder Bot kann bei wenig Leben oder wenn ein Fremder kommt von selbst anhalten und isst bei Hunger.
+
+| Bot | Was er braucht |
+|---|---|
+| **Sword PvP** | Schwert, am besten auch Axt (bricht Schilde) und goldene Äpfel |
+| **Crystal PvP** | Endkristalle, Obsidian und Totems, am besten Diamant- oder Netherit-Rüstung mit Schutz |
+| **Mace PvP** | Streitkolben und Windkugeln, dazu freien Himmel |
+| **UHC PvP** | Bogen und Pfeile, Angel, Schwert |
+| **SMP PvP** | Schwert, Axt, Schild in der zweiten Hand, Totems, Enderperlen |
+| **Auto Walker** | Ziel eintragen, zum Beispiel `1000 -500` |
+| **Auto Ore Miner** | Spitzhacke ab Eisen und ein paar Blöcke für Brücken. Erze in den Einstellungen wählen. |
+| **Auto Area Miner** | In die Richtung schauen, in der gegraben werden soll, Breite, Länge und Tiefe einstellen |
+| **Tree Farmer** | Axt und Setzlinge |
+| **Auto Farm** | Samen, am besten eine Hacke |
+| **Auto Builder, Printer** | Genug Blöcke im Inventar |
+| **Villager Trader** | Smaragde und das gesuchte Item, zum Beispiel `bread` |
+| **Auto Elytra Pilot** | Elytra, Raketen und ein Ziel |
+
+## Wenn etwas ruckelt
+
+Das Modul **Lag Finder** (Kategorie HUD) zeigt, wie gleichmäßig das Spiel läuft und welche Module am meisten Leistung brauchen. Schalte das oberste in der Liste aus oder stell es sparsamer ein.
+
 ## Module mit eigener Taste
 
 Diese Module tun beim Drücken der Taste genau eine Sache. Leg die Taste auf der Karte mit dem Tastatur-Symbol fest:
@@ -98,7 +122,6 @@ AutoCart, Auto Hit Crystal, Lunge Swap, Rod Swap, Auto Aggro Pearl, Auto Pearl C
 | **Build Recorder und Printer** | Build Recorder einschalten, bauen, ausschalten. Dann woanders hinschauen und Printer einschalten. |
 | **Auto Hotbar** | Hotbar einräumen und in den Einstellungen auf „Jetzige Hotbar merken“ klicken |
 | **Waypoints, Base Alert** | In den Einstellungen auf den Knopf „hier setzen“ klicken |
-| **Auto Elytra Pilot** | Ziel eintragen, zum Beispiel `1000 -500`, Elytra anziehen, Raketen in die Hotbar |
 | **SpecialItemBuyer, AutoAuctionFlipper** | Item und Höchstpreis eintragen (zum Beispiel `elytra` und `50k`), dann das Auktionshaus öffnen |
 | **Auto Sell, Order Dropper, Bone Dropper** | Items eintragen, zum Beispiel `bone, arrow`, oder das Item in die Hand nehmen |
 | **Music Player** | Lieder als `.ogg` in den Ordner legen, den der Knopf öffnet. Songtext: gleiche Datei mit Endung `.lrc` |
@@ -109,19 +132,19 @@ AutoCart, Auto Hit Crystal, Lunge Swap, Rod Swap, Auto Aggro Pearl, Auto Pearl C
 
 | Kategorie | Module |
 |---|---|
-| Combat | Aura, TriggerBot, Aim Assist, AutoClicker, AutoTotem, AutoArmor, AutoWeapon, Shield Breaker, W Tap, Aim Lock, AutoCrystal, Anchor Macro, Crystal Optimizer, Criticals, Reach, AntiKnockback, Jump Reset, Auto Bow, Auto Shield, AutoGap, AutoPot, Auto XP, AutoTrap, Mace, HoverTotem, Silent Aim, AutoAnchor, Safe Anchor, Crystal Macro, Auto Hit Crystal, Obsidian Optimizer, AutoCart, Cart Refill, AutoWeb, AntiTrap, Anti Web, Backtrack, Fake Lag, Custom Rotations, Elytra Mace, MaceExploit, Lunge Swap, Rod Swap, KB Displacement, Hit Select, Ignore NPCs, Spin Bot, Totem Hit, Auto Inventory Totem, Trident Assist, Auto Hotbar, Auto Aggro Pearl |
+| Combat | Kill Aura, TriggerBot, Aim Assist, AutoClicker, AutoTotem, AutoArmor, AutoWeapon, Shield Breaker, W Tap, Aim Lock, AutoCrystal, Anchor Macro, Crystal Optimizer, Criticals, Reach, AntiKnockback, Jump Reset, Auto Bow, Auto Shield, AutoGap, AutoPot, Auto XP, AutoTrap, Mace, HoverTotem, Silent Aim, AutoAnchor, Safe Anchor, Crystal Macro, Auto Hit Crystal, Obsidian Optimizer, AutoCart, Cart Refill, AutoWeb, AntiTrap, Anti Web, Backtrack, Fake Lag, Custom Rotations, Elytra Mace, MaceExploit, Lunge Swap, Rod Swap, KB Displacement, Hit Select, Ignore NPCs, Spin Bot, Totem Hit, Auto Inventory Totem, Trident Assist, Auto Hotbar, Auto Aggro Pearl |
 | Movement | Auto Sprint, Fly, Speed, Step, InventoryMove, ElytraFly, Auto Parkour, Jesus, Boat Fly, EntitySpeed, Timer, AirStuck, Null Move, Auto MLG, Target Strafe, ElytraHelper, Auto Elytra Swap, Wind Charge Hop, Auto Pearl Catch, Clutch, ElytraMotion, Trident Boost, Perfect Wind Charge |
 | Player | AutoEat, AutoTool, AutoRespawn, AutoReconnect, AutoDisconnect, Auto Farm, Auto Fish, Nuker, Auto Tunnel, InvCleaner, Refill, Air Place, Home Macro, Speed Mine, Bedwars Breaker, IgnoreEntity, Click Action, Auto Crafting, Auto Drain, Auto Snatch, Build Recorder, Printer, Anti Ghost, Relog |
 | Render | ESP, ItemESP, Tracers, Trajectories, Fullbright, Zoom, Freecam, Freelook, Removals, CustomCrosshair, Block Overlay, Todespunkt, Nametags, Shader Look, Motion Blur, Shader Light, BlockESP, Waypoints, Logout Spots, Sound ESP, TNT Timer, Light Debug, Holes ESP, Custom FOV, Stretched Res, SmoothCamera, Custom Chat, Hide Armour, Pearl Prediction, Firework Spots, Custom Flame, No Flame, Heat Color, SkinProtect, No Explosions, No Block Rotation |
 | World | CustomSky, Ambient Particles, Fog, StorageESP, XRay, Scaffold, ChestStealer, NoWeather, TimeChanger, Wet Ground, Snow Ground, Dark Ground, WorldColor, Water Color, Realistic Water, WeatherChanger, WeatherNotifier |
 | Finder | Base Finder, Netherite Finder, SpawnerFinder, Amethyst Finder, Anchor Hunter, SusChunkFinder, Motion Scanner, Player Scanner, Deep Player Finder, TraderFinder, Elytra Finder, LootESP |
-| Bots | PvP Bot, AutoMine, Auto Area Miner, Auto Ore Miner, Tree Farmer, Auto Builder, Auto Elytra Pilot, Villager Trader, SpecialItemBuyer, AutoAuctionFlipper, Auto Sell, Order Dropper, Bone Dropper, SpawnerProtect, Base Alert, Auto TPA, Auto Promo |
+| Bots | Sword PvP, Crystal PvP, Mace PvP, UHC PvP, SMP PvP, Auto Walker, AutoMine, Auto Area Miner, Auto Ore Miner, Tree Farmer, Auto Builder, Auto Elytra Pilot, Villager Trader, SpecialItemBuyer, AutoAuctionFlipper, Auto Sell, Order Dropper, Bone Dropper, SpawnerProtect, Base Alert, Auto TPA, Auto Promo |
 | Exploits | NoFall, NoSlowdown, HitBoxes, Fast Use, No Break Delay, No Jump Delay |
 | Misc | MCFriend, Auto GG, Fake Player, Performance, Name Protect, Fake Friends, Fake FPS, Name Changer, Menu Background, Music Player, WorldLyrics, Bass Booster, 3D UI, Minispiele, Discord Activity |
-| HUD | Info-Leiste, Aktive Module, Tastenanzeige, Koordinaten, FPS, CPS, Uhr, Server-Info, Tastenliste, Effekte, Rüstung, TargetHUD, Tempo, Inventar, Totem Counter, Spieler in der Nähe, Pfeile zu Spielern, Region Map, Staff List, Click Pulse, Island Lyrics |
+| HUD | Bot-Status, Lag Finder, Info-Leiste, Aktive Module, Tastenanzeige, Koordinaten, FPS, CPS, Uhr, Server-Info, Tastenliste, Effekte, Rüstung, TargetHUD, Tempo, Inventar, Totem Counter, Spieler in der Nähe, Pfeile zu Spielern, Region Map, Staff List, Click Pulse, Island Lyrics |
 | Cosmetics | Sword Models, Astral Weapon Trails, Crystal View, Pearl Particles, Item Physic, China Hat, Wings, Capes, Pets, HitFX, Hit Sounds, Damage Markers, KillFX, TargetAura, Totem Skins, JumpFX, Player Trail, Hand Chams, ViewModel, SelfVisuals, Waving Foliage, Emotes, Idle Emote, Walk Style, Player Model, Headless Korblox, Skin Changer, Flame Hands, EchoHand, Old Hitting, Sword Inspect, Line Glyphs, Celestial Weather, Maparts |
 
-Die Suche findet Module auch unter anderen bekannten Namen, zum Beispiel „Kill Aura“ für Aura oder „Fastbreak“ für Speed Mine.
+Die Suche findet Module auch unter anderen bekannten Namen, zum Beispiel „Fastbreak“ für Speed Mine.
 
 ## Was bewusst fehlt
 

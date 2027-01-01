@@ -61,7 +61,8 @@ public final class RegionMapModule extends HudModule {
 		}
 		// A few rows per tick, so that nothing stutters
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-		for (int i = 0; i < 16; i++, row++) {
+		long end = System.nanoTime() + 500_000;
+		for (int i = 0; i < 16 && row < PIXELS && (i == 0 || System.nanoTime() < end); i++, row++) {
 			int z = centerZ + (row - PIXELS / 2) * step;
 			for (int column = 0; column < PIXELS; column++) {
 				int x = centerX + (column - PIXELS / 2) * step;

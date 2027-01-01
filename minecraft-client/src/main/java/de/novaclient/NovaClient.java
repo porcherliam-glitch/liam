@@ -10,6 +10,8 @@ import de.novaclient.ui.HudRenderer;
 import de.novaclient.ui.clickgui.ClickGuiScreen;
 import de.novaclient.ui.component.Toasts;
 import de.novaclient.ui.render.UiPipeline;
+import de.novaclient.util.Aim;
+import de.novaclient.util.CostMeter;
 import de.novaclient.util.Miner;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -56,11 +58,21 @@ public final class NovaClient implements ClientModInitializer {
 
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {
 			Miner.tick();
+			Aim.tick();
 			for (Module module : Modules.all()) {
 				module.alwaysTick(client);
 				// Asked again for every module, because one of them may leave the world.
 				if (module.isEnabled() && client.player != null && client.level != null && client.gameMode != null) {
-					module.onTick(client);
+					long start = System.nanoTime();
+					try {
+						module.onTick(client);
+					} catch (RuntimeException exception) {
+						// One broken module must never take the whole game down.
+						LOGGER.error("Module {} failed, switching it off", module.id(), exception);
+						Toasts.error(module.name(), "Es gab einen Fehler, das Module ist jetzt aus");
+						module.setEnabled(false);
+					}
+					CostMeter.tick(module, System.nanoTime() - start);
 				}
 			}
 			Fx.tick(client);

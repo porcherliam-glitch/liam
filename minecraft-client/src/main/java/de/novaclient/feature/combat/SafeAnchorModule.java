@@ -2,6 +2,8 @@ package de.novaclient.feature.combat;
 
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
+import de.novaclient.setting.BoolSetting;
+import de.novaclient.setting.ModeSetting;
 import de.novaclient.util.Hotbar;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -15,10 +17,21 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Puts a block between you and a loaded anchor, which catches the explosion. */
 public final class SafeAnchorModule extends Module {
+	private final ModeSetting block = mode("block", "Schutzblock", "Glowstone zuerst", "Obsidian zuerst", "Irgendein Block");
+	private final BoolSetting loaded = bool("loaded", "Erst wenn der Anker geladen ist", true);
+	private final BoolSetting high = bool("high", "Zwei Blöcke hoch", false);
+
 	public SafeAnchorModule() {
 		super("safe_anchor", "Safe Anchor", Category.COMBAT, "Setzt einen Schutzblock zwischen dich und den geladenen Seelenanker.");
+	}
+
+	private int slot(Minecraft client) {
+		if (block.index() == 2) {
+			return Hotbar.blocks(client);
+		}
+		int first = Hotbar.find(client, stack -> stack.is(block.index() == 0 ? Items.GLOWSTONE : Items.OBSIDIAN));
+		return first >= 0 ? first : Hotbar.find(client, stack -> stack.is(Items.GLOWSTONE) || stack.is(Items.OBSIDIAN) || stack.is(Items.COBBLESTONE));
 	}
 
 	@Override
@@ -27,13 +40,17 @@ public final class SafeAnchorModule extends Module {
 			return;
 		}
 		BlockState state = client.level.getBlockState(hit.getBlockPos());
-		if (!state.is(Blocks.RESPAWN_ANCHOR) || state.getValue(RespawnAnchorBlock.CHARGE) == 0) {
+		if (!state.is(Blocks.RESPAWN_ANCHOR) || loaded.on() && state.getValue(RespawnAnchorBlock.CHARGE) == 0) {
 			return;
 		}
 		Vec3 way = client.player.position().subtract(Vec3.atBottomCenterOf(hit.getBlockPos()));
 		BlockPos shield = hit.getBlockPos().relative(Direction.getApproximateNearest(way.x, 0, way.z));
-		if (!client.player.getBoundingBox().intersects(new AABB(shield))) {
-			Hotbar.place(client, shield, Hotbar.find(client, stack -> stack.is(Items.GLOWSTONE) || stack.is(Items.OBSIDIAN) || stack.is(Items.COBBLESTONE)));
+		for (int up = 0; up <= (high.on() ? 1 : 0); up++) {
+			BlockPos pos = shield.above(up);
+			if (client.level.getBlockState(pos).canBeReplaced() && !client.player.getBoundingBox().intersects(new AABB(pos))) {
+				Hotbar.place(client, pos, slot(client));
+				return;
+			}
 		}
 	}
 }

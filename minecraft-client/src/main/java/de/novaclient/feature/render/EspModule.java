@@ -9,9 +9,11 @@ import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ColorSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
+import de.novaclient.ui.render.Colors;
 import de.novaclient.ui.theme.ThemeManager;
 import de.novaclient.util.Targets;
 import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
@@ -22,6 +24,9 @@ public final class EspModule extends Module {
 	private final BoolSetting players = bool("players", "Spieler", true);
 	private final BoolSetting monsters = bool("monsters", "Monster", true);
 	private final BoolSetting animals = bool("animals", "Tiere", false);
+	private final NumberSetting range = number("range", "Reichweite (Blöcke)", 128, 8, 256, 8);
+	private final BoolSetting invisible = bool("invisible", "Unsichtbare", true);
+	private final BoolSetting hurt = bool("hurt", "Rot bei Schaden, Farbe nach Leben", false);
 	private final ModeSetting style = mode("style", "Aussehen", "Leuchten", "Farbe", "Hologramm", "Nebel", "Glas", "Farbverlauf", "Einfacher Umriss");
 	private final NumberSetting edge = number("edge", "Rand", 1.5, 0, 6, 0.5);
 	private final NumberSetting light = number("light", "Leuchten (%)", 100, 0, 200, 10);
@@ -40,6 +45,9 @@ public final class EspModule extends Module {
 			return Modules.SELF_VISUALS.isEnabled() && !Minecraft.getInstance().options.getCameraType().isFirstPerson();
 		}
 		if (!isEnabled() || !(entity instanceof LivingEntity)) {
+			return false;
+		}
+		if (entity.distanceTo(Minecraft.getInstance().player) > range.get() || entity.isInvisible() && !invisible.on()) {
 			return false;
 		}
 		// Friends are shown too, just in another color.
@@ -68,6 +76,10 @@ public final class EspModule extends Module {
 			color = Targets.isFriend(player) ? friendColor : playerColor;
 		} else {
 			color = entity instanceof Enemy ? monsterColor : animalColor;
+		}
+		if (hurt.on() && entity instanceof LivingEntity living) {
+			float share = Mth.clamp(living.getHealth() / Math.max(1, living.getMaxHealth()), 0, 1);
+			return (living.hurtTime > 0 ? 0xFF2020 : Colors.mix(0xFFFF2828, color.argb(), share)) & 0xFFFFFF;
 		}
 		return color.argb() & 0xFFFFFF;
 	}

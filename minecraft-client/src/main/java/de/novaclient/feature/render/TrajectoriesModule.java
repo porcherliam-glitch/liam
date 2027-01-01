@@ -7,6 +7,7 @@ import de.novaclient.module.Category;
 import de.novaclient.module.Module;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ColorSetting;
+import de.novaclient.setting.NumberSetting;
 import de.novaclient.ui.anim.AnimationManager;
 import de.novaclient.ui.render.Colors;
 import net.minecraft.client.Minecraft;
@@ -27,6 +28,10 @@ import net.minecraft.world.phys.Vec3;
 /** The path of everything you can shoot or throw, and where it lands. */
 public final class TrajectoriesModule extends Module implements WorldEffect {
 	private final BoolSetting label = bool("label", "Entfernung anzeigen", true);
+	private final BoolSetting throwables = bool("throwables", "Schneebälle, Eier, Tränke und Windkugeln", true);
+	private final BoolSetting trident = bool("trident", "Dreizack", true);
+	private final BoolSetting offhand = bool("offhand", "Auch zweite Hand", true);
+	private final NumberSetting thickness = number("thickness", "Dicke (%)", 100, 30, 300, 10);
 	private final ColorSetting pathColor = color("path_color", "Farbe der Linie", 0xFF66DDFF, true);
 	private final ColorSetting hitColor = color("hit_color", "Farbe am Ziel", 0xFFFF5555, true);
 
@@ -37,7 +42,10 @@ public final class TrajectoriesModule extends Module implements WorldEffect {
 	@Override
 	public void renderEffect(WorldCanvas canvas, Minecraft client, float partialTick) {
 		LocalPlayer player = client.player;
-		ItemStack stack = player.getMainHandItem();
+		ItemStack stack = player.isUsingItem() ? player.getUseItem() : player.getMainHandItem();
+		if (offhand.on() && !player.isUsingItem() && !flies(stack)) {
+			stack = player.getOffhandItem();
+		}
 		double speed;
 		double gravity;
 		if (stack.getItem() instanceof BowItem) {
@@ -49,9 +57,21 @@ public final class TrajectoriesModule extends Module implements WorldEffect {
 		} else if (stack.getItem() instanceof CrossbowItem) {
 			speed = 3.15;
 			gravity = 0.05;
-		} else if (stack.is(Items.ENDER_PEARL) || stack.is(Items.SNOWBALL) || stack.is(Items.EGG)) {
+		} else if (stack.is(Items.ENDER_PEARL) || throwables.on() && (stack.is(Items.SNOWBALL) || stack.is(Items.EGG))) {
 			speed = 1.5;
 			gravity = 0.03;
+		} else if (throwables.on() && (stack.is(Items.SPLASH_POTION) || stack.is(Items.LINGERING_POTION))) {
+			speed = 0.5;
+			gravity = 0.05;
+		} else if (throwables.on() && stack.is(Items.EXPERIENCE_BOTTLE)) {
+			speed = 0.7;
+			gravity = 0.07;
+		} else if (throwables.on() && stack.is(Items.WIND_CHARGE)) {
+			speed = 1.5;
+			gravity = 0;
+		} else if (trident.on() && stack.is(Items.TRIDENT) && player.isUsingItem()) {
+			speed = 2.5;
+			gravity = 0.05;
 		} else {
 			return;
 		}
@@ -72,7 +92,7 @@ public final class TrajectoriesModule extends Module implements WorldEffect {
 			if (target != null) {
 				end = target.getBoundingBox().inflate(0.3).clip(position, end).orElse(end);
 			}
-			float width = (float) Math.max(0.022, canvas.distance(end.x, end.y, end.z) * 0.0022);
+			float width = (float) Math.max(0.022, canvas.distance(end.x, end.y, end.z) * 0.0022) * thickness.asFloat() / 100;
 			Vec3 from = position.add(hand.scale(Math.max(0, 1 - step / 6.0)));
 			Vec3 to = end.add(hand.scale(Math.max(0, 1 - (step + 1) / 6.0)));
 			// Light runs along the line.
@@ -97,6 +117,11 @@ public final class TrajectoriesModule extends Module implements WorldEffect {
 			position = next;
 			velocity = velocity.scale(0.99).subtract(0, gravity, 0);
 		}
+	}
+
+	private static boolean flies(ItemStack stack) {
+		return stack.getItem() instanceof BowItem || stack.getItem() instanceof CrossbowItem || stack.is(Items.ENDER_PEARL) || stack.is(Items.SNOWBALL) || stack.is(Items.EGG)
+				|| stack.is(Items.SPLASH_POTION) || stack.is(Items.LINGERING_POTION) || stack.is(Items.EXPERIENCE_BOTTLE) || stack.is(Items.WIND_CHARGE) || stack.is(Items.TRIDENT);
 	}
 
 	private void mark(WorldCanvas canvas, LocalPlayer player, Vec3 end, String name) {

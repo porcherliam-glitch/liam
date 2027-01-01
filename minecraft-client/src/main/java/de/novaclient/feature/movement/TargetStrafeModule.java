@@ -1,45 +1,123 @@
 package de.novaclient.feature.movement;
 
+import de.novaclient.feature.combat.AimPoint;
+import de.novaclient.feature.combat.TargetingModule;
 import de.novaclient.fx.Combat;
+import de.novaclient.fx.Shape;
+import de.novaclient.fx.WorldCanvas;
+import de.novaclient.fx.WorldEffect;
 import de.novaclient.module.Category;
-import de.novaclient.module.Module;
+import de.novaclient.module.ThemedColor;
 import de.novaclient.setting.BoolSetting;
+import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
+import de.novaclient.ui.render.Colors;
+import de.novaclient.util.Aim;
+import de.novaclient.util.Walker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 
-/** Circles around whoever you are fighting. */
-public final class TargetStrafeModule extends Module {
-	private final NumberSetting distance = number("distance", "Abstand", 2.5, 1, 5, 0.1);
-	private final NumberSetting speed = number("speed", "Tempo", 0.28, 0.1, 0.6, 0.02);
+/** Circles around an opponent and keeps the wanted distance. */
+public final class TargetStrafeModule extends TargetingModule implements WorldEffect {
+	private final ModeSetting when = mode("when", "Wann", "Sobald ein Gegner nah ist", "Solange du W hältst", "Solange du springst", "Erst nach dem ersten Treffer");
+	private final NumberSetting range = number("range", "Ab Entfernung zum Gegner", 6, 3, 16, 0.5);
+	private final NumberSetting distance = number("distance", "Abstand halten", 2.6, 1, 6, 0.1);
+	private final ModeSetting speed = mode("speed", "Tempo", "Sprint", "Gehen", "Eigenes Tempo");
+	private final NumberSetting own = number("own", "Eigenes Tempo", 0.32, 0.1, 0.9, 0.01);
+	private final ModeSetting side = mode("side", "Richtung", "Wechselt an Hindernissen", "Zufällig", "Immer links", "Immer rechts", "Mit A und D");
 	private final BoolSetting jump = bool("jump", "Dabei springen", false);
+	private final BoolSetting edges = bool("edges", "Nicht über Kanten laufen", true);
+	private final BoolSetting look = bool("look", "Gegner ansehen", true);
+	private final NumberSetting lookSpeed = number("look_speed", "Kamera-Tempo", 45, 5, 100, 5);
+	private final BoolSetting ring = bool("ring", "Kreis am Boden zeigen", true);
+	private final ThemedColor color = themedColor();
+	private LivingEntity target;
 	private int direction = 1;
+	private int changed;
 
 	public TargetStrafeModule() {
-		super("target_strafe", "Target Strafe", Category.MOVEMENT, "Läuft im Kreis um deinen Gegner, solange du W hältst.");
+		super("target_strafe", "Target Strafe", Category.MOVEMENT, "Läuft im Kreis um deinen Gegner und hält den Abstand. S oder Schleichen hält an.");
+		own.showIf(() -> speed.index() == 2);
+		lookSpeed.showIf(look::on);
+	}
+
+	@Override
+	protected void onDisable(Minecraft client) {
+		super.onDisable(client);
+		target = null;
+	}
+
+	/** True while circling, for the bots and the test. */
+	public boolean isCircling() {
+		return target != null;
 	}
 
 	@Override
 	public void onTick(Minecraft client) {
-		LivingEntity target = Combat.target();
 		LocalPlayer player = client.player;
-		if (target == null || client.screen != null || !client.options.keyUp.isDown() || player.distanceTo(target) > 8) {
+		changed++;
+		boolean wanted = client.screen == null && !player.isFallFlying() && !player.isPassenger() && !player.getAbilities().flying && switch (when.index()) {
+			case 1 -> client.options.keyUp.isDown();
+			case 2 -> client.options.keyJump.isDown();
+			default -> true;
+		};
+		target = wanted ? pick(client, range.get(), false) : null;
+		if (when.index() == 3 && target != Combat.target()) {
+			target = null;
+		}
+		// Sneaking and walking backwards mean: leave me alone.
+		if (target == null || client.options.keyShift.isDown() || client.options.keyDown.isDown()) {
+			target = null;
 			return;
 		}
-		if (player.horizontalCollision) {
-			direction = -direction;
+		if (look.on()) {
+			Aim.at(Aim.WORK, AimPoint.of(target, 0, 0), lookSpeed.asFloat());
 		}
-		double dx = player.getX() - target.getX();
-		double dz = player.getZ() - target.getZ();
-		double away = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
-		// Sideways, plus a correction towards the wanted distance
-		double inwards = Mth.clamp((away - distance.get()) * 0.8, -1, 1);
-		double x = -dz / away * direction - dx / away * inwards;
-		double z = dx / away * direction - dz / away * inwards;
-		double length = Math.max(1, Math.sqrt(x * x + z * z));
-		double up = jump.on() && player.onGround() ? 0.42 : player.getDeltaMovement().y;
-		player.setDeltaMovement(x / length * speed.get(), up, z / length * speed.get());
+		switch (side.index()) {
+			case 1 -> {
+				if (changed > 15 && player.getRandom().nextInt(30) == 0) {
+					turn();
+				}
+			}
+			case 2 -> direction = -1;
+			case 3 -> direction = 1;
+			case 4 -> direction = client.options.keyLeft.isDown() ? -1 : client.options.keyRight.isDown() ? 1 : direction;
+			default -> {
+			}
+		}
+		if (player.horizontalCollision && changed > 6 && side.index() < 2) {
+			turn();
+		}
+		Vec3 way = Circling.way(player.position(), target.position(), distance.get(), direction);
+		if (edges.on() && player.onGround() && !Circling.isSafe(client.level, player.position(), way)) {
+			if (changed > 6) {
+				turn();
+			}
+			way = Circling.way(player.position(), target.position(), distance.get(), direction);
+			if (!Circling.isSafe(client.level, player.position(), way)) {
+				return;
+			}
+		}
+		boolean hop = player.onGround() && (jump.on() || when.index() == 2 || player.horizontalCollision) || player.isInWater();
+		Walker.move(speed.index() == 2 ? way.scale(0.01) : way, hop, false, speed.index() == 0);
+		if (speed.index() == 2) {
+			player.setDeltaMovement(way.x * own.get(), player.getDeltaMovement().y, way.z * own.get());
+		}
+	}
+
+	private void turn() {
+		direction = -direction;
+		changed = 0;
+	}
+
+	@Override
+	public void renderEffect(WorldCanvas canvas, Minecraft client, float partialTick) {
+		if (ring.on() && target != null) {
+			Vec3 at = target.getPosition(partialTick);
+			float size = (float) ((distance.get() + target.getBbWidth() / 2) / 0.9);
+			canvas.ground(Shape.RING, at.x, at.y + 0.04, at.z, size, 0, Colors.fade(color.argb(), 0.7F), 1, 0.9F, 0.012F, 0);
+		}
 	}
 }

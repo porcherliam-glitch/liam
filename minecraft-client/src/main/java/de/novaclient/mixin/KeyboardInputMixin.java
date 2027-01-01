@@ -24,7 +24,7 @@ abstract class KeyboardInputMixin extends ClientInput {
 	@Inject(method = "tick", at = @At("TAIL"))
 	private void nova$changeInput(CallbackInfo info) {
 		Minecraft client = Minecraft.getInstance();
-		Input walker = Walker.take();
+		Input walker = client.player == null ? null : Walker.keys(client.player);
 		if (Modules.FREECAM.isEnabled()) {
 			// The keys move the camera, not the character.
 			keyPresses = Input.EMPTY;
@@ -40,9 +40,10 @@ abstract class KeyboardInputMixin extends ClientInput {
 					false,
 					nova$held(client.options.keySprint)));
 		} else if (walker != null) {
-			apply(walker);
+			keyPresses = walker;
+			moveVector = Walker.vector(client.player);
 		} else if (Modules.W_TAP.releasesForward() && keyPresses.forward()) {
-			apply(new Input(false, keyPresses.backward(), keyPresses.left(), keyPresses.right(), keyPresses.jump(),
+			apply(new Input(false, keyPresses.backward() || Modules.W_TAP.goesBack(), keyPresses.left(), keyPresses.right(), keyPresses.jump(),
 					keyPresses.shift(), false));
 		} else if (Modules.NULL_MOVE.isEnabled() && client.screen == null) {
 			int sideways = Modules.NULL_MOVE.winner(nova$key(client.options.keyLeft), nova$key(client.options.keyRight));
@@ -53,6 +54,7 @@ abstract class KeyboardInputMixin extends ClientInput {
 						keyPresses.sprint()));
 			}
 		}
+		Walker.done();
 	}
 
 	@Unique

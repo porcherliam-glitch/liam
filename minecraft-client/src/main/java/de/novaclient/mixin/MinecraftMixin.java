@@ -19,7 +19,7 @@ abstract class MinecraftMixin {
 
 	@ModifyReturnValue(method = "shouldEntityAppearGlowing", at = @At("RETURN"))
 	private boolean nova$glow(boolean glowing, Entity entity) {
-		return glowing || Modules.ESP.shows(entity) || Modules.ITEM_ESP.isEnabled() && entity instanceof ItemEntity;
+		return glowing || Modules.ESP.shows(entity) || Modules.ITEM_ESP.isEnabled() && entity instanceof ItemEntity item && Modules.ITEM_ESP.shows(item);
 	}
 
 	@Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)

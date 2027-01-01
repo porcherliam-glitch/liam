@@ -22,8 +22,8 @@ abstract class EntityMixin {
 		if (!self.level().isClientSide()) {
 			return color;
 		}
-		if (self instanceof ItemEntity && Modules.ITEM_ESP.isEnabled()) {
-			return Modules.ITEM_ESP.color();
+		if (self instanceof ItemEntity item && Modules.ITEM_ESP.isEnabled()) {
+			return Modules.ITEM_ESP.color(item);
 		}
 		return Modules.ESP.shows(self) ? Modules.ESP.color(self) : color;
 	}

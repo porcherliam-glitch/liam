@@ -9,6 +9,12 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(Player.class)
 abstract class PlayerMixin {
+	/** Scaffold: nobody falls off the edge. */
+	@ModifyReturnValue(method = "isStayingOnGroundSurface", at = @At("RETURN"))
+	private boolean nova$holdEdge(boolean staying) {
+		return staying || (Object) this instanceof LocalPlayer && Modules.SCAFFOLD.holdsEdge();
+	}
+
 	@ModifyReturnValue(method = "entityInteractionRange", at = @At("RETURN"))
 	private double nova$attackRange(double range) {
 		return (Object) this instanceof LocalPlayer ? range + Modules.REACH.attack() : range;

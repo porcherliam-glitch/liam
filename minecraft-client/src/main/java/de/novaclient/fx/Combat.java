@@ -32,6 +32,15 @@ public final class Combat {
 		Modules.HIT_SOUNDS.onHit(critical);
 	}
 
+	/** A module fights against this creature, even if it has not hit it yet. */
+	public static void fight(LivingEntity target) {
+		if (opponent != target) {
+			opponent = target;
+		}
+		HIT.putIfAbsent(target, 20);
+		HIT.computeIfPresent(target, (key, ticks) -> Math.max(ticks, 20));
+	}
+
 	/** The creature you hit last, as long as the fight goes on. */
 	public static LivingEntity target() {
 		return opponent;

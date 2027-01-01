@@ -2,31 +2,57 @@ package de.novaclient.feature.combat;
 
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
-import de.novaclient.util.Items;
+import de.novaclient.setting.BoolSetting;
+import de.novaclient.setting.NumberSetting;
+import de.novaclient.util.Hotbar;
+import de.novaclient.util.Targets;
 import net.minecraft.client.Minecraft;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.EntityHitResult;
 
 public final class ShieldBreakerModule extends Module {
+	private final BoolSetting attack = bool("attack", "Gleich selbst zuschlagen", false);
+	private final NumberSetting reaction = number("reaction", "Reaktionszeit (Ticks)", 0, 0, 10, 1);
+	private final NumberSetting hold = number("hold", "Axt danach halten (Ticks)", 0, 0, 20, 1);
 	private int previousSlot = -1;
+	private int seen;
+	private int wait;
 
 	public ShieldBreakerModule() {
 		super("shield_breaker", "Shield Breaker", Category.COMBAT, "Wechselt zur Axt, wenn dein Gegner blockt.");
 	}
 
 	@Override
+	protected void onDisable(Minecraft client) {
+		if (previousSlot >= 0 && client.player != null) {
+			Hotbar.select(client, previousSlot);
+		}
+		previousSlot = -1;
+	}
+
+	@Override
 	public void onTick(Minecraft client) {
-		boolean blocking = client.screen == null && client.hitResult instanceof EntityHitResult hit
-				&& hit.getEntity() instanceof Player player && player.isBlocking();
-		if (blocking && previousSlot < 0) {
-			int axe = Items.bestHotbarSlot(client, stack -> stack.is(ItemTags.AXES) ? 1 : 0);
-			if (axe >= 0 && axe != client.player.getInventory().getSelectedSlot()) {
-				previousSlot = client.player.getInventory().getSelectedSlot();
-				client.player.getInventory().setSelectedSlot(axe);
+		Entity target = client.screen == null && client.hitResult instanceof EntityHitResult hit ? hit.getEntity() : null;
+		boolean blocking = target instanceof Player player && player.isBlocking();
+		seen = blocking ? seen + 1 : 0;
+		if (blocking && seen > reaction.asInt()) {
+			wait = hold.asInt();
+			if (previousSlot < 0) {
+				int axe = Hotbar.find(client, stack -> stack.is(ItemTags.AXES));
+				if (axe >= 0 && axe != client.player.getInventory().getSelectedSlot()) {
+					previousSlot = client.player.getInventory().getSelectedSlot();
+					Hotbar.select(client, axe);
+					// The server needs to know the axe first.
+					return;
+				}
 			}
-		} else if (!blocking && previousSlot >= 0) {
-			client.player.getInventory().setSelectedSlot(previousSlot);
+			if (attack.on() && client.player.getMainHandItem().is(ItemTags.AXES) && client.player.getAttackStrengthScale(0) > 0.2F) {
+				Targets.attack(client, target);
+			}
+		} else if (!blocking && previousSlot >= 0 && --wait < 0) {
+			Hotbar.select(client, previousSlot);
 			previousSlot = -1;
 		}
 	}

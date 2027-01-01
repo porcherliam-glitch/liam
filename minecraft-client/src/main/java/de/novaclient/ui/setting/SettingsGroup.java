@@ -1,14 +1,18 @@
 package de.novaclient.ui.setting;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import de.novaclient.setting.ActionSetting;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ColorSetting;
+import de.novaclient.setting.HeadingSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
+import de.novaclient.setting.RangeSetting;
 import de.novaclient.setting.Setting;
 import de.novaclient.setting.TextSetting;
 import de.novaclient.ui.component.Component;
@@ -20,11 +24,14 @@ import de.novaclient.ui.theme.ThemeManager;
 /** A rounded box with settings rows below each other. */
 public final class SettingsGroup extends Component {
 	private final List<SettingRow> rows = new ArrayList<>();
+	private final Map<SettingRow, Setting<?>> owners = new HashMap<>();
 	private String filter = "";
 
 	public SettingsGroup add(Setting<?>... settings) {
 		for (Setting<?> setting : settings) {
-			rows.add(rowFor(setting));
+			SettingRow row = rowFor(setting);
+			rows.add(row);
+			owners.put(row, setting);
 		}
 		return this;
 	}
@@ -42,6 +49,8 @@ public final class SettingsGroup extends Component {
 			case ColorSetting color -> new ColorRow(color);
 			case TextSetting text -> new TextRow(text);
 			case ActionSetting action -> new ActionRow(action);
+			case RangeSetting range -> new RangeRow(range);
+			case HeadingSetting heading -> new HeadingRow(heading.name());
 			default -> throw new IllegalArgumentException("No control for " + setting.getClass());
 		};
 	}
@@ -52,10 +61,22 @@ public final class SettingsGroup extends Component {
 	}
 
 	public List<SettingRow> visibleRows() {
-		if (filter.isEmpty()) {
-			return rows;
+		List<SettingRow> visible = new ArrayList<>();
+		for (SettingRow row : rows) {
+			Setting<?> setting = owners.get(row);
+			if (setting != null && !setting.isShown() || !filter.isEmpty() && !row.label().toLowerCase(Locale.ROOT).contains(filter)) {
+				continue;
+			}
+			// A title without anything below it is useless.
+			if (row instanceof HeadingRow && !visible.isEmpty() && visible.getLast() instanceof HeadingRow) {
+				visible.removeLast();
+			}
+			visible.add(row);
 		}
-		return rows.stream().filter(row -> row.label().toLowerCase(Locale.ROOT).contains(filter)).toList();
+		if (!visible.isEmpty() && visible.getLast() instanceof HeadingRow) {
+			visible.removeLast();
+		}
+		return visible;
 	}
 
 	/** Scrolls a row that is just unfolding into view. */
@@ -102,7 +123,7 @@ public final class SettingsGroup extends Component {
 		canvas.outline(x, y, width, height, 11, canvas.hairline(), ThemeManager.LINE);
 		for (int i = 0; i < visible.size(); i++) {
 			SettingRow row = visible.get(i);
-			if (i > 0) {
+			if (i > 0 && !(row instanceof HeadingRow) && !(visible.get(i - 1) instanceof HeadingRow)) {
 				canvas.rect(x + 12, row.y(), width - 24, 0.6F, 0, 0x0DFFFFFF);
 			}
 			row.render(ui);

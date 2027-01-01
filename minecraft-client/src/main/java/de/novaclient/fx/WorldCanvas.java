@@ -21,6 +21,7 @@ import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.FrustumIntersection;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -37,6 +38,10 @@ public final class WorldCanvas {
 	private final ByteBufferBuilder wallMemory = new ByteBufferBuilder(1 << 16);
 	private BufferBuilder buffer;
 	private BufferBuilder wallBuffer;
+	private final FrustumIntersection frustum = new FrustumIntersection();
+	private boolean culling;
+	/** Half the width of the thinnest visible line at a distance of one block. */
+	private float thinnest = 0.0011F;
 	private boolean throughWalls;
 	private double cameraX;
 	private double cameraY;
@@ -51,6 +56,12 @@ public final class WorldCanvas {
 	private final Models models = new Models();
 
 	/** For the hand: coordinates are the ones of the picture, without a place in the world. */
+	/** True if a ball around a place is outside of the picture. */
+	private boolean isOutside(double x, double y, double z, double radius) {
+		// The picture shakes a little while walking, hence the reserve.
+		return culling && !frustum.testSphere((float) (x - cameraX), (float) (y - cameraY), (float) (z - cameraZ), (float) radius + 0.5F);
+	}
+
 	void beginScreen() {
 		cameraX = cameraY = cameraZ = 0;
 		Matrix4f back = new Matrix4f(RenderSystem.getModelViewMatrix()).invert();
@@ -60,6 +71,7 @@ public final class WorldCanvas {
 		throughWalls = false;
 		posed = false;
 		count = 0;
+		culling = false;
 		models.begin();
 	}
 
@@ -74,6 +86,9 @@ public final class WorldCanvas {
 		throughWalls = false;
 		posed = false;
 		count = 0;
+		frustum.set(SkyPainter.toScreen(), false);
+		thinnest = SkyPainter.pixel() * 0.75F;
+		culling = true;
 		models.begin();
 	}
 
@@ -241,12 +256,12 @@ public final class WorldCanvas {
 
 	/** One piece of a glowing line that always shows its full width to the camera. */
 	public void ribbon(Vec3 from, Vec3 to, float fromWidth, float toWidth, int fromColor, int toColor, float glow) {
-		float x0 = (float) (from.x - cameraX);
-		float y0 = (float) (from.y - cameraY);
-		float z0 = (float) (from.z - cameraZ);
-		float x1 = (float) (to.x - cameraX);
-		float y1 = (float) (to.y - cameraY);
-		float z1 = (float) (to.z - cameraZ);
+		line((float) (from.x - cameraX), (float) (from.y - cameraY), (float) (from.z - cameraZ), (float) (to.x - cameraX), (float) (to.y - cameraY), (float) (to.z - cameraZ), fromWidth, toWidth,
+				fromColor, toColor, glow);
+	}
+
+	/** Coordinates relative to the camera. */
+	private void line(float x0, float y0, float z0, float x1, float y1, float z1, float fromWidth, float toWidth, int fromColor, int toColor, float glow) {
 		corner.set(x1 - x0, y1 - y0, z1 - z0).cross((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 		if (corner.lengthSquared() < 1.0E-9F) {
 			return;
@@ -299,28 +314,62 @@ public final class WorldCanvas {
 	 * @param line half width of the edges; they never get thinner than a pixel or so
 	 */
 	public void box(AABB box, int color, float fill, float line) {
-		Vec3 middle = box.getCenter();
-		if (isBehind((float) (middle.x - cameraX), (float) (middle.y - cameraY), (float) (middle.z - cameraZ))) {
-			return;
+		double x = (box.minX + box.maxX) / 2;
+		double y = (box.minY + box.maxY) / 2;
+		double z = (box.minZ + box.maxZ) / 2;
+		if (!isOutside(x, y, z, box.getSize() * 0.9)) {
+			block(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, distance(x, y, z), 0x3F, 0xFFFFFF, color, fill, line);
 		}
-		double away = distance(middle.x, middle.y, middle.z);
-		float width = (float) Math.max(line, away * 0.0011);
+	}
+
+	/** Lines and sides of a box; the bits say which of them are drawn. */
+	private void block(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, double away, int sides, int edges, int color, float fill, float line) {
+		float[] x = {(float) (minX - cameraX), (float) (maxX - cameraX)};
+		float[] y = {(float) (minY - cameraY), (float) (maxY - cameraY)};
+		float[] z = {(float) (minZ - cameraZ), (float) (maxZ - cameraZ)};
+		float width = (float) Math.max(line, away * thinnest);
 		int top = Colors.mix(color, 0xFFFFFFFF, 0.30F);
-		if (away < 90) {
+		if (away < 90 && line > 0) {
 			for (int i = 0; i < 8; i++) {
 				for (int axis = 0; axis < 3; axis++) {
-					if ((i >> axis & 1) == 0) {
+					if ((i >> axis & 1) == 0 && (edges >> i * 3 + axis & 1) != 0) {
 						int other = i | 1 << axis;
-						ribbon(corner(box, i), corner(box, other), width, width, (i & 2) == 0 ? color : top, (other & 2) == 0 ? color : top, 0.45F);
+						line(x[i & 1], y[i >> 1 & 1], z[i >> 2 & 1], x[other & 1], y[other >> 1 & 1], z[other >> 2 & 1], width, width, (i & 2) == 0 ? color : top, (other & 2) == 0 ? color : top,
+								0.45F);
 					}
 				}
 			}
 		}
-		int low = Colors.fade(color, away < 90 ? fill : Math.max(fill, 0.3F));
-		int high = Colors.fade(top, (away < 90 ? fill : Math.max(fill, 0.3F)) * 0.35F);
-		for (int[] side : SIDES) {
-			face(Shape.SOLID, relative(corner(box, side[0])), relative(corner(box, side[1])), relative(corner(box, side[2])), relative(corner(box, side[3])),
-					(side[0] & 2) == 0 ? low : high, (side[1] & 2) == 0 ? low : high, (side[2] & 2) == 0 ? low : high, (side[3] & 2) == 0 ? low : high, 0.5F, 0);
+		float strength = away < 90 ? fill : Math.max(fill, 0.3F);
+		if (strength <= 0) {
+			return;
+		}
+		int low = Colors.fade(color, strength);
+		int high = Colors.fade(top, strength * 0.35F);
+		int id = Shape.SOLID.ordinal();
+		for (int side = 0; side < 6; side++) {
+			if ((sides >> side & 1) == 0) {
+				continue;
+			}
+			for (int k = 0; k < 4; k++) {
+				int c = SIDES[side][k];
+				vertex(x[c & 1], y[c >> 1 & 1], z[c >> 2 & 1], (c & 2) == 0 ? low : high, k >> 1, k == 0 || k == 3 ? -1 : 1, id, 0, 0.5F, 0, 0);
+			}
+			count++;
+		}
+	}
+
+	/**
+	 * One block of a group: only the sides and edges that belong to the outside of the whole group.
+	 *
+	 * @param cell made by {@link Cells}
+	 */
+	public void cell(Cells.Cell cell, int color, float fill, float line) {
+		double x = cell.x() + 0.5;
+		double y = cell.y() + 0.5;
+		double z = cell.z() + 0.5;
+		if (!isOutside(x, y, z, 0.9)) {
+			block(cell.x(), cell.y(), cell.z(), cell.x() + 1, cell.y() + 1, cell.z() + 1, distance(x, y, z), cell.sides(), cell.edges(), color, fill, line);
 		}
 	}
 
@@ -367,7 +416,8 @@ public final class WorldCanvas {
 			double share = (1 - 0.2) / (1 - ahead);
 			end = start.lerp(to, share);
 		}
-		float thin = 0.0011F * thickness;
+		// About a pixel for thickness one, and a little more on large screens
+		float thin = Math.max(0.0011F * thickness, thinnest * Math.max(1, thickness * 0.8F));
 		float width = (float) (thin * Math.max(0.2, Math.max(0.2, ahead)));
 		// A soft glow around a bright core
 		ribbon(start, end, thin * 3.2F, width * 3.2F, 0, Colors.fade(color, 0.30F), 1);

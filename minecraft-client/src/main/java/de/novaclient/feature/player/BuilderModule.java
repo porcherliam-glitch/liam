@@ -1,64 +1,101 @@
 package de.novaclient.feature.player;
 
+import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import de.novaclient.Modules;
+import de.novaclient.feature.bot.BotModule;
 import de.novaclient.fx.WorldCanvas;
-import de.novaclient.fx.WorldEffect;
 import de.novaclient.module.Category;
-import de.novaclient.module.Module;
-import de.novaclient.module.ThemedColor;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
-import de.novaclient.ui.component.Toasts;
+import de.novaclient.setting.TextSetting;
 import de.novaclient.util.Blueprint;
-import de.novaclient.util.Walker;
+import de.novaclient.util.Work;
+import de.novaclient.util.path.Goal;
+import de.novaclient.util.path.Navigator;
+import de.novaclient.util.path.PathFinder;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
 
-/** Builds the recorded building or simple shapes, with a preview of what is missing. */
-public final class BuilderModule extends Module implements WorldEffect {
+/** Builds the recorded building or simple shapes, with a preview of what is missing. Walks by itself. */
+public final class BuilderModule extends BotModule {
+	private static boolean creating;
+
 	private final boolean printer;
-	private final ModeSetting shape;
-	private final NumberSetting size;
-	private final NumberSetting height;
-	private final NumberSetting perTick = number("per_tick", "Blöcke pro Tick", 1, 1, 6, 1);
-	private final BoolSetting walk = bool("walk", "Selbst hinlaufen", false);
-	private final ThemedColor color = themedColor();
+	private ModeSetting shape;
+	private NumberSetting size;
+	private NumberSetting length;
+	private NumberSetting height;
+	private BoolSetting hollow;
+	private TextSetting material;
+	private ModeSetting turn;
+	private NumberSetting delay;
+	private BoolSetting walk;
 	private final Blueprint plan = new Blueprint();
-	private BlockPos start;
+	private final Set<BlockPos> given = new HashSet<>();
 	private boolean planned;
-	private String told;
+	private int total;
+	private int wait;
+	private int lost;
+	private boolean steps;
 
 	/** @param printer builds what the recorder has seen */
 	public BuilderModule(boolean printer) {
-		super(printer ? "printer" : "auto_builder", printer ? "Printer" : "Auto Builder", printer ? Category.PLAYER : Category.BOTS,
-				printer ? "Baut die letzte Aufnahme vom Build Recorder dort nach, wo du hinschaust." : "Baut Plattform, Wand, Turm, Ring oder Kuppel von selbst.");
+		super(remember(printer) ? "printer" : "auto_builder", printer ? "Printer" : "Auto Builder", printer ? Category.PLAYER : Category.BOTS,
+				printer ? "Baut die letzte Aufnahme vom Build Recorder dort nach, wo du hinschaust." : "Baut Plattform, Wand, Haus, Turm, Ring, Kuppel, Treppe oder Brücke von selbst.");
 		this.printer = printer;
-		shape = printer ? null : mode("shape", "Form", "Plattform", "Wand", "Turm", "Ring", "Kuppel", "Treppe");
-		size = printer ? null : number("size", "Breite", 5, 1, 21, 1);
-		height = printer ? null : number("height", "Höhe", 4, 1, 20, 1);
+	}
+
+	private static boolean remember(boolean printer) {
+		creating = printer;
+		return printer;
 	}
 
 	@Override
-	public boolean remembersState() {
-		return false;
+	protected void describe() {
+		if (creating) {
+			turn = mode("turn", "Drehen", "Wie aufgenommen", "90 Grad", "180 Grad", "270 Grad");
+		} else {
+			shape = mode("shape", "Form", "Plattform", "Wand", "Turm", "Ring", "Kuppel", "Treppe", "Haus", "Brücke");
+			size = number("size", "Breite", 5, 1, 31, 1);
+			length = number("length", "Länge", 5, 1, 64, 1);
+			length.showIf(() -> shape.index() == 0 || shape.index() == 6 || shape.index() == 7);
+			height = number("height", "Höhe", 4, 1, 32, 1);
+			height.showIf(() -> shape.index() == 1 || shape.index() == 2 || shape.index() == 5 || shape.index() == 6);
+			hollow = bool("hollow", "Nur der Rand", false);
+			hollow.showIf(() -> shape.index() < 2);
+			material = text("material", "Block", "", "leer = irgendein Block, sonst zum Beispiel stone_bricks");
+		}
+		delay = number("delay", "Pause zwischen Blöcken (Ticks)", 1, 0, 20, 1);
+		walk = bool("walk", "Selbst hinlaufen", true);
 	}
 
 	@Override
 	protected void onEnable(Minecraft client) {
+		super.onEnable(client);
 		planned = false;
-		told = null;
+		given.clear();
+		lost = 0;
+		steps = false;
+		wait = 0;
 	}
 
 	@Override
 	protected void onDisable(Minecraft client) {
+		super.onDisable(client);
 		plan.clear();
 	}
 
@@ -67,39 +104,53 @@ public final class BuilderModule extends Module implements WorldEffect {
 		return plan.size();
 	}
 
+	private Item item() {
+		return material == null || material.get().isBlank() ? null : BuiltInRegistries.ITEM.getOptional(Identifier.tryParse(material.get().trim().toLowerCase(Locale.ROOT))).orElse(null);
+	}
+
 	private void draw(Minecraft client) {
 		plan.clear();
 		BlockPos feet = client.player.blockPosition();
 		Direction ahead = client.player.getDirection();
 		Direction side = ahead.getClockWise();
-		start = client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK ? hit.getBlockPos().relative(hit.getDirection()) : feet.relative(ahead, 2);
 		if (printer) {
+			BlockPos start = client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK ? hit.getBlockPos().relative(hit.getDirection()) : feet.relative(ahead, 2);
 			for (Map.Entry<BlockPos, BlockState> entry : Modules.BUILD_RECORDER.recorded().entrySet()) {
-				plan.add(start.offset(entry.getKey()), entry.getValue().getBlock().asItem());
+				BlockPos pos = entry.getKey();
+				for (int i = 0; i < turn.index(); i++) {
+					pos = new BlockPos(-pos.getZ(), pos.getY(), pos.getX());
+				}
+				plan.add(start.offset(pos), entry.getValue().getBlock().asItem());
 			}
 			return;
 		}
+		Item item = item();
 		int width = size.asInt();
+		int deep = length.asInt();
 		int up = height.asInt();
 		int half = width / 2;
 		switch (shape.index()) {
 			case 0 -> {
-				for (int a = -half; a < width - half; a++) {
-					for (int b = -half; b < width - half; b++) {
-						plan.add(feet.below().offset(a, 0, b), null);
+				for (int a = 0; a < width; a++) {
+					for (int b = 0; b < deep; b++) {
+						if (!hollow.on() || a == 0 || b == 0 || a == width - 1 || b == deep - 1) {
+							plan.add(feet.below().relative(side, a - half).relative(ahead, b - deep / 2), item);
+						}
 					}
 				}
 			}
 			case 1 -> {
 				for (int y = 0; y < up; y++) {
-					for (int a = -half; a < width - half; a++) {
-						plan.add(feet.relative(ahead, 2).relative(side, a).above(y), null);
+					for (int a = 0; a < width; a++) {
+						if (!hollow.on() || a == 0 || a == width - 1 || y == 0 || y == up - 1) {
+							plan.add(feet.relative(ahead, 2).relative(side, a - half).above(y), item);
+						}
 					}
 				}
 			}
 			case 2 -> {
 				for (int y = 0; y < up; y++) {
-					plan.add(feet.relative(ahead, 2).above(y), null);
+					plan.add(feet.relative(ahead, 2).above(y), item);
 				}
 			}
 			case 3, 4 -> {
@@ -110,51 +161,120 @@ public final class BuilderModule extends Module implements WorldEffect {
 						for (int b = -reach; b <= reach; b++) {
 							double away = Math.sqrt(a * a + b * b + y * y);
 							if (away <= radius + 0.25 && away > radius - 0.85) {
-								plan.add(feet.offset(a, y, b), null);
+								plan.add(feet.offset(a, y, b), item);
+							}
+						}
+					}
+				}
+			}
+			case 5 -> {
+				for (int step = 0; step < up; step++) {
+					for (int a = 0; a < width; a++) {
+						plan.add(feet.relative(ahead, 2 + step).relative(side, a - half).above(step), item);
+					}
+				}
+			}
+			case 6 -> {
+				BlockPos corner = feet.relative(ahead, 2).relative(side, -half);
+				for (int y = 0; y <= up; y++) {
+					for (int a = 0; a < width; a++) {
+						for (int b = 0; b < deep; b++) {
+							boolean wall = a == 0 || b == 0 || a == width - 1 || b == deep - 1;
+							boolean door = b == 0 && a == half && y < 2;
+							boolean window = y == 2 && wall && (a + b) % 3 == 1 && width > 3;
+							if (y == up || wall && !door && !window) {
+								plan.add(corner.relative(side, a).relative(ahead, b).above(y), item);
 							}
 						}
 					}
 				}
 			}
 			default -> {
-				for (int step = 0; step < up; step++) {
-					plan.add(feet.relative(ahead, 2 + step).above(step), null);
+				for (int b = 1; b <= deep; b++) {
+					for (int a = 0; a < width; a++) {
+						plan.add(feet.below().relative(ahead, b).relative(side, a - half), item);
+					}
 				}
 			}
 		}
 	}
 
 	@Override
-	public void onTick(Minecraft client) {
+	protected void work(Minecraft client, LocalPlayer player) {
 		if (!planned) {
 			planned = true;
+			if (material != null && !material.get().isBlank() && item() == null) {
+				finish("Den Block „" + material.get() + "“ gibt es nicht", false);
+				return;
+			}
 			draw(client);
-			if (plan.size() == 0) {
-				Toasts.error(name(), "Zuerst mit dem Build Recorder etwas aufnehmen");
-				setEnabled(false);
+			plan.tidy(client);
+			total = plan.size();
+			if (total == 0) {
+				finish(printer ? "Zuerst mit dem Build Recorder etwas aufnehmen" : "Hier steht schon alles", false);
 				return;
 			}
 		}
-		if (client.screen != null) {
+		plan.tidy(client);
+		if (plan.size() == 0) {
+			finish(lost == 0 ? "Fertig gebaut" : "Fertig, " + lost + " Blöcke waren nicht erreichbar", lost == 0);
 			return;
 		}
-		if (plan.build(client, perTick.asInt())) {
-			Toasts.success(name(), "Fertig gebaut");
-			setEnabled(false);
+		status("Baut, noch " + plan.size() + " von " + total + " Blöcken");
+		if (--wait > 0) {
 			return;
 		}
-		if (plan.missing() != null && !plan.missing().equals(told)) {
-			told = plan.missing();
-			Toasts.error(name(), "Es fehlt: " + told);
+		BlockPos next = plan.next(client);
+		if (next != null) {
+			int slot = plan.slotFor(client, next);
+			if (slot < 0) {
+				status("Es fehlt: " + plan.missing());
+				return;
+			}
+			navigator.stop();
+			Work.Result result = Work.place(client, next, slot, turnSpeed());
+			if (result == Work.Result.DONE) {
+				wait = delay.asInt() + 1;
+				// A new block is something to hold on to for others.
+				given.clear();
+				steps = false;
+			} else if (result == Work.Result.IMPOSSIBLE) {
+				plan.remove(next);
+				lost++;
+			}
+			return;
 		}
-		BlockPos far = walk.on() ? plan.outOfReach(client) : null;
-		if (far != null) {
-			Walker.towards(client, Vec3.atBottomCenterOf(far), 2.5, false);
+		if (!walk.on()) {
+			status("Komm näher heran, noch " + plan.size() + " Blöcke");
+			return;
+		}
+		BlockPos far = plan.nearest(client, given);
+		if (far == null) {
+			if (!steps) {
+				// Once again, now with steps and bridges of its own
+				steps = true;
+				given.clear();
+			} else {
+				lost += plan.size();
+				plan.clear();
+			}
+			return;
+		}
+		if (player.getBoundingBox().intersects(new AABB(far))) {
+			navigator.rules(PathFinder.Rules.WALK);
+			navigator.go(client, Goal.away(far, 2));
+			return;
+		}
+		navigator.rules(new PathFinder.Rules(false, steps, true, 3));
+		Navigator.State state = navigator.go(client, Goal.build(far));
+		if (state == Navigator.State.UNREACHABLE || state == Navigator.State.ARRIVED) {
+			given.add(far);
+			navigator.stop();
 		}
 	}
 
 	@Override
-	public void renderEffect(WorldCanvas canvas, Minecraft client, float partialTick) {
-		plan.render(canvas, color.argb());
+	protected void mark(WorldCanvas canvas, Minecraft client, float partialTick) {
+		plan.render(canvas, argb());
 	}
 }

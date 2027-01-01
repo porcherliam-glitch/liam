@@ -1,6 +1,7 @@
 package de.novaclient.module;
 
 import de.novaclient.setting.BoolSetting;
+import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
 import de.novaclient.ui.render.Canvas;
 import de.novaclient.ui.render.Colors;
@@ -21,7 +22,11 @@ public abstract class HudModule extends Module {
 	private double relativeX;
 	private double relativeY;
 	private final NumberSetting scale = number("scale", "Größe", 1, MIN_SCALE, MAX_SCALE, 0.05);
-	private final BoolSetting plate = bool("plate", "Dunkler Hintergrund", true);
+	private final BoolSetting plate = bool("plate", "Hintergrund", true);
+	private final ModeSetting plateStyle = mode("plate_style", "Art", "Dunkel", "Glas", "Farbverlauf");
+	private final NumberSetting opacity = number("opacity", "Deckkraft (%)", 78, 5, 100, 1);
+	private final NumberSetting corners = number("corners", "Rundung der Ecken (%)", 100, 0, 250, 10);
+	private final ModeSetting border = mode("border", "Rand", "Fein", "Farbig", "Leuchtend", "Ohne");
 
 	protected HudModule(String id, String name, String description, double defaultX, double defaultY, boolean on) {
 		super(id, name, Category.HUD, description);
@@ -29,6 +34,11 @@ public abstract class HudModule extends Module {
 		this.defaultY = defaultY;
 		setRelativePosition(defaultX, defaultY);
 		defaults(on, NO_KEY);
+		plateStyle.showIf(plate::on);
+		opacity.showIf(plate::on);
+		corners.showIf(plate::on);
+		border.showIf(plate::on);
+		heading("Inhalt");
 	}
 
 	/**
@@ -43,9 +53,29 @@ public abstract class HudModule extends Module {
 
 	/** The usual dark plate behind a display. */
 	protected final void plate(Canvas canvas, float x, float y, float width, float height, float radius) {
-		if (plate.on()) {
-			canvas.rect(x, y, width, height, radius, Colors.fade(ThemeManager.background(), 0.78F));
-			canvas.outline(x, y, width, height, radius, canvas.hairline(), ThemeManager.LINE);
+		if (!plate.on()) {
+			return;
+		}
+		float round = Math.min(radius * corners.asFloat() / 100, Math.min(width, height) / 2);
+		float strength = opacity.asFloat() / 100;
+		switch (plateStyle.index()) {
+			case 1 -> {
+				canvas.rect(x, y, width, height, round, Colors.fade(0xFF20222E, strength * 0.55F));
+				canvas.gradientY(x, y, width, height * 0.5F, round, 0x2EFFFFFF, 0x04FFFFFF);
+			}
+			case 2 -> canvas.gradientX(x, y, width, height, round, Colors.fade(Colors.mix(ThemeManager.background(), ThemeManager.accent(0), 0.42F), strength),
+					Colors.fade(Colors.mix(ThemeManager.background(), ThemeManager.accent(1), 0.16F), strength));
+			default -> canvas.rect(x, y, width, height, round, Colors.fade(ThemeManager.background(), strength));
+		}
+		switch (border.index()) {
+			case 0 -> canvas.outline(x, y, width, height, round, canvas.hairline(), plateStyle.index() == 1 ? 0x38FFFFFF : ThemeManager.LINE);
+			case 1 -> canvas.outline(x, y, width, height, round, canvas.hairline() * 2, Colors.fade(ThemeManager.accent(0), 0.75F));
+			case 2 -> {
+				canvas.shadow(x, y, width, height, round, 9, Colors.fade(ThemeManager.accent(0), 0.5F));
+				canvas.outline(x, y, width, height, round, canvas.hairline() * 2, Colors.fade(ThemeManager.accent(0), 0.9F));
+			}
+			default -> {
+			}
 		}
 	}
 

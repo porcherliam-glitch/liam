@@ -34,7 +34,7 @@ public final class AutoShieldModule extends TargetingModule {
 	@Override
 	public void onTick(Minecraft client) {
 		boolean shield = client.player.getOffhandItem().is(Items.SHIELD) || client.player.getMainHandItem().is(Items.SHIELD);
-		LivingEntity target = shield && client.screen == null ? Targets.nearest(client, range.get(), false, this::isTarget) : null;
+		LivingEntity target = shield && client.screen == null ? pick(client, range.get(), false) : null;
 		boolean danger = target != null && !client.player.getCooldowns().isOnCooldown(new ItemStack(Items.SHIELD)) && !client.options.keyAttack.isDown()
 				&& (!onlySwinging.on() || target.swinging);
 		if (danger) {

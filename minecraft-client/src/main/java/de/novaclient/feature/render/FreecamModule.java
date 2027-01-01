@@ -2,6 +2,7 @@ package de.novaclient.feature.render;
 
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
+import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.NumberSetting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -10,6 +11,11 @@ import net.minecraft.world.phys.Vec3;
 /** Flies the camera around while your character stays where it is. */
 public final class FreecamModule extends Module {
 	private final NumberSetting speed = number("speed", "Tempo", 0.6, 0.2, 3.0, 0.2);
+	private final NumberSetting climb = number("climb", "Steigen und Sinken (%)", 100, 20, 200, 10);
+	private final NumberSetting glide = number("glide", "Weiches Gleiten (%)", 60, 0, 95, 5);
+	private final NumberSetting fast = number("fast", "Mit Sprint schneller (x)", 2, 1, 6, 0.5);
+	private final BoolSetting hurt = bool("hurt", "Aus, wenn du Schaden bekommst", true);
+	private Vec3 momentum = Vec3.ZERO;
 	private Vec3 previous = Vec3.ZERO;
 	private Vec3 position = Vec3.ZERO;
 	private ClientLevel level;
@@ -29,6 +35,7 @@ public final class FreecamModule extends Module {
 			level = client.level;
 			position = client.player.getEyePosition();
 			previous = position;
+			momentum = Vec3.ZERO;
 		}
 	}
 
@@ -43,32 +50,36 @@ public final class FreecamModule extends Module {
 	@Override
 	public void onTick(Minecraft client) {
 		previous = position;
-		if (client.screen != null) {
+		if (hurt.on() && client.player.hurtTime > 0) {
+			setEnabled(false);
 			return;
 		}
 		double yaw = Math.toRadians(client.player.getYRot());
 		Vec3 forward = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
 		Vec3 left = new Vec3(forward.z, 0, -forward.x);
 		Vec3 movement = Vec3.ZERO;
-		if (client.options.keyUp.isDown()) {
+		boolean play = client.screen == null;
+		if (play && client.options.keyUp.isDown()) {
 			movement = movement.add(forward);
 		}
-		if (client.options.keyDown.isDown()) {
+		if (play && client.options.keyDown.isDown()) {
 			movement = movement.subtract(forward);
 		}
-		if (client.options.keyLeft.isDown()) {
+		if (play && client.options.keyLeft.isDown()) {
 			movement = movement.add(left);
 		}
-		if (client.options.keyRight.isDown()) {
+		if (play && client.options.keyRight.isDown()) {
 			movement = movement.subtract(left);
 		}
-		if (client.options.keyJump.isDown()) {
-			movement = movement.add(0, 1, 0);
+		if (play && client.options.keyJump.isDown()) {
+			movement = movement.add(0, climb.get() / 100, 0);
 		}
-		if (client.options.keyShift.isDown()) {
-			movement = movement.add(0, -1, 0);
+		if (play && client.options.keyShift.isDown()) {
+			movement = movement.add(0, -climb.get() / 100, 0);
 		}
-		position = position.add(movement.scale(client.options.keySprint.isDown() ? speed.get() * 2 : speed.get()));
+		Vec3 wanted = movement.scale(client.options.keySprint.isDown() ? speed.get() * fast.get() : speed.get());
+		momentum = wanted.lerp(momentum, glide.get() / 100);
+		position = position.add(momentum);
 	}
 
 	public Vec3 cameraPosition(float partialTick) {

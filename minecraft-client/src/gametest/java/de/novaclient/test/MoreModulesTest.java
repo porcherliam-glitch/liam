@@ -31,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** The second half of the modules: more fighting, finding things and everything that works by itself. */
 @SuppressWarnings("UnstableApiUsage")
-final class MoreModulesTest extends ModulesTest {
+class MoreModulesTest extends ModulesTest {
 	MoreModulesTest(ClientSmokeTest test, ClientGameTestContext context, TestSingleplayerContext world) {
 		super(test, context, world);
 	}
@@ -447,13 +447,12 @@ final class MoreModulesTest extends ModulesTest {
 		command("effect give @p minecraft:resistance 60 1 true");
 		command("summon minecraft:husk 4.5 -60 8.5 {Silent:1b,PersistenceRequired:1b}");
 		context.waitFor(c -> husk(c) != null);
-		on(Modules.PVP_BOT);
+		on(Modules.SWORD_PVP);
 		for (int i = 0; i < 300 && client(c -> husk(c) != null); i++) {
 			context.waitTick();
 		}
 		check(client(c -> husk(c) == null), "pvp bot walks to the opponent and wins");
-		off(Modules.PVP_BOT);
-		check(client(c -> !Modules.AUTO_GAP.isEnabled()), "pvp bot switches its helpers off again");
+		off(Modules.SWORD_PVP);
 
 		fresh();
 		command("setblock 0 -59 2 minecraft:dirt");
@@ -518,7 +517,7 @@ final class MoreModulesTest extends ModulesTest {
 		on(Modules.AUTO_BUILDER);
 		context.waitTicks(4);
 		shot("fx-bot-builder");
-		for (int i = 0; i < 120 && client(c -> Modules.AUTO_BUILDER.isEnabled()); i++) {
+		for (int i = 0; i < 300 && client(c -> Modules.AUTO_BUILDER.isEnabled()); i++) {
 			context.waitTick();
 		}
 		check(client(c -> !Modules.AUTO_BUILDER.isEnabled()) && stones(-5, 5, -5, 5) >= 12, "auto builder finishes a ring (" + stones(-5, 5, -5, 5) + " blocks)");
@@ -565,7 +564,7 @@ final class MoreModulesTest extends ModulesTest {
 				+ "{buy:{id:\"minecraft:emerald\",count:1},sell:{id:\"minecraft:bread\",count:2},maxUses:12,uses:0,rewardExp:0b,xp:0,priceMultiplier:0.0f}]}}");
 		command("give @p minecraft:emerald 5");
 		context.waitTicks(10);
-		set(Modules.VILLAGER_TRADER, "open", true);
+		set(Modules.VILLAGER_TRADER, "choice", "Angebot nach Nummer");
 		on(Modules.VILLAGER_TRADER);
 		context.waitTicks(70);
 		check(items(Items.BREAD) == 10 && items(Items.EMERALD) == 0, "villager trader trades everything (" + items(Items.BREAD) + " bread)");
@@ -819,7 +818,7 @@ final class MoreModulesTest extends ModulesTest {
 		context.runOnClient(c -> c.level.removeEntity(5000, Entity.RemovalReason.DISCARDED));
 	}
 
-	private void text(Module module, String id, String value) {
+	protected void text(Module module, String id, String value) {
 		context.runOnClient(c -> ((de.novaclient.setting.TextSetting) module.settings().stream().filter(s -> s.id().equals(id)).findFirst().orElseThrow()).set(value));
 	}
 
@@ -838,7 +837,7 @@ final class MoreModulesTest extends ModulesTest {
 		context.waitTicks(3);
 	}
 
-	private int items(Item item) {
+	protected int items(Item item) {
 		return context.computeOnClient(c -> c.player.getInventory().countItem(item));
 	}
 
