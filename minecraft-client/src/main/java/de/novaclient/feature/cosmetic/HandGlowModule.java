@@ -16,7 +16,7 @@ public final class HandGlowModule extends Module {
 	private final ThemedColor color = themedColor();
 
 	public HandGlowModule() {
-		super("hand_glow", "Hand Glow", Category.COSMETICS, "Deine Hand und dein Item leuchten, auch mit Muster.");
+		super("hand_glow", "Hand Chams", Category.COSMETICS, "Deine Hand und dein Item leuchten, auch mit Muster.");
 	}
 
 	public void draw() {

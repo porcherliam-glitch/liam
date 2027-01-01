@@ -9,13 +9,14 @@ import java.util.function.Predicate;
 
 import de.novaclient.Modules;
 import de.novaclient.NovaClient;
-import de.novaclient.config.ClientSettings;
 import de.novaclient.config.ConfigManager;
 import de.novaclient.feature.misc.Friends;
 import de.novaclient.module.Module;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.TestInput;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -43,26 +44,43 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 			check(brightness(context.takeScreenshot("fx-title")) > 12, "the title screen has its own background");
 		}
 		// Without a graphics card the background would slow down loading the world.
-		context.runOnClient(c -> ClientSettings.INSTANCE.disableTitleBackground());
+		context.runOnClient(c -> Modules.MENU_BACKGROUND.setEnabled(false));
 		// A small world is enough and loads quickly without a graphics card.
 		context.runOnClient(c -> {
 			c.options.renderDistance().set(4);
 			c.options.simulationDistance().set(5);
-			// Few pictures while loading leave the processor to the world.
+			// Cheap and few pictures while loading leave the processor to the world.
+			c.options.menuBackgroundBlurriness().set(0);
 			c.options.framerateLimit().set(20);
 		});
+		if (part.equals("all") || part.equals("server")) {
+			server();
+		}
+		if (part.equals("server")) {
+			if (!failures.isEmpty()) {
+				throw new AssertionError("Failed checks: " + failures);
+			}
+			NovaClient.LOGGER.info("SMOKE TEST PASSED");
+			return;
+		}
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
 			world = singleplayer;
 			context.runOnClient(c -> c.options.framerateLimit().set(260));
 			world.getClientWorld().waitForChunksRender();
 			command("gamerule advance_time false");
 			command("gamerule spawn_mobs false");
+			command("gamerule mob_drops false");
 			command("kill @e[type=!player]");
 			home();
 			context.waitTicks(20);
+			for (de.novaclient.module.Category category : de.novaclient.module.Category.values()) {
+				NovaClient.LOGGER.info("modules in {}: {}", category.title(),
+						Modules.all().stream().filter(module -> module.category() == category).map(Module::name).collect(java.util.stream.Collectors.joining(", ")));
+			}
 			InterfaceTest interfaceTest = new InterfaceTest(this, context);
 
-			// The parts do not depend on each other, so they can run in several games at once: -PnovaTest=interface, features, sky, worn, fights or looks.
+			// The parts do not depend on each other, so they can run in several games at once: -PnovaTest=interface, features, sky, worn, fights, looks,
+			// weapons, ground, figure, marks, fighting, moving, working, tricks, moves, finding, bots, chores, sound or server.
 			boolean all = part.equals("all");
 			EffectsTest effects = new EffectsTest(this, context);
 			if (all || part.equals("sky")) {
@@ -77,6 +95,47 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 			}
 			if (all || part.equals("looks")) {
 				effects.looks();
+			}
+			if (all || part.equals("weapons")) {
+				effects.weapons();
+			}
+			if (all || part.equals("ground")) {
+				effects.ground();
+			}
+			if (all || part.equals("figure")) {
+				effects.figure();
+			}
+			ModulesTest modules = new ModulesTest(this, context, world);
+			if (all || part.equals("marks")) {
+				modules.marks();
+			}
+			if (all || part.equals("fighting")) {
+				modules.fighting();
+			}
+			if (all || part.equals("moving")) {
+				modules.moving();
+			}
+			if (all || part.equals("working")) {
+				modules.working();
+			}
+			MoreModulesTest more = new MoreModulesTest(this, context, world);
+			if (all || part.equals("tricks")) {
+				more.tricks();
+			}
+			if (all || part.equals("moves")) {
+				more.moves();
+			}
+			if (all || part.equals("finding")) {
+				more.finding();
+			}
+			if (all || part.equals("bots")) {
+				more.bots();
+			}
+			if (all || part.equals("sound")) {
+				more.sound();
+			}
+			if (all || part.equals("chores")) {
+				more.chores();
 			}
 			if (all || part.equals("interface")) {
 				interfaceTest.menu();
@@ -103,6 +162,21 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 		NovaClient.LOGGER.info("SMOKE TEST PASSED");
 	}
 
+	/** On a real server: leaving and coming back, which a world of your own cannot show. */
+	private void server() {
+		try (TestDedicatedServerContext server = context.worldBuilder().createServer()) {
+			try (TestServerConnection connection = server.connect()) {
+				connection.getClientWorld().waitForChunksRender();
+				context.waitTicks(20);
+				int before = context.computeOnClient(c -> System.identityHashCode(c.level));
+				set(Modules.RELOG, true);
+				context.waitFor(c -> c.level != null && c.player != null && System.identityHashCode(c.level) != before, 600);
+				context.waitTicks(20);
+				check(client(c -> c.getCurrentServer() != null && !Modules.RELOG.isEnabled()), "relog leaves the server and comes back");
+			}
+		}
+	}
+
 	/** Every module runs for a moment, alone and then all together: nothing may crash. */
 	private void everyModuleOnce() {
 		List<String> before = context.computeOnClient(c -> Modules.all().stream().filter(Module::isEnabled).map(Module::id).toList());
@@ -117,6 +191,8 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 		context.waitTicks(40);
 		context.takeScreenshot("06-everything-on");
 		context.runOnClient(c -> Modules.all().forEach(module -> module.setEnabled(before.contains(module.id()))));
+		// One of them opens a window.
+		context.setScreen(() -> null);
 		check(true, count + " modules ran without a crash");
 		home();
 		command("gamemode survival @p");

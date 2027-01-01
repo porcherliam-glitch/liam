@@ -88,5 +88,13 @@
     "sounds": [
       "novaclient:menu/tick"
     ]
+  },
+  "music": {
+    "sounds": [
+      {
+        "name": "novaclient:hit/click",
+        "stream": true
+      }
+    ]
   }
 }

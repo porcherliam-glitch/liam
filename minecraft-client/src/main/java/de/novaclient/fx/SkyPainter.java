@@ -1,7 +1,7 @@
 package de.novaclient.fx;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import de.novaclient.config.ClientSettings;
+import de.novaclient.Modules;
 import de.novaclient.ui.anim.AnimationManager;
 import de.novaclient.ui.render.Colors;
 import de.novaclient.ui.theme.ThemeManager;
@@ -12,14 +12,26 @@ import org.joml.Matrix4fc;
 /** Draws a sky over the whole screen; blocks are drawn on top of it later. */
 public final class SkyPainter {
 	private static final Matrix4f TO_WORLD = new Matrix4f();
+	private static final Matrix4f TO_SCREEN = new Matrix4f();
 	private static final Matrix4f SCREEN = new Matrix4f();
+	private static float turned;
 
 	private SkyPainter() {
 	}
 
 	/** Remembers how this frame looks into the world. */
 	static void setCamera(Matrix4fc projection, Matrix4fc rotation) {
-		projection.mul(rotation, TO_WORLD).invert();
+		projection.mul(rotation, TO_SCREEN);
+		TO_SCREEN.invert(TO_WORLD);
+	}
+
+	/** From the screen (-1 to 1) to places relative to the camera. */
+	static Matrix4fc toWorld() {
+		return TO_WORLD;
+	}
+
+	static Matrix4fc toScreen() {
+		return TO_SCREEN;
 	}
 
 	/**
@@ -56,21 +68,21 @@ public final class SkyPainter {
 
 	/** The slowly turning background of the title screen, in the colors of the theme. */
 	public static boolean drawTitleScreen() {
-		if (!ClientSettings.INSTANCE.titleBackground()) {
+		if (!Modules.MENU_BACKGROUND.isEnabled()) {
 			return false;
 		}
 		RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-		float turn = AnimationManager.time() * 0.012F;
-		SCREEN.setPerspective((float) Math.toRadians(75), (float) main.width / main.height, 0.05F, 100).rotateX(-0.42F).rotateY(turn);
+		turned += AnimationManager.delta() * 0.012F * Modules.MENU_BACKGROUND.speed();
+		SCREEN.setPerspective((float) Math.toRadians(75), (float) main.width / main.height, 0.05F, 100).rotateX(-0.42F).rotateY(turned);
 		SCREEN.invert(TO_WORLD);
 		int dark = ThemeManager.background();
 		try {
-			draw(SkyStyle.NEBULA, Colors.mix(dark, ThemeManager.primary(), 0.05F), Colors.mix(dark, ThemeManager.primary(), 0.22F),
+			draw(Modules.MENU_BACKGROUND.style(), Colors.mix(dark, ThemeManager.primary(), 0.05F), Colors.mix(dark, ThemeManager.primary(), 0.22F),
 					ThemeManager.primary(), 1, 1, 4, 1, true);
 			return true;
 		} catch (RuntimeException exception) {
 			Fx.failed("title background", exception);
-			ClientSettings.INSTANCE.disableTitleBackground();
+			Modules.MENU_BACKGROUND.setEnabled(false);
 			return false;
 		}
 	}

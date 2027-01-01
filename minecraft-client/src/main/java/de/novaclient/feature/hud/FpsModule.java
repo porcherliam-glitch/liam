@@ -1,5 +1,6 @@
 package de.novaclient.feature.hud;
 
+import de.novaclient.Modules;
 import de.novaclient.ui.render.Icon;
 import net.minecraft.client.Minecraft;
 
@@ -10,6 +11,6 @@ public final class FpsModule extends TextHudModule {
 
 	@Override
 	protected String text(Minecraft client) {
-		return client.getFps() + " FPS";
+		return Modules.FAKE_FPS.change(client.getFps()) + " FPS";
 	}
 }

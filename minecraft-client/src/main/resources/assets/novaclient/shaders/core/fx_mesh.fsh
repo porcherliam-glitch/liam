@@ -378,6 +378,92 @@ void main() {
         float twist = 0.5 + 0.5 * sin((uv.y * 190.0 + uv.x * 2.0) * PI);
         twist = mix(twist, 0.5 + 0.5 * sin((uv.x * 46.0 + uv.y * 2.0) * PI), step(0.5, vertexColor.a));
         color = solid(base * (0.55 + 0.45 * twist), normalize(n + 0.25 * (twist - 0.5)), v, 0.5, 0.45, 0.35);
+    } else if (material == 24) { // steel blade: uv.x from the edge (0) to the middle (1), uv.y from the guard to the tip
+        vec3 r = reflect(-v, n);
+        // Fine lines from polishing bend the light along the blade
+        float line = noise(vec2(uv.x * 90.0, uv.y * 6.0)) * 0.6 + noise(vec2(uv.x * 210.0, uv.y * 11.0)) * 0.4;
+        vec3 mirror = studio(normalize(r + vec3(0.0, (line - 0.5) * 0.16, 0.0)));
+        mirror = mix(mirror, vec3(dot(mirror, vec3(0.333))), 0.45);
+        float edge = smoothstep(0.50, 0.44, uv.x);
+        vec3 steel = base * (0.90 + 0.20 * (line - 0.5));
+        if (extra > 2.5) { // glass-like blade of the blossom sword
+            steel = mix(base, white, 0.25);
+            mirror = mirror * 0.75 + base * 0.30;
+        } else if (extra > 1.5) { // engraved middle
+            vec2 q = vec2((uv.x - 0.78) * 10.0, uv.y * 26.0);
+            float vine = smoothstep(0.30, 0.05, abs(q.x - 1.1 * sin(q.y * 1.7))) * smoothstep(0.66, 0.56, uv.y) * step(0.56, uv.x);
+            steel = mix(steel, vec3(1.0, 0.77, 0.34), vine * 0.85);
+        } else if (extra > 0.5) { // the wavy line where a katana was hardened
+            float wave = 0.30 + 0.07 * sin(uv.y * 60.0) + 0.05 * sin(uv.y * 23.0 + 1.0) + 0.05 * noise(vec2(uv.y * 80.0, 1.0));
+            float hard = smoothstep(wave + 0.05, wave - 0.03, uv.x);
+            steel = mix(steel * 0.78, vec3(1.0), hard * 0.70);
+            steel += 0.25 * smoothstep(0.035, 0.0, abs(uv.x - wave));
+        }
+        float lit = smoothstep(-0.5, 1.0, dot(n, KEY));
+        color = steel * (mirror * 0.90 + 0.10 + 0.26 * lit);
+        color += white * (min(highlight(n, v, KEY, 0.20), 1.0) * 0.30 + highlight(n, v, BACK, 0.28) * 0.30);
+        color += white * edge * (0.10 + 0.30 * pow(1.0 - clamp(facing, 0.0, 1.0), 2.0));
+        // A glint runs along the blade from time to time
+        float glint = exp(-pow((uv.y - fract(time * 0.16) * 2.6 + 0.4 + uv.x * 0.10) * 16.0, 2.0));
+        color += white * glint * 0.55;
+    } else if (material == 25) { // black metal with fire inside
+        vec2 q = vec2(uv.x * 5.0 + 0.4 * noise(vec2(uv.y * 9.0, 2.0)), uv.y * 17.0);
+        float d1 = 9.0;
+        float d2 = 9.0;
+        for (int i = -1; i <= 1; i++) {
+            for (int j = -1; j <= 1; j++) {
+                vec2 cell = floor(q) + vec2(i, j);
+                float d = length(cell + 0.15 + 0.7 * vec2(hash(cell), hash(cell + 31.7)) - q);
+                d2 = min(max(d, d1), d2);
+                d1 = min(d, d1);
+            }
+        }
+        float pulse = 0.70 + 0.30 * sin(time * 2.4 - uv.y * 10.0);
+        float crack = smoothstep(0.12, 0.015, d2 - d1);
+        float heart = smoothstep(0.94, 1.0, uv.x);
+        vec3 stone = base * (0.65 + 0.7 * noise(uv * vec2(40.0, 120.0)));
+        color = solid(stone, n, v, 0.15, 0.24, 0.16);
+        vec3 fire = mix(tint, vec3(1.0, 0.93, 0.80), 0.22);
+        color += fire * (crack * 1.35 + heart * 1.4) * pulse + tint * exp(-(d2 - d1) * 5.0) * 0.30 * pulse;
+        dark = mix(dark, 1.0, clamp(crack + heart, 0.0, 1.0));
+    } else if (material == 26) { // handle wrapped with crossed silk, rough skin between the bands
+        vec2 q = vec2(uv.y * 4.0, uv.x * 11.0);
+        float a = abs(fract(q.x + q.y) - 0.5);
+        float b = abs(fract(q.x - q.y) - 0.5);
+        float band = max(smoothstep(0.30, 0.25, a), smoothstep(0.30, 0.25, b));
+        float over = step(fract((floor(q.x + q.y) + floor(q.x - q.y)) * 0.5), 0.25);
+        float round_ = mix(1.0 - 2.4 * a * a * 2.0, 1.0 - 2.4 * b * b * 2.0, over);
+        float thread = 0.90 + 0.10 * sin((over > 0.5 ? q.x + q.y : q.x - q.y) * 90.0);
+        vec3 silk = base * (0.50 + 0.50 * round_) * thread;
+        vec3 skin = vec3(0.93, 0.90, 0.82) * (0.62 + 0.38 * noise(vec2(uv.y * 70.0, uv.x * 150.0)));
+        color = solid(mix(skin * 0.8, silk, band), n, v, 0.6, 0.55, 0.25);
+    } else if (material == 27) { // scales
+        vec2 q = vec2(uv.y * 9.0, uv.x * 15.0);
+        q.x += 0.5 * mod(floor(q.y), 2.0);
+        vec2 f = vec2(fract(q.x) - 0.5, fract(q.y));
+        float d = length(vec2(f.x, (f.y - 0.1) * 0.62));
+        vec3 b = base * (0.45 + 0.85 * smoothstep(0.55, 0.05, d)) + tint * 0.22 * smoothstep(0.10, 0.0, abs(d - 0.46));
+        color = solid(b, normalize(n + vec3(f.x, 0.3 - f.y, 0.0) * 0.45), v, 0.3, 0.30, 0.9);
+    } else if (material == 28) { // core of a laser
+        float f = clamp(facing, 0.0, 1.0);
+        float flicker = 0.97 + 0.03 * sin(time * 50.0 + uv.x * 30.0);
+        vec3 deep = pow(tint, vec3(1.7)) * 1.9;
+        color = mix(deep, vec3(1.2), smoothstep(0.60, 0.98, f)) * flicker;
+        dark = 1.0;
+    } else if (material == 29) { // eye of the dragon: uv from -1 to 1
+        float look = 0.10 * sin(time * 0.7) + 0.05 * sin(time * 2.3);
+        vec2 q = uv - vec2(look, 0.0);
+        float d = length(q);
+        float a = atan(q.y, q.x);
+        float fibre = noise(vec2(a * 12.0, d * 5.0)) * 0.6 + noise(vec2(a * 31.0, d * 9.0)) * 0.4;
+        vec3 iris = mix(mix(tint, vec3(1.0, 0.92, 0.55), 0.55), tint * 0.45, smoothstep(0.15, 0.85, d)) * (0.65 + 0.7 * fibre);
+        float blink = smoothstep(0.985, 1.0, sin(time * 0.9));
+        float pupil = smoothstep(0.05, 0.0, abs(q.x) - 0.11 * sqrt(max(1.0 - q.y * q.y * 1.5, 0.0)));
+        color = mix(iris, vec3(0.02, 0.01, 0.02), pupil);
+        color = mix(color, vec3(0.05, 0.03, 0.04), smoothstep(0.84, 0.98, d));
+        color = mix(color, vec3(0.16, 0.12, 0.15), blink);
+        color += studio(reflect(-v, n)) * 0.10 + white * highlight(n, v, KEY, 0.14) * 0.7;
+        dark = 1.0;
     } else { // mouth
         color = vertexColor.rgb * (0.7 + 0.4 * max(dot(n, KEY), 0.0));
         dark = 1.0;

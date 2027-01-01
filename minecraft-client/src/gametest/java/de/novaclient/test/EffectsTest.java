@@ -56,12 +56,14 @@ final class EffectsTest {
 			context.runOnClient(c -> Modules.WORLD_PARTICLES.setEnabled(true));
 			context.waitTicks(3);
 			if (!type.equals("Glut") && !type.equals("Sterne")) {
-				long nanos = 0;
-				for (int i = 0; i < 20; i++) {
+				// The middle of many frames: two games share this computer, and some frames have to wait.
+				long[] nanos = new long[31];
+				for (int i = 0; i < nanos.length; i++) {
 					context.waitTick();
-					nanos += context.computeOnClient(c -> Fx.nanos());
+					nanos[i] = context.computeOnClient(c -> Fx.nanos());
 				}
-				double millis = nanos / 20 / 1_000_000.0;
+				java.util.Arrays.sort(nanos);
+				double millis = nanos[nanos.length / 2] / 1_000_000.0;
 				int triangles = context.computeOnClient(c -> Fx.triangles());
 				check(millis < 1.5 && triangles < 150_000, String.format("%s needs %.2f ms per frame (%d triangles)", type, millis, triangles));
 				shot("fx-particles-" + type.replaceAll("[^A-Za-z]", "_"));
@@ -91,11 +93,11 @@ final class EffectsTest {
 			shot("fx-hat-" + hat.replaceAll("[^A-Za-z]", "_"));
 		}
 		works(Modules.CHINA_HAT, "every hat");
-		for (String pet : List.of("Geist", "Flamme", "Planet", "Kristall")) {
+		for (String pet : List.of("Geist", "Flamme", "Planet", "Kristall", "Münze")) {
 			mode(Modules.PET, "type", pet);
 			context.runOnClient(c -> Modules.PET.setEnabled(true));
 			context.waitTicks(3);
-			shot("fx-pet-" + pet);
+			shot("fx-pet-" + letters(pet));
 		}
 		works(Modules.PET, "every companion");
 		camera(CameraType.THIRD_PERSON_BACK);
@@ -157,7 +159,7 @@ final class EffectsTest {
 		look(0, 18);
 		List<String> hits = List.of("Herzen", "Kristalle", "Seelen", "Sterne", "Funken", "Blasen", "Würfel", "Schneeflocken", "Flammen", "Welle");
 		List<String> kills = List.of("Blitz", "Seele", "Explosion", "Sternenregen", "Magiekreis");
-		List<String> rings = List.of("Ring", "Magiekreis", "Lichter", "Kristall", "Rahmen");
+		List<String> rings = List.of("Ring", "Magiekreis", "Geister", "Kristall", "Rahmen");
 		boolean numbers = false;
 		boolean counted = true;
 		boolean ring = true;
@@ -283,6 +285,350 @@ final class EffectsTest {
 		reset(Modules.VIEW_MODEL);
 	}
 
+	void weapons() {
+		prepare();
+		context.runOnClient(c -> Modules.SKY.setEnabled(true));
+		test.command("item replace entity @p weapon.mainhand with minecraft:netherite_sword");
+		look(0, 2);
+		context.waitTicks(10);
+		List<String> swords = List.of("Nova-Klinge", "Katana", "Drachenschwert", "Eisklinge", "Laserschwert", "Königsschwert", "Seelensense", "Kirschblüte");
+		for (String sword : swords) {
+			mode(Modules.SWORDS, "design", sword);
+			context.runOnClient(c -> Modules.SWORDS.setEnabled(true));
+			context.waitTicks(3);
+			shot("fx-sword-hand-" + letters(sword));
+		}
+		context.runOnClient(c -> c.options.fov().set(40));
+		// A figure with a sword, seen from the side
+		test.command("summon minecraft:armor_stand 0.5 -60 4.5 {ShowArms:1b,NoBasePlate:1b,Rotation:[-60f,0f],equipment:{mainhand:{id:\"minecraft:diamond_sword\",count:1}}}");
+		look(0, 8);
+		context.waitTicks(5);
+		context.runOnClient(c -> Modules.SWORDS.settings().stream().filter(s -> s.id().equals("everyone")).forEach(s -> ((de.novaclient.setting.BoolSetting) s).set(true)));
+		for (String sword : swords) {
+			mode(Modules.SWORDS, "design", sword);
+			context.waitTicks(2);
+			shot("fx-sword-worn-" + letters(sword));
+		}
+		test.command("kill @e[type=minecraft:armor_stand]");
+		context.runOnClient(c -> c.options.fov().set(70));
+		works(Modules.SWORDS, "every sword");
+		context.runOnClient(c -> c.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(c.player)));
+		context.waitTicks(4);
+		shot("fx-sword-inventory");
+		context.setScreen(() -> null);
+
+		look(0, 2);
+		mode(Modules.SWORDS, "design", "Nova-Klinge");
+		// Slow strokes, because this computer without a graphics card shows only a few pictures per second
+		number(Modules.VIEW_MODEL, "swing_speed", 30);
+		mode(Modules.VIEW_MODEL, "swing", "Wischer");
+		number(Modules.WEAPON_TRAIL, "length", 250);
+		context.runOnClient(c -> Modules.VIEW_MODEL.setEnabled(true));
+		for (String trail : List.of("Lichtbogen", "Feuer", "Regenbogen", "Feine Linie")) {
+			mode(Modules.WEAPON_TRAIL, "type", trail);
+			context.runOnClient(c -> Modules.WEAPON_TRAIL.setEnabled(true));
+			context.waitTicks(22);
+			input.pressMouse(0);
+			context.waitTicks(7);
+			shot("fx-slash-" + letters(trail));
+		}
+		works(Modules.WEAPON_TRAIL, "every weapon trail");
+		reset(Modules.WEAPON_TRAIL);
+		reset(Modules.VIEW_MODEL);
+		context.runOnClient(c -> Modules.OLD_HITTING.setEnabled(true));
+		input.holdKey(options -> options.keyUse);
+		context.waitTicks(10);
+		shot("fx-sword-block");
+		input.releaseKey(options -> options.keyUse);
+		works(Modules.OLD_HITTING, "blocking with a sword");
+		reset(Modules.OLD_HITTING);
+		context.waitTicks(8);
+		number(Modules.SWORD_INSPECT, "seconds", 5);
+		context.runOnClient(c -> Modules.SWORD_INSPECT.setEnabled(true));
+		for (int i = 0; i < 3; i++) {
+			context.waitTicks(4);
+			shot("fx-sword-inspect-" + i);
+		}
+		check(client(c -> Modules.SWORD_INSPECT.isRunning()), "the sword can be looked at");
+		reset(Modules.SWORD_INSPECT);
+		reset(Modules.SWORDS);
+
+		test.command("summon minecraft:end_crystal 0.5 -60 3.8 {ShowBottom:0b,Invulnerable:1b}");
+		look(0, 8);
+		for (String crystal : List.of("Edelstein", "Planet", "Stern", "Herz")) {
+			mode(Modules.CRYSTAL_LOOK, "type", crystal);
+			context.runOnClient(c -> Modules.CRYSTAL_LOOK.setEnabled(true));
+			context.waitTicks(4);
+			shot("fx-crystal-" + letters(crystal));
+		}
+		works(Modules.CRYSTAL_LOOK, "every end crystal");
+		reset(Modules.CRYSTAL_LOOK);
+		test.command("kill @e[type=minecraft:end_crystal]");
+
+		context.runOnClient(c -> {
+			Modules.PROJECTILE_TRAIL.setEnabled(true);
+			Modules.ITEM_PHYSICS.setEnabled(true);
+		});
+		look(0, -12);
+		test.command("summon minecraft:snowball 5.5 -59 9.5 {Motion:[-0.55d,0.45d,0.05d]}");
+		test.command("summon minecraft:arrow -6.5 -59 8.5 {Motion:[0.75d,0.5d,0.15d]}");
+		context.waitTicks(11);
+		shot("fx-projectile");
+		works(Modules.PROJECTILE_TRAIL, "trail of arrows and pearls");
+		reset(Modules.PROJECTILE_TRAIL);
+		test.command("kill @e[type=!player]");
+		for (String item : List.of("diamond_sword", "stone", "golden_apple", "diamond", "oak_log")) {
+			test.command("summon minecraft:item " + (List.of("diamond_sword", "stone", "golden_apple", "diamond", "oak_log").indexOf(item) - 1.5)
+					+ " -58.5 3.2 {PickupDelay:32767,Item:{id:\"minecraft:" + item + "\",count:1}}");
+		}
+		look(0, 35);
+		context.waitTicks(3);
+		shot("fx-items-falling");
+		context.waitTicks(25);
+		shot("fx-items-lying");
+		works(Modules.ITEM_PHYSICS, "item physics");
+		reset(Modules.ITEM_PHYSICS);
+		reset(Modules.SKY);
+		test.command("kill @e[type=!player]");
+	}
+
+	void ground() {
+		prepare();
+		test.command("fill 2 -60 7 6 -57 7 minecraft:stone_bricks");
+		test.command("fill 2 -56 5 6 -56 9 minecraft:oak_planks");
+		test.command("fill -6 -60 9 -5 -57 10 minecraft:oak_log");
+		test.command("fill -7 -56 8 -4 -54 11 minecraft:oak_leaves[persistent=true]");
+		test.command("fill -3 -61 4 0 -61 6 minecraft:water");
+		test.command("setblock 1 -60 6 minecraft:glowstone");
+		test.command("summon minecraft:husk -1.5 -60 8.5 {NoAI:1b,Silent:1b,Rotation:[180f,0f]}");
+		context.waitTicks(30);
+		look(0, 14);
+		for (Module ground : List.of(Modules.WET_GROUND, Modules.SNOW_GROUND, Modules.DARK_GROUND, Modules.WORLD_COLOR)) {
+			context.runOnClient(c -> ground.setEnabled(true));
+			context.waitTicks(4);
+			shot("fx-ground-" + ground.id());
+			works(ground, ground.name());
+			reset(ground);
+		}
+		look(0, 12);
+		context.runOnClient(c -> Modules.REALISTIC_WATER.setEnabled(true));
+		context.waitTicks(4);
+		shot("fx-water-real");
+		works(Modules.REALISTIC_WATER, "realistic water");
+		context.runOnClient(c -> Modules.SKY.setEnabled(true));
+		mode(Modules.SKY, "style", SkyStyle.AURORA.title());
+		context.runOnClient(c -> Modules.WET_GROUND.setEnabled(true));
+		context.waitTicks(4);
+		shot("fx-ground-sky");
+		reset(Modules.WET_GROUND);
+		reset(Modules.REALISTIC_WATER);
+		reset(Modules.SKY);
+		shot("fx-shade-off");
+		context.runOnClient(c -> Modules.SHADER_LIGHT.setEnabled(true));
+		context.waitTicks(3);
+		shot("fx-shade-on");
+		test.command("time set 23500");
+		look(-90, 2);
+		context.waitTicks(10);
+		shot("fx-shade-sunrise");
+		works(Modules.SHADER_LIGHT, "shadows and rays");
+		reset(Modules.SHADER_LIGHT);
+		test.command("time set noon");
+		test.command("fill -4 -60 3 4 -60 7 minecraft:short_grass keep");
+		test.command("setblock 0 -60 5 minecraft:sunflower[half=lower]");
+		test.command("setblock 0 -59 5 minecraft:sunflower[half=upper]");
+		look(0, 10);
+		context.waitTicks(20);
+		shot("fx-foliage-off");
+		context.runOnClient(c -> Modules.WAVING_FOLIAGE.setEnabled(true));
+		context.waitTicks(40);
+		shot("fx-foliage-a");
+		context.waitTicks(15);
+		shot("fx-foliage-b");
+		works(Modules.WAVING_FOLIAGE, "waving foliage");
+		reset(Modules.WAVING_FOLIAGE);
+		test.command("fill -4 -60 3 4 -59 7 minecraft:air replace minecraft:short_grass");
+		test.command("fill 0 -60 5 0 -59 5 minecraft:air");
+		look(0, 30);
+		context.runOnClient(c -> Modules.WATER_COLOR.setEnabled(true));
+		context.waitTicks(60);
+		shot("fx-water");
+		works(Modules.WATER_COLOR, "colored water");
+		reset(Modules.WATER_COLOR);
+		test.command("kill @e[type=!player]");
+		test.command("fill -7 -60 4 6 -54 11 minecraft:air");
+		test.command("fill -3 -61 4 0 -61 6 minecraft:grass_block");
+	}
+
+	/** Your own figure and what surrounds it. */
+	void figure() {
+		prepare();
+		test.command("item replace entity @p weapon.mainhand with minecraft:diamond_sword");
+		look(0, 4);
+		context.waitTicks(10);
+		for (String type : List.of("Flammen", "Magie", "Blitze")) {
+			mode(Modules.FLAME_HANDS, "type", type);
+			context.runOnClient(c -> Modules.FLAME_HANDS.setEnabled(true));
+			context.waitTicks(3);
+			shot("fx-hand-" + type);
+		}
+		works(Modules.FLAME_HANDS, "burning hands");
+		reset(Modules.FLAME_HANDS);
+		context.runOnClient(c -> Modules.ECHO_HAND.setEnabled(true));
+		number(Modules.VIEW_MODEL, "swing_speed", 30);
+		mode(Modules.VIEW_MODEL, "swing", "Wischer");
+		number(Modules.ECHO_HAND, "length", 300);
+		context.runOnClient(c -> Modules.VIEW_MODEL.setEnabled(true));
+		input.pressMouse(0);
+		context.waitTicks(9);
+		shot("fx-hand-echo");
+		works(Modules.ECHO_HAND, "echo of the hand");
+		reset(Modules.ECHO_HAND);
+		reset(Modules.VIEW_MODEL);
+		context.runOnClient(c -> Modules.CLICK_PULSE.setEnabled(true));
+		input.pressMouse(0);
+		context.waitTick();
+		shot("fx-click");
+		works(Modules.CLICK_PULSE, "click pulse");
+		reset(Modules.CLICK_PULSE);
+
+		context.runOnClient(c -> c.options.fov().set(45));
+		for (String emote : List.of("Winken", "Tanzen", "Dab", "T-Pose", "Klatschen", "Jubeln", "Roboter", "Meditieren")) {
+			mode(Modules.EMOTES, "emote", emote);
+			context.waitTicks(8);
+			context.runOnClient(c -> Modules.EMOTES.setEnabled(true));
+			context.waitTicks(8);
+			shot("fx-emote-" + letters(emote));
+			context.runOnClient(c -> Modules.EMOTES.setEnabled(false));
+		}
+		check(client(c -> c.options.getCameraType().isFirstPerson()), "the camera comes back after an emote");
+		camera(CameraType.THIRD_PERSON_FRONT);
+		for (String shape : List.of("Großer Kopf", "Mini", "Riese", "Papier", "Muskeln")) {
+			mode(Modules.PLAYER_MODEL, "shape", shape);
+			context.runOnClient(c -> Modules.PLAYER_MODEL.setEnabled(true));
+			context.waitTicks(2);
+			shot("fx-shape-" + letters(shape));
+		}
+		works(Modules.PLAYER_MODEL, "every shape");
+		reset(Modules.PLAYER_MODEL);
+		context.runOnClient(c -> Modules.KORBLOX.setEnabled(true));
+		context.waitTicks(2);
+		shot("fx-shape-korblox");
+		works(Modules.KORBLOX, "headless korblox");
+		reset(Modules.KORBLOX);
+		mode(Modules.SKIN_CHANGER, "skin", "Sunny");
+		context.runOnClient(c -> Modules.SKIN_CHANGER.setEnabled(true));
+		context.runOnClient(c -> Modules.SELF_VISUALS.setEnabled(true));
+		context.waitTicks(3);
+		shot("fx-skin");
+		check(client(c -> c.player.getSkin().body().texturePath().getPath().endsWith("wide/sunny.png")), "the skin is changed");
+		reset(Modules.SKIN_CHANGER);
+		reset(Modules.SELF_VISUALS);
+		context.runOnClient(c -> c.options.fov().set(60));
+		camera(CameraType.THIRD_PERSON_BACK);
+		for (String style : List.of("Ninja", "Zombie", "Cool", "Marschieren", "Schleichen", "Hüpfen")) {
+			mode(Modules.WALK_STYLE, "style", style);
+			context.runOnClient(c -> Modules.WALK_STYLE.setEnabled(true));
+			input.holdKey(options -> options.keyUp);
+			context.waitTicks(9);
+			shot("fx-walk-" + letters(style));
+			input.releaseKey(options -> options.keyUp);
+			test.home();
+		}
+		works(Modules.WALK_STYLE, "every way to walk");
+		reset(Modules.WALK_STYLE);
+		number(Modules.IDLE_EMOTE, "after", 1);
+		mode(Modules.IDLE_EMOTE, "emote", "Ungeduldig");
+		context.runOnClient(c -> Modules.IDLE_EMOTE.setEnabled(true));
+		context.waitTicks(30);
+		shot("fx-idle");
+		works(Modules.IDLE_EMOTE, "idle emote");
+		reset(Modules.IDLE_EMOTE);
+		context.runOnClient(c -> c.options.fov().set(70));
+		camera(CameraType.FIRST_PERSON);
+
+		look(0, -5);
+		context.runOnClient(c -> Modules.SKY.setEnabled(true));
+		context.runOnClient(c -> Modules.LINE_GLYPHS.setEnabled(true));
+		context.waitTicks(40);
+		shot("fx-air-glyphs");
+		works(Modules.LINE_GLYPHS, "line glyphs");
+		reset(Modules.LINE_GLYPHS);
+		number(Modules.CELESTIAL_WEATHER, "amount", 20);
+		context.runOnClient(c -> Modules.CELESTIAL_WEATHER.setEnabled(true));
+		context.waitTicks(30);
+		shot("fx-air-stars");
+		works(Modules.CELESTIAL_WEATHER, "celestial weather");
+		reset(Modules.CELESTIAL_WEATHER);
+		reset(Modules.SKY);
+
+		context.runOnClient(c -> Modules.WEATHER_NOTIFIER.setEnabled(true));
+		context.waitTicks(2);
+		mode(Modules.WEATHER_CHANGER, "weather", "Gewitter");
+		context.runOnClient(c -> Modules.WEATHER_CHANGER.setEnabled(true));
+		context.waitTicks(3);
+		check(client(c -> c.level.getRainLevel(1) == 1 && c.level.getThunderLevel(1) == 1 && "Gewitter".equals(Modules.WEATHER_NOTIFIER.last())), "weather changer and notifier");
+		shot("fx-air-storm");
+		reset(Modules.WEATHER_CHANGER);
+		reset(Modules.WEATHER_NOTIFIER);
+
+		test.command("item replace entity @p weapon.mainhand with minecraft:map");
+		look(0, 50);
+		context.waitTicks(5);
+		input.holdKey(options -> options.keyUse);
+		context.waitTick();
+		input.releaseKey(options -> options.keyUse);
+		context.runOnClient(c -> Modules.MAP_ART.setEnabled(true));
+		context.waitTicks(20);
+		shot("fx-map");
+		works(Modules.MAP_ART, "pictures on maps");
+		reset(Modules.MAP_ART);
+
+		test.command("summon minecraft:ender_pearl 4.5 -58 4.5 {Motion:[-0.1d,0.6d,0.35d]}");
+		test.command("summon minecraft:firework_rocket -3.5 -58 9.5 {LifeTime:60}");
+		look(0, 0);
+		context.runOnClient(c -> Modules.PEARL_PREDICTION.setEnabled(true));
+		context.runOnClient(c -> Modules.FIREWORK_SPOTS.setEnabled(true));
+		context.waitTicks(4);
+		shot("fx-pearl");
+		check(client(c -> Modules.PEARL_PREDICTION.shown() == 1 && Modules.FIREWORK_SPOTS.count() == 1), "pearls and rockets are noticed");
+		works(Modules.PEARL_PREDICTION, "pearl prediction");
+		works(Modules.FIREWORK_SPOTS, "firework spots");
+		reset(Modules.PEARL_PREDICTION);
+		reset(Modules.FIREWORK_SPOTS);
+
+		test.command("gamemode survival @p");
+		test.command("effect give @p minecraft:fire_resistance 30 0 true");
+		test.command("setblock 0 -60 0 minecraft:fire");
+		context.runOnClient(c -> Modules.CUSTOM_FLAME.setEnabled(true));
+		context.waitTicks(10);
+		shot("fx-flame");
+		works(Modules.CUSTOM_FLAME, "custom flame");
+		test.command("setblock 0 -60 0 minecraft:air");
+		reset(Modules.CUSTOM_FLAME);
+
+		context.runOnClient(c -> Modules.HEAT_COLOR.setEnabled(true));
+		test.command("summon minecraft:husk 0.5 -60 3.2 {NoAI:1b,Silent:1b,Rotation:[180f,0f]}");
+		context.waitFor(c -> husk(c) != null);
+		attack();
+		context.waitTicks(3);
+		shot("fx-heat");
+		works(Modules.HEAT_COLOR, "heat color");
+		reset(Modules.HEAT_COLOR);
+		for (Module module : List.of(Modules.NO_EXPLOSIONS, Modules.NO_BLOCK_ROTATION, Modules.NO_FLAME, Modules.SKIN_PROTECT)) {
+			context.runOnClient(c -> module.setEnabled(true));
+			context.waitTicks(5);
+			works(module, module.name());
+			reset(module);
+		}
+		test.command("kill @e[type=!player]");
+		context.waitTicks(20);
+	}
+
+	private static String letters(String name) {
+		return name.replaceAll("[^A-Za-z]", "_");
+	}
+
 	/** Every model and sound of the client exists and can be loaded. */
 	void files() {
 		context.runOnClient(c -> {
@@ -346,6 +692,10 @@ final class EffectsTest {
 			}
 			mode.set(option);
 		});
+	}
+
+	private void number(Module module, String id, double value) {
+		context.runOnClient(c -> ((de.novaclient.setting.NumberSetting) module.settings().stream().filter((Setting<?> setting) -> setting.id().equals(id)).findFirst().orElseThrow()).set(value));
 	}
 
 	private void works(Module module, String what) {

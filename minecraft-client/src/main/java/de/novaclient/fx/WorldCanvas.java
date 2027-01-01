@@ -18,6 +18,8 @@ import de.novaclient.ui.render.UiFont;
 import de.novaclient.ui.render.UiPipeline;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -47,6 +49,19 @@ public final class WorldCanvas {
 	private boolean posed;
 	private int count;
 	private final Models models = new Models();
+
+	/** For the hand: coordinates are the ones of the picture, without a place in the world. */
+	void beginScreen() {
+		cameraX = cameraY = cameraZ = 0;
+		Matrix4f back = new Matrix4f(RenderSystem.getModelViewMatrix()).invert();
+		back.transformDirection(right.set(1, 0, 0));
+		back.transformDirection(up.set(0, 1, 0));
+		back.transformDirection(look.set(0, 0, -1));
+		throughWalls = false;
+		posed = false;
+		count = 0;
+		models.begin();
+	}
 
 	void begin(CameraRenderState camera) {
 		cameraX = camera.pos.x;
@@ -84,6 +99,19 @@ public final class WorldCanvas {
 	/** Turns the front of a model (z) towards the camera, staying upright. */
 	public Matrix4f faceCamera(Matrix4f matrix, double x, double z) {
 		return matrix.rotateY((float) Math.atan2(cameraX - x, cameraZ - z));
+	}
+
+	public Vector3f right() {
+		return right;
+	}
+
+	public Vector3f up() {
+		return up;
+	}
+
+	/** Like {@link #place}, but turned as the picture: x to the right, y up, z towards the eye. */
+	public Matrix4f axes(Matrix4f matrix, float x, float y, float z) {
+		return matrix.set(right.x, right.y, right.z, 0, up.x, up.y, up.z, 0, -look.x, -look.y, -look.z, 0, x, y, z, 1);
 	}
 
 	public void endModel() {
@@ -141,6 +169,11 @@ public final class WorldCanvas {
 	private boolean isBehind(float x, float y, float z) {
 		float ahead = x * look.x + y * look.y + z * look.z;
 		return ahead < 0 && ahead * ahead > 9 || ahead < 0.12F * Math.sqrt(x * x + y * y + z * z) && x * x + y * y + z * z > 16;
+	}
+
+	/** Like {@link #draw}, for things in hands, which are never behind the camera. */
+	void drawHeld(Model3d model, Matrix4f place, int color, float time, float light) {
+		models.add(model, place, color, time, light, false);
 	}
 
 	// Shapes that face the camera
@@ -249,6 +282,114 @@ public final class WorldCanvas {
 	/** A place in the world as seen from the camera, for {@link #face} without a model. */
 	public Vector3f relative(Vec3 place) {
 		return new Vector3f((float) (place.x - cameraX), (float) (place.y - cameraY), (float) (place.z - cameraZ));
+	}
+
+	// Ready-made marks
+
+	private static final int[][] SIDES = {{0, 1, 3, 2}, {4, 5, 7, 6}, {0, 1, 5, 4}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 3, 7, 5}};
+
+	private static Vec3 corner(AABB box, int index) {
+		return new Vec3((index & 1) == 0 ? box.minX : box.maxX, (index & 2) == 0 ? box.minY : box.maxY, (index & 4) == 0 ? box.minZ : box.maxZ);
+	}
+
+	/**
+	 * A glowing frame.
+	 *
+	 * @param fill opacity of the sides
+	 * @param line half width of the edges; they never get thinner than a pixel or so
+	 */
+	public void box(AABB box, int color, float fill, float line) {
+		Vec3 middle = box.getCenter();
+		if (isBehind((float) (middle.x - cameraX), (float) (middle.y - cameraY), (float) (middle.z - cameraZ))) {
+			return;
+		}
+		double away = distance(middle.x, middle.y, middle.z);
+		float width = (float) Math.max(line, away * 0.0011);
+		int top = Colors.mix(color, 0xFFFFFFFF, 0.30F);
+		if (away < 90) {
+			for (int i = 0; i < 8; i++) {
+				for (int axis = 0; axis < 3; axis++) {
+					if ((i >> axis & 1) == 0) {
+						int other = i | 1 << axis;
+						ribbon(corner(box, i), corner(box, other), width, width, (i & 2) == 0 ? color : top, (other & 2) == 0 ? color : top, 0.45F);
+					}
+				}
+			}
+		}
+		int low = Colors.fade(color, away < 90 ? fill : Math.max(fill, 0.3F));
+		int high = Colors.fade(top, (away < 90 ? fill : Math.max(fill, 0.3F)) * 0.35F);
+		for (int[] side : SIDES) {
+			face(Shape.SOLID, relative(corner(box, side[0])), relative(corner(box, side[1])), relative(corner(box, side[2])), relative(corner(box, side[3])),
+					(side[0] & 2) == 0 ? low : high, (side[1] & 2) == 0 ? low : high, (side[2] & 2) == 0 ? low : high, (side[3] & 2) == 0 ? low : high, 0.5F, 0);
+		}
+	}
+
+	/** Light that rises from the edges of a place on the ground. */
+	public void column(AABB box, float height, int color) {
+		Vec3[] corners = {new Vec3(box.minX, box.minY, box.minZ), new Vec3(box.maxX, box.minY, box.minZ), new Vec3(box.maxX, box.minY, box.maxZ),
+				new Vec3(box.minX, box.minY, box.maxZ)};
+		for (int i = 0; i < 4; i++) {
+			Vec3 from = corners[i];
+			Vec3 to = corners[(i + 1) % 4];
+			Vector3f a = relative(from);
+			Vector3f b = relative(to);
+			Vector3f c = relative(to.add(0, height, 0));
+			Vector3f d = relative(from.add(0, height, 0));
+			int low = Colors.fade(color, 0.55F);
+			face(Shape.SOLID, a, d, c, b, low, 0, 0, low, 0.9F, 0);
+			ribbon(from, to, 0.02F, 0.02F, color, color, 0.7F);
+		}
+	}
+
+	/** A name plate that keeps about the same size on the screen. */
+	public void label(Vec3 place, String title, String sub, int color) {
+		float unit = (float) (0.0165 * Math.max(1, distance(place.x, place.y, place.z) / 7));
+		float titleWidth = UiFont.SEMIBOLD.width(title, 12);
+		float subWidth = sub == null ? 0 : UiFont.MEDIUM.width(sub, 10);
+		float width = Math.max(titleWidth, subWidth) + 20;
+		float height = sub == null ? 20 : 31;
+		plate(place.x, place.y, place.z, 0, 0, (width + 2) * unit, (height + 2) * unit, 7 * unit, Colors.fade(color, 0.55F));
+		plate(place.x, place.y, place.z, 0, 0, width * unit, height * unit, 6 * unit, 0xE60B0C14);
+		plate(place.x, place.y, place.z, (-width / 2 + 5) * unit, 0, 2 * unit, (height - 10) * unit, unit, color);
+		text(UiFont.SEMIBOLD, title, place.x, place.y, place.z, 12 * unit, 2 * unit, (sub == null ? 0 : 6) * unit, 0xFFFFFFFF, false);
+		if (sub != null) {
+			text(UiFont.MEDIUM, sub, place.x, place.y, place.z, 10 * unit, 2 * unit, -7.5F * unit, 0xFFA5A8BD, false);
+		}
+	}
+
+	/** A line from the crosshair to a place, equally thick everywhere on the screen. */
+	public void tracer(Vec3 to, float thickness, int color) {
+		double ahead = (to.x - cameraX) * look.x + (to.y - cameraY) * look.y + (to.z - cameraZ) * look.z;
+		Vec3 start = new Vec3(cameraX + look.x, cameraY + look.y, cameraZ + look.z);
+		Vec3 end = to;
+		if (ahead < 0.2) {
+			// The part behind the camera cannot be seen; end the line where it leaves the picture.
+			double share = (1 - 0.2) / (1 - ahead);
+			end = start.lerp(to, share);
+		}
+		float thin = 0.0011F * thickness;
+		float width = (float) (thin * Math.max(0.2, Math.max(0.2, ahead)));
+		// A soft glow around a bright core
+		ribbon(start, end, thin * 3.2F, width * 3.2F, 0, Colors.fade(color, 0.30F), 1);
+		ribbon(start, end, thin, width, Colors.fade(color, 0.25F), color, 0.6F);
+	}
+
+	/** A shape that lies flat on a surface. */
+	public void decal(Shape shape, Vec3 place, Direction side, float size, float rotation, int color, float glow, float param, float aux, float phase) {
+		float nx = side.getStepX();
+		float ny = side.getStepY();
+		float nz = side.getStepZ();
+		float cos = (float) Math.cos(rotation) * size;
+		float sin = (float) Math.sin(rotation) * size;
+		// Two axes that lie in the surface
+		float ux = Math.abs(nx) > 0.5F ? 0 : 1;
+		float uz = Math.abs(nx) > 0.5F ? 1 : 0;
+		float vx = ny * uz;
+		float vy = nz * ux - nx * uz;
+		float vz = -ny * ux;
+		float away = 0.03F;
+		quad((float) (place.x - cameraX) + nx * away, (float) (place.y - cameraY) + ny * away, (float) (place.z - cameraZ) + nz * away,
+				ux * cos + vx * sin, vy * sin, uz * cos + vz * sin, vx * cos - ux * sin, vy * cos, vz * cos - uz * sin, shape.ordinal(), color, glow, param, aux, phase);
 	}
 
 	// Free faces, in camera coordinates or inside a model

@@ -1,13 +1,19 @@
 package de.novaclient.feature.render;
 
+import de.novaclient.fx.Shape;
+import de.novaclient.fx.WorldCanvas;
+import de.novaclient.fx.WorldEffect;
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
-import de.novaclient.module.WorldOverlay;
+import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ColorSetting;
+import de.novaclient.ui.anim.AnimationManager;
+import de.novaclient.ui.render.Colors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.gizmos.GizmoStyle;
-import net.minecraft.gizmos.Gizmos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
@@ -18,7 +24,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-public final class TrajectoriesModule extends Module implements WorldOverlay {
+/** The path of everything you can shoot or throw, and where it lands. */
+public final class TrajectoriesModule extends Module implements WorldEffect {
+	private final BoolSetting label = bool("label", "Entfernung anzeigen", true);
 	private final ColorSetting pathColor = color("path_color", "Farbe der Linie", 0xFF66DDFF, true);
 	private final ColorSetting hitColor = color("hit_color", "Farbe am Ziel", 0xFFFF5555, true);
 
@@ -27,7 +35,7 @@ public final class TrajectoriesModule extends Module implements WorldOverlay {
 	}
 
 	@Override
-	public void renderWorld(Minecraft client, float partialTick) {
+	public void renderEffect(WorldCanvas canvas, Minecraft client, float partialTick) {
 		LocalPlayer player = client.player;
 		ItemStack stack = player.getMainHandItem();
 		double speed;
@@ -52,20 +60,62 @@ public final class TrajectoriesModule extends Module implements WorldOverlay {
 		}
 		Vec3 position = player.getEyePosition(partialTick).subtract(0, 0.1, 0);
 		Vec3 velocity = player.getViewVector(partialTick).scale(speed);
-		for (int step = 0; step < 120; step++) {
+		double yaw = Math.toRadians(player.getViewYRot(partialTick));
+		// The line starts at the hand and joins the real path after a few blocks.
+		Vec3 hand = new Vec3(-Math.cos(yaw) * 0.28, -0.14, -Math.sin(yaw) * 0.28);
+		float time = AnimationManager.time();
+		for (int step = 0; step < 140; step++) {
 			Vec3 next = position.add(velocity);
 			BlockHitResult hit = client.level.clip(new ClipContext(position, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
 			Vec3 end = hit.getType() == HitResult.Type.MISS ? next : hit.getLocation();
-			// The first piece would cover the crosshair.
-			if (step > 0) {
-				Gizmos.line(position, end, pathColor.argb(), 2.0F);
+			Entity target = entityBetween(client, position, end);
+			if (target != null) {
+				end = target.getBoundingBox().inflate(0.3).clip(position, end).orElse(end);
+			}
+			float width = (float) Math.max(0.022, canvas.distance(end.x, end.y, end.z) * 0.0022);
+			Vec3 from = position.add(hand.scale(Math.max(0, 1 - step / 6.0)));
+			Vec3 to = end.add(hand.scale(Math.max(0, 1 - (step + 1) / 6.0)));
+			// Light runs along the line.
+			float run = 0.55F + 0.45F * Mth.sin(step * 0.55F - time * 9);
+			int color = Colors.fade(pathColor.argb(), Math.min(1, step / 4F) * run);
+			canvas.ribbon(from, to, width, width, color, color, 0.8F);
+			if (target != null) {
+				canvas.throughWalls(true);
+				canvas.box(target.getBoundingBox().inflate(0.06), hitColor.argb(), 0.18F, 0.018F);
+				mark(canvas, player, end, target.getDisplayName().getString());
+				return;
 			}
 			if (hit.getType() != HitResult.Type.MISS) {
-				Gizmos.cuboid(new AABB(end, end).inflate(0.2), GizmoStyle.stroke(hitColor.argb(), 2.0F)).setAlwaysOnTop();
+				canvas.throughWalls(true);
+				float size = (float) Math.max(0.42, canvas.distance(end.x, end.y, end.z) * 0.02);
+				canvas.decal(Shape.RUNE, end, hit.getDirection(), size, 0, hitColor.argb(), 1, 0, 0, time * 1.2F);
+				canvas.decal(Shape.SHOCKWAVE, end, hit.getDirection(), size * 1.7F, 0, Colors.fade(hitColor.argb(), 1 - time % 1), 1, time % 1 * 0.9F, 0, 0);
+				canvas.glow(end.x, end.y, end.z, size * 0.5F, hitColor.argb());
+				mark(canvas, player, end, null);
 				return;
 			}
 			position = next;
 			velocity = velocity.scale(0.99).subtract(0, gravity, 0);
 		}
+	}
+
+	private void mark(WorldCanvas canvas, LocalPlayer player, Vec3 end, String name) {
+		if (label.on()) {
+			String meters = Math.round(player.position().distanceTo(end)) + " m";
+			canvas.label(end.add(0, 0.9, 0), name == null ? meters : name, name == null ? null : meters, hitColor.argb());
+		}
+	}
+
+	private static Entity entityBetween(Minecraft client, Vec3 from, Vec3 to) {
+		Entity best = null;
+		double bestDistance = Double.MAX_VALUE;
+		for (Entity entity : client.level.getEntities(client.player, new AABB(from, to).inflate(1), entity -> entity instanceof LivingEntity && entity.isAlive())) {
+			Vec3 hit = entity.getBoundingBox().inflate(0.3).clip(from, to).orElse(null);
+			if (hit != null && hit.distanceToSqr(from) < bestDistance) {
+				best = entity;
+				bestDistance = hit.distanceToSqr(from);
+			}
+		}
+		return best;
 	}
 }

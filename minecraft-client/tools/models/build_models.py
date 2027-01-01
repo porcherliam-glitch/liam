@@ -20,7 +20,7 @@ from scipy.interpolate import PchipInterpolator
 from skimage.measure import marching_cubes
 
 # Numbers of the materials in fx_mesh.fsh
-CANDY, GEM, ICE, PETAL, BUBBLE, FLAME, GHOST, EYE, PLANET, RING, FEATHER, METAL, LIGHT, HORN, FUR, MEMBRANE, STRAW, SHINE, MOUTH, AURA, PEARL, VELVET, HAIR, ROPE = range(24)
+CANDY, GEM, ICE, PETAL, BUBBLE, FLAME, GHOST, EYE, PLANET, RING, FEATHER, METAL, LIGHT, HORN, FUR, MEMBRANE, STRAW, SHINE, MOUTH, AURA, PEARL, VELVET, HAIR, ROPE, BLADE, LAVA, WRAP, SCALES, PLASMA, DRAGON_EYE = range(30)
 TAU = 2 * np.pi
 
 
@@ -443,6 +443,25 @@ def flame():
     face(model, 0.165, -0.36, 0.425, (0.066, 0.094, 0.045), 0.036)
     mouth, mouth_normals, mouth_faces, uv = ball((0, -0.475, 0.452), (0.058, 0.030, 0.022), 14, 8)
     return model.add(mouth, mouth_normals, mouth_faces, (0.42, 0.10, 0.10), 0, MOUTH, uv)
+
+
+def fire():
+    """Flames without a face: one tall tongue and five smaller ones around it."""
+    tongues = [([(0, -0.45, 0), (0.02, -0.18, 0.02), (0.07, 0.12, 0.03), (0.04, 0.44, 0.02), (-0.06, 0.74, 0), (-0.13, 1.02, -0.02)], [0.36, 0.33, 0.25, 0.170, 0.095, 0.042])]
+    for i, (high, lean) in enumerate(((0.62, 0.20), (0.40, 0.30), (0.70, 0.16), (0.34, 0.32), (0.54, 0.24))):
+        a = i * TAU / 5 + 0.5
+        c, d = np.cos(a), np.sin(a)
+        tongues.append(([(c * 0.20, -0.48, d * 0.20), (c * 0.36, -0.24, d * 0.36), (c * (0.38 + lean * 0.5), high * 0.35 - 0.1, d * (0.38 + lean * 0.5)),
+                         (c * (0.32 + lean * 0.4) - d * 0.08, high * 0.8, d * (0.32 + lean * 0.4) + c * 0.08)], [0.22, 0.180, 0.110, 0.042]))
+
+    def field(p):
+        result = None
+        for path, radii in tongues:
+            part = round_cone_chain(p, path, radii, 0.05, 16)
+            result = part if result is None else smooth_min(result, part, 0.055)
+        return result * 0.85
+    points, normals, faces = sculpt(field, (-0.9, -0.95, -0.9), (0.9, 1.2, 0.9), 130, 6000)
+    return Model().add(points, normals, faces, (1, 1, 1), 1, FLAME)
 
 
 def planet():
@@ -974,8 +993,454 @@ def wizard_hat():
     return model
 
 
+# ---------------------------------------------------------------- swords. The grip ends at y = 0, the blade points up, 1.4 is a normal length
+
+STEEL = (0.80, 0.84, 0.90)
+DARK = (0.13, 0.12, 0.16)
+
+
+def strip(model, left, right, normal_hint, color, tint, material, uv_left, uv_right, extra=0):
+    """A band between two lines with a flat cross section."""
+    rows = len(left)
+    points = np.stack([left, right], 1).reshape(-1, 3)
+    normals = sheet_normals(points, rows, 2)
+    normals[(normals * normal_hint).sum(1) < 0] *= -1
+    along = np.linspace(0, 1, rows)
+    uv = np.stack([np.tile([uv_left, uv_right], rows), np.repeat(along, 2)], 1)
+    model.add(points, normals, grid_faces(rows, 2), color, tint, material, uv, extra)
+
+
+def blade(model, line, half_left, half_right, thick, bevel, color, tint, material, edge_color=None, edge_material=None, extra=0):
+    """A ground blade: a sharp bevel along both edges and a flat or hollow middle on each side.
+
+    line: middle of the blade (x, y), half widths to both sides and the thickness at every point of the line.
+    uv.x is 0 at the edge and 1 in the middle, uv.y runs from the guard to the tip.
+    """
+    line = np.asarray(line, float)
+    rows = len(line)
+    tangent = np.gradient(line, axis=0)
+    tangent /= np.linalg.norm(tangent, axis=1, keepdims=True)
+    side = np.stack([tangent[:, 1], -tangent[:, 0]], 1)
+    half_left, half_right, thick = (np.broadcast_to(np.asarray(v, float), (rows,)) for v in (half_left, half_right, thick))
+
+    def at(offset, z):
+        flat = line + side * offset[:, None]
+        return np.stack([flat[:, 0], flat[:, 1], np.broadcast_to(z, (rows,))], 1)
+    zero = np.zeros(rows)
+    for front in (1, -1):
+        hint = np.array((0, 0, front))
+        for half, sign in ((half_left, -1), (half_right, 1)):
+            outer, step = at(sign * half, zero), at(sign * half * (1 - bevel), thick * front * 0.5)
+            strip(model, outer, step, hint, edge_color if edge_color is not None else color, tint, edge_material if edge_material is not None else material, 0.0, 0.5, extra)
+            strip(model, step, at(zero, thick * front * 0.5 * 0.80), hint, color, tint, material, 0.5, 1.0, extra)
+
+
+def add_turned(model, part, turn=None, shift=(0, 0, 0)):
+    points, normals, faces, uv = part[:4]
+    if turn is not None:
+        points, normals = turn(points), turn(normals)
+    return points + np.asarray(shift, float), normals, faces, uv
+
+
+def grip(model, start, end, thick, color, tint, material, sides=18, oval=0.72, rows=26, swell=0.10):
+    """The handle: an oval rod that is a little thicker in the middle."""
+    y = np.linspace(start, end, rows)
+    radii = thick * (1 + swell * np.sin(np.linspace(0, np.pi, rows)))
+    points, normals, faces, uv = tube(np.stack([y * 0, y, y * 0], 1), radii, sides)
+    model.add(points * (1, 1, oval), normals * (oval, 1, 1), faces, color, tint, material, uv)
+
+
+def turned(model, profile, color, tint, material, squash=1.0, columns=41, smooth=0, extra=0):
+    """A part from the lathe around the handle."""
+    profile = bend(profile, smooth) if smooth else np.asarray(profile, float)
+    points, normals, faces, uv = lathe(profile, columns)
+    middle = (profile[:, 1].min() + profile[:, 1].max()) / 2
+    model.add(points * (1, 1, squash), outwards(points, normals, middle) * (squash, 1, 1), faces, color, tint, material, uv, extra)
+
+
+def gem_ball(model, center, size, color, tint, sides=8, squash=1.0):
+    """A round cut stone."""
+    rings = [(0.0, 1.0), (0.62, 0.72), (1.0, 0.12), (0.80, -0.55), (0.0, -1.0)]
+    corners, index = [], []
+    for level, (radius, y) in enumerate(rings):
+        if radius == 0:
+            index.append([len(corners)] * sides)
+            corners.append((0, y * size, 0))
+        else:
+            index.append(list(range(len(corners), len(corners) + sides)))
+            corners += [(np.cos(a) * radius * size, y * size, np.sin(a) * radius * size * squash) for a in np.arange(sides) * TAU / sides + level * np.pi / sides]
+    faces = []
+    for level in range(len(rings) - 1):
+        for k in range(sides):
+            j = (k + 1) % sides
+            polygon = [index[level][k], index[level][j], index[level + 1][j], index[level + 1][k]]
+            faces.append(tuple(dict.fromkeys(polygon)))
+    points, normals, triangles, uv = faceted(corners, faces, 0.14)
+    model.add(points + np.asarray(center, float), normals, triangles, color, tint, GEM, uv)
+
+
+def coin():
+    """A gold coin with a thick rim, a grooved edge and the N of NOVA on both sides."""
+    model = Model()
+    turned(model, [(0.0, -0.085), (0.73, -0.085), (0.73, 0.085), (0.0, 0.085)], GOLD, 0.25, METAL, 1, 97)
+    profile = [(0.72, -0.085), (0.76, -0.105), (0.785, -0.160), (0.80, -0.168), (0.94, -0.168), (1.0, -0.125), (1.0, 0.125), (0.94, 0.168), (0.80, 0.168), (0.785, 0.160),
+               (0.76, 0.105), (0.72, 0.085)]
+    points, normals, faces, uv = lathe(np.asarray(profile, float), 97)
+    # The edge must point away from the middle; then everything else is right as well.
+    edge = np.argmax(np.hypot(points[:, 0], points[:, 2]))
+    if (points[edge] * normals[edge] * (1, 0, 1)).sum() < 0:
+        normals = -normals
+    model.add(points, normals, faces, GOLD, 0.25, METAL, uv)
+    for i in range(72):
+        a = i * TAU / 72
+        points, normals, faces, uv = ball((np.cos(a) * 1.0, 0, np.sin(a) * 1.0), (0.030, 0.118, 0.030), 8, 7)
+        model.add(points, normals, faces, GOLD, 0.25, METAL, uv)
+    for side in (1, -1):
+        for line in ([(-0.34, 0.42), (-0.34, -0.42)], [(-0.34, -0.42), (0.34, 0.42)], [(0.34, 0.42), (0.34, -0.42)]):
+            (x0, z0), (x1, z1) = line
+            path = np.stack([np.linspace(x0, x1, 14) * side, np.full(14, 0.100 * side), np.linspace(z0, z1, 14)], 1)
+            points, normals, faces, uv = tube(path, np.full(14, 0.080), 14)
+            model.add(points, normals, faces, (1, 1, 1), 1, LIGHT, uv)
+        for i in range(16):
+            a = i * TAU / 16
+            points, normals, faces, uv = ball((np.cos(a) * 0.66, 0.092 * side, np.sin(a) * 0.66), (0.034, 0.022, 0.034), 10, 7)
+            model.add(points, normals, faces, GOLD, 0.25, METAL, uv)
+    return model
+
+
+def orbit_ring():
+    """A flat golden band with stones and a line of light, for the crystals."""
+    model = Model()
+    turned(model, [(0.955, -0.045), (1.030, -0.040), (1.045, 0.0), (1.030, 0.040), (0.955, 0.045), (0.940, 0.0), (0.955, -0.045)], GOLD, 0.35, METAL, 1, 97)
+    for y in (-0.052, 0.052):
+        points, normals, faces, uv = torus(0.995, 0.012, y, 97, 7)
+        model.add(points, normals, faces, (1, 1, 1), 1, LIGHT, uv)
+    for i in range(6):
+        a = i * TAU / 6
+        gem_ball(model, (np.cos(a) * 1.045, 0, np.sin(a) * 1.045), 0.070 if i % 2 == 0 else 0.048, (1, 1, 1), 1, 7)
+    return model
+
+
+def smooth_line(points, count):
+    return bend(points, count)
+
+
+def katana():
+    model = Model()
+    t = np.linspace(0, 1, 46)
+    line = np.stack([0.155 * t ** 2.1, 0.405 + 1.06 * t], 1)
+    # The back stays thick, only the front side is sharp; the tip is cut at an angle.
+    tip = np.clip((t - 0.93) / 0.07, 0, 1)
+    edge = 0.046 * (1 - 0.18 * t) * (1 - tip ** 1.8)
+    back = 0.030 * (1 - 0.18 * t) * (1 - tip ** 3 * 0.9)
+    blade(model, line, back, edge + 0.001, 0.021 * (1 - 0.35 * t) * (1 - tip ** 2 * 0.8), 0.52, STEEL, 0, BLADE, extra=1)
+    # Collar, guard with openings, handle with crossed silk, end cap
+    turned(model, [(0.046, 0.372), (0.050, 0.378), (0.050, 0.425), (0.044, 0.432)], GOLD, 0, METAL, 0.42)
+    a = np.linspace(0, TAU, 73)
+    lobes = 0.128 + 0.010 * np.cos(4 * a)
+    for y, r in ((0.3565, lobes), (0.3565, lobes * 0.80)):
+        points, normals, faces, uv = tube(np.stack([np.cos(a) * r, a * 0 + y, np.sin(a) * r * 0.92], 1), np.full(73, 0.0125 if r is lobes else 0.005), 9)
+        model.add(points, normals, faces, GOLD if r is lobes else DARK, 0, METAL, uv)
+    turned(model, [(0.0, 0.347), (0.105, 0.348), (0.112, 0.356), (0.105, 0.365), (0.0, 0.366)], DARK, 0.12, METAL, 0.92, 65)
+    for i in range(8):
+        angle = i * TAU / 8 + TAU / 16
+        points, normals, faces, uv = ball((np.cos(angle) * 0.078, 0.366, np.sin(angle) * 0.072), (0.014, 0.006, 0.014), 12, 7)
+        model.add(points, normals, faces, GOLD, 0, METAL, uv)
+    turned(model, [(0.040, 0.330), (0.047, 0.334), (0.047, 0.346), (0.040, 0.350)], GOLD, 0, METAL, 0.74)
+    grip(model, 0.035, 0.335, 0.0385, (0.95, 0.95, 0.97), 1, WRAP)
+    turned(model, [(0.0, -0.004), (0.030, 0.0), (0.043, 0.012), (0.044, 0.040), (0.040, 0.046)], GOLD, 0, METAL, 0.74, smooth=14)
+    # Cord with a bead and two ends
+    for shift, sway in ((0.0, 1.0), (0.018, 0.72)):
+        cord = smooth_line([(0.044, 0.030, shift), (0.085, -0.005, shift), (0.100 + 0.03 * sway, -0.090, shift * 2), (0.085 + 0.02 * sway, -0.200 - 0.03 * sway, shift * 2)], 22)
+        points, normals, faces, uv = tube(cord, 0.0075 * np.ones(22), 8)
+        model.add(points, normals, faces, (0.95, 0.95, 0.95), 1, ROPE, uv)
+        points, normals, faces, uv = ball(cord[-1], (0.013, 0.020, 0.013), 12, 9)
+        model.add(points, normals, faces, GOLD, 0, METAL, uv)
+    return model
+
+
+def royal_sword():
+    model = Model()
+    t = np.linspace(0, 1, 40)
+    half = 0.066 * (1 - 0.22 * t) * np.sqrt(1 - np.clip((t - 0.86) / 0.14, 0, 1) ** 1.6)
+    blade(model, np.stack([t * 0, 0.395 + 1.02 * t], 1), half, half, 0.034 * (1 - 0.5 * t), 0.46, STEEL, 0, BLADE, extra=2)
+    # Golden inlay in the lower part of the blade, with a stone
+    for front in (1, -1):
+        for points, normals, faces, uv in (leaf([(0, 0.40), (0, 0.54), (0, 0.78)], [0.030, 0.026, 0.002], 0.30),):
+            model.add(points * (1, 1, 1) + (0, 0, front * 0.014), normals * (1, 1, front), faces, GOLD, 0, METAL, uv)
+    # Guard: two arms that end in lilies
+    for side in (-1, 1):
+        arm = smooth_line([(0, 0.365, 0), (side * 0.10, 0.350, 0), (side * 0.20, 0.372, 0), (side * 0.262, 0.430, 0)], 26)
+        points, normals, faces, uv = tube(arm, 0.027 * (1 - 0.35 * np.linspace(0, 1, 26)) + 0.006 * np.cos(np.linspace(0, 7 * np.pi, 26)) ** 2, 14)
+        model.add(points, normals, faces, GOLD, 0, METAL, uv)
+        points, normals, faces, uv = ball((side * 0.266, 0.440, 0), 0.032, 18, 12)
+        model.add(points, normals, faces, (1.0, 0.97, 0.93), 0, PEARL, uv)
+        for curl in (-1, 1):
+            points, normals, faces, uv = leaf([(side * 0.235, 0.395), (side * (0.235 + 0.045 * curl), 0.400 + 0.02 * curl), (side * (0.235 + 0.060 * curl), 0.365)], [0.010, 0.016, 0.004], 0.9)
+            model.add(points, normals, faces, GOLD, 0, METAL, uv)
+    turned(model, [(0.0, 0.318), (0.040, 0.322), (0.062, 0.345), (0.066, 0.370), (0.050, 0.398), (0.0, 0.404)], GOLD, 0, METAL, 0.72, 49, 22)
+    for front in (1, -1):
+        gem_ball(model, (0, 0.362, front * 0.040), 0.040, (1, 1, 1), 1)
+        points, normals, faces, uv = torus(0.042, 0.007, 0, 33, 9)
+        turn = lambda v: rotate(v, 0, np.pi / 2)
+        model.add(turn(points) + (0, 0.362, front * 0.042), turn(normals), faces, GOLD, 0, METAL, uv)
+    grip(model, 0.075, 0.325, 0.0330, (0.90, 0.90, 0.95), 1, VELVET)
+    # Gold wire around the handle
+    spiral = np.linspace(0, 1, 150)
+    for shift in (0, np.pi):
+        a = spiral * TAU * 4.5 + shift
+        r = 0.0340 * (1 + 0.10 * np.sin(spiral * np.pi))
+        points, normals, faces, uv = tube(np.stack([np.cos(a) * r, 0.08 + spiral * 0.235, np.sin(a) * r * 0.72], 1), np.full(150, 0.0042), 6)
+        model.add(points, normals, faces, GOLD, 0, METAL, uv)
+    turned(model, [(0.0, 0.0), (0.030, 0.006), (0.052, 0.034), (0.046, 0.062), (0.030, 0.076), (0.034, 0.088)], GOLD, 0, METAL, 0.80, 41, 20)
+    gem_ball(model, (0, -0.018, 0), 0.034, (1, 1, 1), 1)
+    return model
+
+
+def nova_blade():
+    """A floating crystal blade held together by light."""
+    model = Model()
+    rng = np.random.default_rng(4)
+    # The blade is made of three long cut stones with gaps of light between them
+    for x, y0, y1, w, lean in ((0.0, 0.430, 1.46, 0.062, 0.0), (-0.078, 0.470, 1.06, 0.034, 0.030), (0.078, 0.470, 0.96, 0.034, -0.030)):
+        height = y1 - y0
+        ring = lambda y, r, z: [(-r, y, 0), (-r * 0.35, y, z), (r * 0.35, y, z), (r, y, 0), (r * 0.35, y, -z), (-r * 0.35, y, -z)]
+        corners = [(0, y0, 0)] + ring(y0 + height * 0.10, w, w * 0.42) + ring(y0 + height * 0.74, w * 0.86, w * 0.36) + [(w * 0.12, y1, 0)]
+        faces = []
+        for k in range(6):
+            j = (k + 1) % 6
+            faces += [(0, 1 + k, 1 + j), (1 + k, 1 + j, 7 + j, 7 + k), (7 + k, 7 + j, 13)]
+        points, normals, triangles, uv = faceted(corners, faces, 0.10)
+        points[:, 0] += x + (points[:, 1] - y0) * lean
+        model.add(points, normals, triangles, (1, 1, 1), 1, GEM, uv)
+    for x, y0, y1 in ((-0.040, 0.50, 1.02), (0.040, 0.50, 0.95)):
+        t = np.linspace(0, 1, 20)
+        points, normals, faces, uv = tube(np.stack([x + t * 0.0, y0 + (y1 - y0) * t, t * 0], 1), 0.0065 * np.sin(np.pi * t) ** 0.5 + 0.001, 8)
+        model.add(points, normals, faces, (1, 1, 1), 1, LIGHT, uv)
+    t = np.linspace(0, 1, 30)
+    points, normals, faces, uv = tube(np.stack([t * 0, 0.42 + 1.06 * t, t * 0], 1), 0.145 * np.sin(np.pi * np.clip(t * 0.94 + 0.03, 0, 1)) ** 0.7, 18)
+    model.add(points * (1, 1, 0.55), normals, faces, (1, 1, 1), 1, AURA, uv)
+    # Guard: a dark ring with an orbiting one of light, wings of metal
+    for side in (-1, 1):
+        for reach, lift, width in ((0.245, 0.150, 0.040), (0.185, 0.070, 0.030), (0.150, -0.030, 0.022)):
+            points, normals, faces, uv = leaf([(side * 0.045, 0.385), (side * reach * 0.62, 0.385 + lift * 0.25), (side * reach, 0.385 + lift)], [width * 0.7, width, 0.002], 0.55)
+            model.add(points, normals, faces, (0.24, 0.22, 0.32), 0.30, METAL, uv)
+    turned(model, [(0.0, 0.325), (0.036, 0.330), (0.060, 0.362), (0.060, 0.392), (0.036, 0.422), (0.0, 0.428)], (0.24, 0.22, 0.32), 0.30, METAL, 0.78, 49, 22)
+    points, normals, faces, uv = torus(0.098, 0.0075, 0, 61, 9)
+    turn = lambda v: rotate(rotate(v, 2, 0.42), 0, 0.30)
+    model.add(turn(points) + (0, 0.378, 0), turn(normals), faces, (1, 1, 1), 1, LIGHT, uv)
+    for front in (1, -1):
+        gem_ball(model, (0, 0.377, front * 0.040), 0.036, (1, 1, 1), 1)
+    grip(model, 0.065, 0.335, 0.0315, (0.17, 0.16, 0.23), 0.25, CANDY)
+    for y in np.linspace(0.095, 0.305, 7):
+        points, normals, faces, uv = torus(0.0335, 0.0045, y, 33, 7)
+        model.add(points * (1, 1, 0.76), normals, faces, (1, 1, 1), 1, LIGHT, uv)
+    turned(model, [(0.022, 0.078), (0.040, 0.066), (0.044, 0.050), (0.030, 0.034), (0.0, 0.030)], (0.24, 0.22, 0.32), 0.30, METAL, 0.82, 41, 16)
+    gem_ball(model, (0, -0.004, 0), 0.042, (1, 1, 1), 1, 7)
+    return model
+
+
+def dragon_sword():
+    model = Model()
+    t = np.linspace(0, 1, 90)
+    # Teeth on one side, a smooth belly on the other
+    tooth = np.mod(t * 7.2, 1)
+    saw = 0.030 * (1 - tooth) ** 1.3 * smoothstep(0.02, 0.10, t) * smoothstep(0.93, 0.80, t)
+    shape = np.where(t < 0.74, 1, 1 - np.clip((t - 0.74) / 0.26, 0, 1) ** 1.5)
+    line = np.stack([0.060 * np.sin(t * np.pi * 1.1) * t, 0.405 + 1.07 * t], 1)
+    blade(model, line, 0.080 * shape + saw + 0.001, 0.084 * shape * (1 + 0.10 * np.sin(t * 9)) + 0.001, 0.040 * (1 - 0.55 * t), 0.36, (0.12, 0.10, 0.13), 0.10, LAVA,
+          (0.62, 0.60, 0.66), BLADE)
+    # Guard: two small wings of the dragon, its eye in the middle
+    wing_model = dragon_wing()
+    for part in (wing_model, wing_model.mirrored()):
+        for points, normals, faces, color, tint, material, uv, extra in part.parts:
+            color = color * 0.62 if material == MEMBRANE else color
+            points = points * 0.215 * (1, 1, 0.5)
+            shift = (0.035 if points[:, 0].mean() > 0 else -0.035, 0.352, 0)
+            model.add(points + shift, normals, faces, color, tint, material, uv, extra)
+    turned(model, [(0.0, 0.300), (0.045, 0.308), (0.070, 0.350), (0.064, 0.400), (0.036, 0.432), (0.0, 0.438)], (0.20, 0.17, 0.22), 0.10, METAL, 0.74, 49, 22)
+    for front in (1, -1):
+        points, normals, faces, uv = ball((0, 0.368, front * 0.038), (0.036, 0.040, 0.022), 24, 15)
+        model.add(points, normals, faces, (1, 1, 1), 1, DRAGON_EYE, np.stack([points[:, 0] / 0.036, (points[:, 1] - 0.368) / 0.040], 1))
+        a = np.linspace(0, TAU, 41)
+        line = np.stack([np.cos(a) * 0.043, 0.368 + np.sin(a) * 0.047, a * 0 + front * 0.040], 1)
+        points, normals, faces, uv = tube(line, np.full(41, 0.0080), 8)
+        model.add(points, normals, faces, (0.20, 0.17, 0.22), 0.10, METAL, uv)
+    grip(model, 0.060, 0.315, 0.0360, (0.22, 0.17, 0.20), 0.25, SCALES)
+    # Claw holding a glowing stone
+    for i in range(4):
+        a = i * TAU / 4 + TAU / 8
+        out = np.array((np.cos(a), 0, np.sin(a)))
+        line = smooth_line([out * 0.020 + (0, 0.075, 0), out * 0.050 + (0, 0.040, 0), out * 0.050 + (0, -0.010, 0), out * 0.016 + (0, -0.050, 0)], 16)
+        points, normals, faces, uv = tube(line, 0.0135 * (1 - np.linspace(0, 1, 16)) ** 0.6 + 0.001, 9)
+        model.add(points, normals, faces, (0.24, 0.20, 0.26), 0.10, METAL, uv)
+    gem_ball(model, (0, 0.006, 0), 0.036, (1, 1, 1), 1, 7)
+    return model
+
+
+def ice_sword():
+    model = Model()
+    rng = np.random.default_rng(8)
+
+    def spike(base, tip, width, sides=6):
+        base, tip = np.asarray(base, float), np.asarray(tip, float)
+        along = tip - base
+        reach = np.linalg.norm(along)
+        along = along / reach
+        side = np.cross(along, (0, 0, 1.0))
+        side /= np.linalg.norm(side)
+        front = np.cross(side, along)
+        ring = lambda share, size: [tuple(base + along * reach * share + (side * np.cos(v) + front * np.sin(v) * 0.50) * width * size) for v in np.arange(sides) * TAU / sides]
+        corners = [tuple(base)] + ring(0.10, 1.0) + ring(0.66, 0.82) + [tuple(tip)]
+        faces = []
+        for k in range(sides):
+            j = (k + 1) % sides
+            faces += [(0, 1 + k, 1 + j), (1 + k, 1 + j, 1 + sides + j, 1 + sides + k), (1 + sides + k, 1 + sides + j, 1 + 2 * sides)]
+        points, normals, triangles, uv = faceted(corners, faces, 0.08, False)
+        model.add(points, normals, triangles, (1, 1, 1), 1, ICE, uv)
+    spike((0, 0.36, 0), (0.0, 1.47, 0), 0.074)
+    for side in (-1, 1):
+        for y, reach, rise, width in ((0.42, 0.105, 0.44, 0.036), (0.62, 0.110, 0.40, 0.032), (0.84, 0.095, 0.32, 0.026), (1.02, 0.070, 0.24, 0.020)):
+            jitter = rng.uniform(-0.02, 0.02)
+            spike((side * 0.020, y + jitter, 0), (side * reach, y + rise + jitter, 0), width)
+        # Guard of splinters
+        for reach, lift, width in ((0.285, 0.085, 0.034), (0.215, 0.010, 0.028), (0.165, -0.065, 0.022), (0.150, 0.150, 0.022)):
+            spike((side * 0.02, 0.355, 0), (side * reach, 0.355 + lift, 0), width)
+    for front in (1, -1):
+        spike((0, 0.355, front * 0.01), (0.0, 0.47, front * 0.085), 0.030)
+        spike((0, 0.355, front * 0.01), (0.03, 0.27, front * 0.075), 0.022)
+    gem_ball(model, (0, 0.362, 0), 0.060, (0.80, 0.94, 1.0), 0.6, 7, 0.9)
+    grip(model, 0.070, 0.320, 0.0315, (0.25, 0.32, 0.44), 0.20, CANDY)
+    spiral = np.linspace(0, 1, 120)
+    a = spiral * TAU * 5
+    points, normals, faces, uv = tube(np.stack([np.cos(a) * 0.0335, 0.08 + spiral * 0.225, np.sin(a) * 0.0335 * 0.72], 1), np.full(120, 0.0058), 7)
+    model.add(points, normals, faces, (0.86, 0.90, 0.96), 0, METAL, uv)
+    for i in range(5):
+        a = i * TAU / 5
+        spike((0, 0.062, 0), (np.cos(a) * 0.050, 0.010, np.sin(a) * 0.050), 0.016, 5)
+    spike((0, 0.085, 0), (0, -0.055, 0), 0.026)
+    return model
+
+
+def laser_sword():
+    model = Model()
+    t = np.concatenate([np.linspace(0, 0.97, 30), 0.97 + 0.03 * np.sin(np.linspace(0, np.pi / 2, 12))[1:]])
+    radius = 0.0285 * np.where(t > 0.97, np.sqrt(np.clip(1 - ((t - 0.97) / 0.03) ** 2, 0, 1)), 1)
+    points, normals, faces, uv = tube(np.stack([t * 0, 0.395 + 1.08 * t, t * 0], 1), radius + 0.0002, 18)
+    model.add(points, normals, faces, (1, 1, 1), 1, PLASMA, uv)
+    for size in (0.085, 0.150):
+        glow = size * np.sqrt(np.clip(1 - np.clip((t - 0.90) / 0.10, 0, 1) ** 2, 0, 1)) * (0.45 + 0.55 * smoothstep(0, 0.06, t))
+        points, normals, faces, uv = tube(np.stack([t * 0, 0.375 + 1.14 * t, t * 0], 1), glow + 0.001, 18)
+        model.add(points, normals, faces, (1, 1, 1), 1, AURA, uv)
+    chrome, black = (0.78, 0.80, 0.86), (0.10, 0.10, 0.12)
+    # Turned metal handle with grooves, a collar like an open flower and glowing rings
+    turned(model, [(0.0, 0.0), (0.040, 0.002), (0.046, 0.010), (0.046, 0.034), (0.040, 0.040), (0.036, 0.044)], chrome, 0, METAL)
+    turned(model, [(0.0365, 0.044), (0.0365, 0.165)], black, 0, CANDY)
+    for i in range(7):
+        points, normals, faces, uv = torus(0.0375, 0.0055, 0.056 + i * 0.0165, 41, 9)
+        model.add(points, normals, faces, (0.17, 0.17, 0.20), 0, CANDY, uv)
+    turned(model, [(0.036, 0.166), (0.043, 0.170), (0.043, 0.250), (0.036, 0.256)], chrome, 0, METAL)
+    turned(model, [(0.0335, 0.256), (0.0335, 0.286)], black, 0, CANDY)
+    turned(model, [(0.034, 0.286), (0.046, 0.292), (0.050, 0.330), (0.040, 0.350), (0.036, 0.372), (0.0, 0.374)], chrome, 0, METAL, 1, 41, 24)
+    for y, r in ((0.271, 0.0350), (0.160, 0.0440)):
+        points, normals, faces, uv = torus(r, 0.0042, y, 49, 8)
+        model.add(points, normals, faces, (1, 1, 1), 1, LIGHT, uv)
+    for i in range(6):
+        a = i * TAU / 6
+        line = smooth_line([(np.cos(a) * 0.046, 0.325, np.sin(a) * 0.046), (np.cos(a) * 0.056, 0.365, np.sin(a) * 0.056), (np.cos(a) * 0.047, 0.412, np.sin(a) * 0.047)], 12)
+        points, normals, faces, uv = tube(line, 0.0088 * (1 - 0.6 * np.linspace(0, 1, 12)), 8)
+        model.add(points, normals, faces, chrome, 0, METAL, uv)
+    # Switch and lens
+    points, normals, faces, uv = ball((0, 0.222, 0.044), (0.015, 0.015, 0.008), 18, 11)
+    model.add(points, normals, faces, (0.95, 0.16, 0.20), 0, GEM, uv * 0)
+    points, normals, faces, uv = ball((0, 0.190, 0.043), (0.009, 0.009, 0.006), 14, 9)
+    model.add(points, normals, faces, (1, 1, 1), 1, LIGHT, uv)
+    return model
+
+
+def scythe():
+    """The scythe of a collector of souls."""
+    model = Model()
+    line = smooth_line([(0.02, -0.02, 0), (-0.015, 0.35, 0), (0.02, 0.80, 0), (-0.005, 1.20, 0)], 50)
+    points, normals, faces, uv = tube(line, 0.0255 * (1 + 0.10 * np.sin(np.linspace(0, 9 * np.pi, 50))), 14)
+    model.add(points, normals, faces, (0.20, 0.17, 0.21), 0.12, CANDY, uv)
+    spiral = np.linspace(0, 1, 170)
+    along = np.stack([np.interp(spiral, np.linspace(0, 1, 50), line[:, i]) for i in range(3)], 1)
+    a = spiral * TAU * 7
+    points, normals, faces, uv = tube(along + np.stack([np.cos(a) * 0.029, a * 0, np.sin(a) * 0.029], 1), np.full(170, 0.0042), 6)
+    model.add(points, normals, faces, (1, 1, 1), 1, LIGHT, uv)
+    # The big curved blade
+    t = np.linspace(0, 1, 60)
+    sweep = smooth_line([(-0.03, 1.165), (0.16, 1.315), (0.40, 1.335), (0.62, 1.190), (0.765, 0.930), (0.800, 0.690)], 60)
+    half = 0.105 * np.sin(np.pi * np.clip(0.30 + 0.62 * t, 0, 1)) ** 0.9 * np.clip(1 - t ** 5, 0, 1)
+    # The sharp side is the inner one
+    blade(model, sweep, half * 0.45 + 0.001, half * 1.10 + 0.001, 0.032 * (1 - 0.7 * t), 0.42, (0.15, 0.13, 0.18), 0.12, LAVA, (0.72, 0.72, 0.80), BLADE)
+    points, normals, faces, uv = tube(np.stack([sweep[:, 0], sweep[:, 1] - 0.02, t * 0], 1), 0.150 * np.sin(np.pi * np.clip(t, 0.03, 0.97)) ** 0.6, 14)
+    model.add(points * (1, 1, 0.5), normals, faces, (1, 1, 1), 1, AURA, uv)
+    # Head with a skull-like stone setting and spikes
+    turned(model, [(0.0, 1.095), (0.046, 1.105), (0.062, 1.150), (0.056, 1.205), (0.030, 1.240), (0.0, 1.245)], (0.26, 0.22, 0.28), 0.10, METAL, 0.9, 41, 22)
+    for front in (1, -1):
+        gem_ball(model, (-0.002, 1.168, front * 0.044), 0.036, (1, 1, 1), 1)
+    for x, y, z in ((-0.17, 1.13, 0), (-0.13, 1.27, 0), (-0.02, 1.40, 0)):
+        horn = smooth_line([(0, 1.18, 0), (x * 0.55, (y + 1.18) / 2 + 0.02, 0), (x, y, 0)], 14)
+        points, normals, faces, uv = tube(horn, 0.021 * (1 - np.linspace(0, 1, 14)) ** 0.8 + 0.001, 9)
+        model.add(points, normals, faces, (0.26, 0.22, 0.28), 0.10, METAL, uv)
+    grip(model, 0.16, 0.42, 0.0345, (0.95, 0.95, 0.97), 1, WRAP, 14, 1.0)
+    turned(model, [(0.0, -0.075), (0.012, -0.050), (0.034, -0.020), (0.030, 0.010), (0.022, 0.024)], (0.26, 0.22, 0.28), 0.10, METAL, 1, 33, 16)
+    return model
+
+
+def blossom_sword():
+    model = Model()
+    rng = np.random.default_rng(12)
+    t = np.linspace(0, 1, 46)
+    tip = np.clip((t - 0.84) / 0.16, 0, 1)
+    half = 0.058 * (1 - 0.15 * t) * np.sqrt(np.clip(1 - tip ** 1.7, 0, 1))
+    blade(model, np.stack([0.045 * np.sin(t * np.pi), 0.405 + 1.03 * t], 1), half, half, 0.026 * (1 - 0.5 * t), 0.44, (1.0, 0.86, 0.92), 0.25, BLADE, (1.0, 0.62, 0.78), None, 3)
+    # A branch winds around the handle and up the blade
+    spiral = np.linspace(0, 1, 120)
+    a = spiral * TAU * 2.6 + 0.6
+    reach = 0.040 + 0.030 * smoothstep(0.35, 0.6, spiral) * (1 - 0.35 * spiral)
+    branch = np.stack([np.cos(a) * reach + 0.045 * np.sin(np.clip((spiral - 0.38) / 0.62, 0, 1) * np.pi * 0.6), 0.03 + 1.00 * spiral, np.sin(a) * np.minimum(reach, 0.046)], 1)
+    points, normals, faces, uv = tube(branch, 0.0115 * (1 - 0.65 * spiral), 9)
+    model.add(points, normals, faces, (0.36, 0.21, 0.20), 0, CANDY, uv)
+
+    def flower(center, out, size, turn_by):
+        out = np.asarray(out, float) / np.linalg.norm(out)
+        side = np.cross(out, (0.1, 1.0, 0.2))
+        side /= np.linalg.norm(side)
+        up = np.cross(side, out)
+        for i in range(5):
+            angle = turn_by + i * TAU / 5
+            part = petal(9, 7).parts[0]
+            points, normals, faces, uv = part[0], part[1], part[2], part[6]
+            # Petals start in the middle and lean outwards
+            local = np.stack([points[:, 0] * 0.62, (points[:, 1] + 1) * 0.55 + 0.06, points[:, 2] * 0.5 + (points[:, 1] + 1) * 0.16], 1) * size
+            spin = lambda v: np.stack([v[:, 0] * np.cos(angle) - v[:, 1] * np.sin(angle), v[:, 0] * np.sin(angle) + v[:, 1] * np.cos(angle), v[:, 2]], 1)
+            basis = np.stack([side, up, out], 0)
+            model.add(spin(local) @ basis + center, spin(normals) @ basis, faces, (1.0, 0.80, 0.88), 0.55, PETAL, uv)
+        for i in range(6):
+            angle = turn_by + i * TAU / 6
+            tip_ = center + (side * np.cos(angle) + up * np.sin(angle)) * size * 0.26 + out * size * 0.34
+            points, normals, faces, uv = ball(tip_, size * 0.055, 7, 5)
+            model.add(points, normals, faces, (1.0, 0.82, 0.36), 0, CANDY, uv)
+    spots = [(0.36, 0.130), (0.325, 0.105), (0.42, 0.100), (0.50, 0.085), (0.59, 0.078), (0.69, 0.068), (0.80, 0.058), (0.91, 0.046), (0.09, 0.064)]
+    for k, (at, size) in enumerate(spots):
+        i = int(at * 119)
+        out = np.array((branch[i, 0], 0.15, branch[i, 2] * 1.6))
+        flower(branch[i] + out / np.linalg.norm(out) * 0.010, out, size, k * 1.3)
+        if k < 4:
+            flower(branch[i] * (-1, 1, -1) + (0, 0.015, 0), -out * (1, -1, 1), size * 0.9, k * 0.7)
+    turned(model, [(0.030, 0.330), (0.060, 0.345), (0.074, 0.366), (0.060, 0.390), (0.030, 0.404)], GOLD, 0, METAL, 0.62, 49, 18)
+    grip(model, 0.055, 0.335, 0.0325, (1.0, 0.96, 0.98), 0.75, WRAP)
+    turned(model, [(0.0, 0.002), (0.030, 0.008), (0.040, 0.030), (0.036, 0.056), (0.030, 0.062)], GOLD, 0, METAL, 0.78, 41, 16)
+    gem_ball(model, (0, -0.016, 0), 0.026, (1, 1, 1), 1)
+    return model
+
+
 MODELS = {shape.__name__: shape for shape in (heart, star, crystal, snowflake, petal, bubble, cube, ghost, flame, planet, planet_ring, feather_wing, dragon_wing,
-                                             crown, horns, cat_ears, halo, straw_hat, wizard_hat)}
+                                             crown, horns, cat_ears, halo, straw_hat, wizard_hat,
+                                             katana, royal_sword, nova_blade, dragon_sword, ice_sword, laser_sword, scythe, blossom_sword, orbit_ring, coin, fire)}
 MODELS['heart_small'] = lambda: heart(29, 6)
 MODELS['star_small'] = lambda: star(3, 6)
 MODELS['bubble_small'] = lambda: bubble(17, 10)

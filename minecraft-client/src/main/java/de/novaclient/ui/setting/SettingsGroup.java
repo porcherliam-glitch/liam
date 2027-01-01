@@ -4,11 +4,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import de.novaclient.setting.ActionSetting;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ColorSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
 import de.novaclient.setting.Setting;
+import de.novaclient.setting.TextSetting;
 import de.novaclient.ui.component.Component;
 import de.novaclient.ui.component.Scroller;
 import de.novaclient.ui.component.UiContext;
@@ -38,6 +40,8 @@ public final class SettingsGroup extends Component {
 			case NumberSetting number -> new NumberRow(number);
 			case ModeSetting mode -> new ModeRow(mode);
 			case ColorSetting color -> new ColorRow(color);
+			case TextSetting text -> new TextRow(text);
+			case ActionSetting action -> new ActionRow(action);
 			default -> throw new IllegalArgumentException("No control for " + setting.getClass());
 		};
 	}

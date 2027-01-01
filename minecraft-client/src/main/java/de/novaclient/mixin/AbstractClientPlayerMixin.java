@@ -11,7 +11,9 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(AbstractClientPlayer.class)
 abstract class AbstractClientPlayerMixin {
 	@ModifyReturnValue(method = "getSkin", at = @At("RETURN"))
-	private PlayerSkin nova$cape(PlayerSkin skin) {
-		return (Object) this == Minecraft.getInstance().player ? Modules.CAPE.dress(skin) : skin;
+	private PlayerSkin nova$skin(PlayerSkin skin) {
+		boolean you = (Object) this == Minecraft.getInstance().player;
+		PlayerSkin dressed = Modules.SKIN_PROTECT.dress(Modules.SKIN_CHANGER.dress(skin, you), you);
+		return you ? Modules.CAPE.dress(dressed) : dressed;
 	}
 }

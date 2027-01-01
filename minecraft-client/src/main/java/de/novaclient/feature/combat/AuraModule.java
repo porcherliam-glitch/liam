@@ -1,5 +1,6 @@
 package de.novaclient.feature.combat;
 
+import de.novaclient.Modules;
 import de.novaclient.module.Category;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.NumberSetting;
@@ -30,8 +31,7 @@ public final class AuraModule extends TargetingModule {
 		}
 		if (turn.on()) {
 			float[] rotation = Targets.rotationTo(client.player, target);
-			client.player.setYRot(rotation[0]);
-			client.player.setXRot(rotation[1]);
+			Modules.CUSTOM_ROTATIONS.turn(client.player, rotation[0], rotation[1]);
 		}
 		if (Targets.ready(client)) {
 			Targets.attack(client, target);

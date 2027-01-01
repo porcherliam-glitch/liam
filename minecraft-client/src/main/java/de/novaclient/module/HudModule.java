@@ -3,9 +3,9 @@ package de.novaclient.module;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.NumberSetting;
 import de.novaclient.ui.render.Canvas;
+import de.novaclient.ui.render.Colors;
 import de.novaclient.ui.render.UiScale;
 import de.novaclient.ui.theme.ThemeManager;
-import de.novaclient.ui.render.Colors;
 import net.minecraft.client.Minecraft;
 
 /**

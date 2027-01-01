@@ -45,7 +45,7 @@ public final class KillEffectModule extends Module implements WorldEffect {
 	private final List<Kill> kills = new ArrayList<>();
 
 	public KillEffectModule() {
-		super("kill_effect", "Kill Effect", Category.COSMETICS, "Blitz, Seele oder Explosion, wenn du jemanden besiegst.");
+		super("kill_effect", "KillFX", Category.COSMETICS, "Blitz, Seele oder Explosion, wenn du jemanden besiegst.");
 	}
 
 	@Override

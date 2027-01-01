@@ -3,6 +3,7 @@ package de.novaclient.feature.cosmetic;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -58,7 +59,7 @@ public final class DamageNumbersModule extends Module implements WorldEffect {
 	private final List<Number> numbers = new ArrayList<>();
 
 	public DamageNumbersModule() {
-		super("damage_numbers", "Damage Numbers", Category.COSMETICS, "Zahlen zeigen, wie viel Schaden ein Treffer macht.");
+		super("damage_numbers", "Damage Markers", Category.COSMETICS, "Zahlen zeigen, wie viel Schaden ein Treffer macht.");
 	}
 
 	@Override
@@ -91,7 +92,7 @@ public final class DamageNumbersModule extends Module implements WorldEffect {
 
 	private void add(LivingEntity entity, float amount, boolean heal) {
 		float shown = hearts.on() ? amount / 2 : amount;
-		String text = (heal ? "+" : "") + (shown == Math.round(shown) ? String.valueOf(Math.round(shown)) : String.format(java.util.Locale.ROOT, "%.1f", shown));
+		String text = (heal ? "+" : "") + (shown == Math.round(shown) ? String.valueOf(Math.round(shown)) : String.format(Locale.ROOT, "%.1f", shown));
 		float strength = Mth.clamp(amount / 12, 0, 1);
 		int tint = heal ? ThemeManager.SUCCESS : Colors.mix(color.argb(), 0xFFFFFFFF, 0.45F - 0.35F * strength);
 		ThreadLocalRandom random = ThreadLocalRandom.current();

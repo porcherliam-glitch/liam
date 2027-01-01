@@ -16,7 +16,7 @@ public final class FogModule extends Module {
 	private final ThemedColor color = themedColor();
 
 	public FogModule() {
-		super("fog", "Custom Fog", Category.WORLD, "Farbiger Nebel in der Ferne oder gar keiner.");
+		super("fog", "Fog", Category.WORLD, "Farbiger Nebel in der Ferne oder gar keiner.");
 	}
 
 	public boolean changesColor() {

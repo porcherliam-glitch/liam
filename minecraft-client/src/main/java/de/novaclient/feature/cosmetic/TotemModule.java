@@ -28,7 +28,7 @@ public final class TotemModule extends Module {
 	private final Identifier[] models = Arrays.stream(FILES).map(file -> NovaClient.id("totem_" + file)).toArray(Identifier[]::new);
 
 	public TotemModule() {
-		super("totem_look", "Totem Design", Category.COSMETICS, "Dein Totem sieht aus wie ein Geist, Kristall oder Herz und explodiert in deiner Farbe.");
+		super("totem_look", "Totem Skins", Category.COSMETICS, "Dein Totem sieht aus wie ein Geist, Kristall oder Herz und explodiert in deiner Farbe.");
 	}
 
 	/** Item models that a server sets itself stay as they are. */

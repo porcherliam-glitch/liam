@@ -10,7 +10,7 @@ import net.minecraft.world.phys.EntityHitResult;
 
 public final class FriendsModule extends Module {
 	public FriendsModule() {
-		super("friends", "Freunde", Category.MISC, "Mittlere Maustaste auf einen Spieler: Freund an/aus.");
+		super("friends", "MCFriend", Category.MISC, "Mittlere Maustaste auf einen Spieler: Freund an/aus.");
 		defaults(true, NO_KEY);
 	}
 

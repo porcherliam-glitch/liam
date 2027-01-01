@@ -9,7 +9,9 @@ import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ColorSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
+import de.novaclient.ui.theme.ThemeManager;
 import de.novaclient.util.Targets;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
@@ -30,10 +32,13 @@ public final class EspModule extends Module {
 	private final ColorSetting animalColor = color("animal_color", "Farbe Tiere", 0xFFFFEE55, false);
 
 	public EspModule() {
-		super("esp", "ESP", Category.RENDER, "Spieler und Mobs leuchten durch Wände.");
+		super("esp", "ESP", Category.RENDER, "Spieler und Mobs leuchten durch Wände (PlayerESP, Chams, Glow).");
 	}
 
 	public boolean shows(Entity entity) {
+		if (entity == Minecraft.getInstance().player) {
+			return Modules.SELF_VISUALS.isEnabled() && !Minecraft.getInstance().options.getCameraType().isFirstPerson();
+		}
 		if (!isEnabled() || !(entity instanceof LivingEntity)) {
 			return false;
 		}
@@ -46,7 +51,7 @@ public final class EspModule extends Module {
 
 	/** False for the plain outline of the game. */
 	public boolean hasOwnStyle() {
-		return !style.is("Einfacher Umriss") && (isEnabled() || Modules.ITEM_ESP.isEnabled());
+		return !style.is("Einfacher Umriss") && (isEnabled() || Modules.ITEM_ESP.isEnabled() || Modules.SELF_VISUALS.isEnabled());
 	}
 
 	public void drawSilhouettes(GpuTextureView mask) {
@@ -55,6 +60,9 @@ public final class EspModule extends Module {
 
 	/** Outline color without alpha. */
 	public int color(Entity entity) {
+		if (entity == Minecraft.getInstance().player) {
+			return ThemeManager.primary() & 0xFFFFFF;
+		}
 		ColorSetting color;
 		if (entity instanceof Player player) {
 			color = Targets.isFriend(player) ? friendColor : playerColor;

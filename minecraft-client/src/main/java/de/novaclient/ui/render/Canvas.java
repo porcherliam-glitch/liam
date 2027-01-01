@@ -5,6 +5,8 @@ import java.util.List;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix3x2fStack;
 
@@ -197,6 +199,55 @@ public final class Canvas {
 		shape(centerX - radius, centerY - radius, radius * 2, radius * 2, radius, 0, 0, color, color, color, color);
 	}
 
+	/** A line with round ends in any direction. Not cut off by {@link #pushClip}. */
+	public void line(float fromX, float fromY, float toX, float toY, float thickness, float blur, int color) {
+		color = Colors.fade(color, opacity);
+		float x0 = originX + fromX * scale;
+		float y0 = originY + fromY * scale;
+		float dx = (toX - fromX) * scale;
+		float dy = (toY - fromY) * scale;
+		float length = (float) Math.sqrt(dx * dx + dy * dy);
+		if (length < 1.0E-3F || color >>> 24 == 0) {
+			return;
+		}
+		float halfHeight = thickness * scale / 2;
+		float halfWidth = length / 2 + halfHeight;
+		float softness = blur * scale;
+		float u = halfWidth + 1 + softness;
+		float v = halfHeight + 1 + softness;
+		dx /= length;
+		dy /= length;
+		float middleX = x0 + dx * length / 2;
+		float middleY = y0 + dy * length / 2;
+		int size = Math.round(halfWidth * FIXED) << 16 | Math.round(halfHeight * FIXED) & 0xFFFF;
+		int kind = (Math.round(halfHeight * FIXED) << 4 | ALL) << 16;
+		lineCorner(middleX, middleY, dx, dy, -u, -v, color, size, kind, softness);
+		lineCorner(middleX, middleY, dx, dy, -u, v, color, size, kind, softness);
+		lineCorner(middleX, middleY, dx, dy, u, v, color, size, kind, softness);
+		lineCorner(middleX, middleY, dx, dy, u, -v, color, size, kind, softness);
+	}
+
+	private void lineCorner(float middleX, float middleY, float dx, float dy, float u, float v, int color, int size, int kind, float softness) {
+		batch.vertex((middleX + dx * u - dy * v) / guiScale, (middleY + dy * u + dx * v) / guiScale, u, v, color, size, kind, softness);
+	}
+
+	/** An open arrow head. @param angle 0 points up, clockwise, in radians */
+	public void arrow(float x, float y, float size, float angle, int color) {
+		float sin = (float) Math.sin(angle);
+		float cos = (float) Math.cos(angle);
+		float tipX = x + sin * size * 0.5F;
+		float tipY = y - cos * size * 0.5F;
+		for (int pass = 0; pass < 2; pass++) {
+			for (int side = -1; side <= 1; side += 2) {
+				float localX = side * size * 0.85F;
+				float localY = size * 0.42F;
+				float endX = x + cos * localX - sin * localY;
+				float endY = y + sin * localX + cos * localY;
+				line(tipX, tipY, endX, endY, pass == 0 ? 2.5F : 3.2F, pass == 0 ? 7 : 0, pass == 0 ? Colors.fade(color, 0.6F) : color);
+			}
+		}
+	}
+
 	private void shape(float x, float y, float width, float height, float radius, float thickness, float blur,
 			int topLeft, int topRight, int bottomRight, int bottomLeft) {
 		float left = originX + x * scale;
@@ -307,6 +358,17 @@ public final class Canvas {
 				(cell[0] - Atlas.SPREAD + 1) / Atlas.WIDTH, (cell[1] - Atlas.SPREAD + 1) / Atlas.HEIGHT,
 				(cell[0] + cell[2] + Atlas.SPREAD - 1) / Atlas.WIDTH, (cell[1] + cell[2] + Atlas.SPREAD - 1) / Atlas.HEIGHT,
 				from, middle, to, middle, 0, -1 << 16, 2 * Atlas.SPREAD * texel);
+	}
+
+	/** Draws a whole texture. */
+	public void image(Identifier texture, float x, float y, float width, float height) {
+		flush();
+		Matrix3x2fStack pose = graphics.pose();
+		pose.pushMatrix();
+		pose.translate((originX + x * scale) / guiScale, (originY + y * scale) / guiScale);
+		pose.scale(width * scale / guiScale / 256, height * scale / guiScale / 256);
+		graphics.blit(RenderPipelines.GUI_TEXTURED, texture, 0, 0, 0, 0, 256, 256, 256, 256);
+		pose.popMatrix();
 	}
 
 	/** Draws a game item, including count and durability bar if wanted. */

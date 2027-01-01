@@ -24,8 +24,10 @@ abstract class MouseHandlerMixin {
 	private void nova$mouseButtons(long window, MouseButtonInfo button, int action, CallbackInfo info) {
 		if (action == 1 && minecraft.screen == null && window == minecraft.getWindow().handle()) {
 			Modules.CPS.onMousePress(button.button());
+			Modules.CLICK_PULSE.onPress(button.button());
 			if (button.button() == 2) {
 				Modules.FRIENDS.onMiddleClick(minecraft);
+				Modules.CLICK_ACTION.onMiddleClick(minecraft);
 			}
 		}
 	}

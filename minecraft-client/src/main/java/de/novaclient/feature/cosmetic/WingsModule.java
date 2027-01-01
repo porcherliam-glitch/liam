@@ -26,7 +26,7 @@ public final class WingsModule extends Module implements WorldEffect {
 	private float beat;
 
 	public WingsModule() {
-		super("wings", "Flügel", Category.COSMETICS, "Engels-, Drachen- oder Energieflügel auf deinem Rücken (Außenansicht).");
+		super("wings", "Wings", Category.COSMETICS, "Engels-, Drachen- oder Energieflügel auf deinem Rücken (Außenansicht).");
 	}
 
 	@Override

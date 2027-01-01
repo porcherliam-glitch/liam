@@ -10,20 +10,15 @@ import com.mojang.blaze3d.framegraph.FramePass;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import de.novaclient.Modules;
-import de.novaclient.NovaClient;
 import de.novaclient.fx.Fx;
-import de.novaclient.module.Module;
-import de.novaclient.module.WorldOverlay;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.client.renderer.ShaderManager;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.state.LevelRenderState;
-import net.minecraft.gizmos.Gizmos;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
@@ -73,7 +68,7 @@ abstract class LevelRendererMixin {
 		}
 	}
 
-	// After everything in the world and before lines that show through walls, which empty the depth picture.
+	// After everything in the world and before debug lines of the game, which empty the depth picture.
 	@Inject(method = "addLateDebugPass", at = @At("HEAD"))
 	private void nova$worldEffects(FrameGraphBuilder builder, CameraRenderState camera, GpuBufferSlice fog, Matrix4f view, CallbackInfo info) {
 		FramePass pass = builder.addPass("nova_effects");
@@ -85,29 +80,6 @@ abstract class LevelRendererMixin {
 	private void nova$noClouds(CallbackInfo info) {
 		if (Modules.SKY.hidesClouds()) {
 			info.cancel();
-		}
-	}
-
-	// Lines and boxes added here are drawn in this very frame.
-	@Inject(method = "finalizeGizmoCollection", at = @At("HEAD"))
-	private void nova$worldOverlays(CallbackInfo info) {
-		Minecraft client = Minecraft.getInstance();
-		if (client.player == null || client.level == null) {
-			return;
-		}
-		float partialTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-		try (Gizmos.TemporaryCollection collection = ((LevelRenderer) (Object) this).collectPerFrameGizmos()) {
-			for (Module module : Modules.all()) {
-				if (module.isEnabled() && module instanceof WorldOverlay overlay) {
-					try {
-						overlay.renderWorld(client, partialTick);
-					} catch (RuntimeException exception) {
-						// One broken overlay must not crash the game.
-						NovaClient.LOGGER.error("Overlay of {} failed, switching it off", module.id(), exception);
-						module.setEnabled(false);
-					}
-				}
-			}
 		}
 	}
 }

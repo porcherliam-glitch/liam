@@ -3,11 +3,13 @@ package de.novaclient.ui.clickgui;
 import java.nio.file.Path;
 import java.util.List;
 
+import de.novaclient.Modules;
 import de.novaclient.NovaClient;
 import de.novaclient.config.ClientSettings;
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
 import de.novaclient.ui.anim.Anim;
+import de.novaclient.ui.anim.AnimationManager;
 import de.novaclient.ui.component.NovaScreen;
 import de.novaclient.ui.hudeditor.HudEditorScreen;
 import de.novaclient.ui.render.Canvas;
@@ -17,6 +19,7 @@ import de.novaclient.ui.setting.SettingsGroup;
 import de.novaclient.ui.theme.ThemeManager;
 import de.novaclient.ui.theme.ThemePreset;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
 
 /** The NOVA menu. */
@@ -42,6 +45,8 @@ public final class ClickGuiScreen extends NovaScreen {
 
 	private float left;
 	private float top;
+	private float depthX;
+	private float depthY;
 	private float windowWidth;
 	private float windowHeight;
 
@@ -144,7 +149,20 @@ public final class ClickGuiScreen extends NovaScreen {
 	}
 
 	private void renderWindow(Canvas canvas) {
+		// The plate lies deeper than what is on it, so it moves against the mouse.
+		float shift = Modules.MENU_DEPTH.shift();
+		float wantedX = shift == 0 ? 0 : (float) Mth.clamp((left + windowWidth / 2 - ui.mouseX()) / screenWidth() * 2, -1, 1) * shift;
+		float wantedY = shift == 0 ? 0 : (float) Mth.clamp((top + windowHeight / 2 - ui.mouseY()) / screenHeight() * 2, -1, 1) * shift;
+		float step = 1 - (float) Math.exp(-AnimationManager.delta() * 9);
+		depthX += (wantedX - depthX) * step;
+		depthY += (wantedY - depthY) * step;
 		float radius = ThemeManager.radius();
+		if (shift > 0) {
+			canvas.shadow(left + depthX * 2.2F, top + 24 + depthY * 2.2F, windowWidth, windowHeight, radius, 70, 0xA0000000);
+			canvas.rect(left + depthX, top + depthY, windowWidth, windowHeight, radius, Colors.fade(Colors.mix(ThemeManager.background(), ThemeManager.accent(0), 0.16F), 0.85F));
+			canvas.outlineGradient(left + depthX, top + depthY, windowWidth, windowHeight, radius, canvas.hairline(), Colors.fade(ThemeManager.accent(0), 0.55F),
+					Colors.fade(ThemeManager.accent(1), 0.35F));
+		}
 		float opacity = ClientSettings.INSTANCE.opacity();
 		canvas.shadow(left, top + 20, windowWidth, windowHeight, radius, 60, 0xB0000000);
 		canvas.shadow(left + 40, top + 10, windowWidth - 80, windowHeight - 20, radius, 70, Colors.fade(ThemeManager.accent(0), 0.13F));

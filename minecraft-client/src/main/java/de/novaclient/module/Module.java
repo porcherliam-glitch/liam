@@ -4,11 +4,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import de.novaclient.setting.ActionSetting;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ColorSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
 import de.novaclient.setting.Setting;
+import de.novaclient.setting.TextSetting;
 import de.novaclient.ui.input.KeyState;
 import net.minecraft.client.Minecraft;
 
@@ -22,6 +24,7 @@ public abstract class Module {
 	private final Category category;
 	private final List<Setting<?>> settings = new ArrayList<>();
 	private boolean enabled;
+	private List<String> otherNames = List.of();
 	private boolean favorite;
 	private int key = NO_KEY;
 	private boolean enabledByDefault;
@@ -70,6 +73,15 @@ public abstract class Module {
 
 	protected final ColorSetting color(String settingId, String title, int value, boolean transparency) {
 		return register(new ColorSetting(settingId, title, value, transparency));
+	}
+
+	protected final TextSetting text(String settingId, String title, String value, String hint) {
+		return register(new TextSetting(settingId, title, value, hint));
+	}
+
+	/** A button in the settings. */
+	protected final ActionSetting action(String settingId, String title, Runnable action) {
+		return register(new ActionSetting(settingId, title, action));
 	}
 
 	/** A color that follows the theme until the user picks another one. */
@@ -135,6 +147,16 @@ public abstract class Module {
 
 	public final void toggle() {
 		setEnabled(!enabled);
+	}
+
+	/** Other names people know this module by. The search finds them too. */
+	public final Module also(String... names) {
+		otherNames = List.of(names);
+		return this;
+	}
+
+	public final List<String> otherNames() {
+		return otherNames;
 	}
 
 	public final boolean isFavorite() {

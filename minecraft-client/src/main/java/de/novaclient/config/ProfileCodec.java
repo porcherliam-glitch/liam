@@ -6,6 +6,7 @@ import de.novaclient.Modules;
 import de.novaclient.NovaClient;
 import de.novaclient.module.HudModule;
 import de.novaclient.module.Module;
+import de.novaclient.setting.ActionSetting;
 import de.novaclient.setting.Setting;
 
 /** Turns the state of all modules into JSON and back. */
@@ -71,7 +72,9 @@ final class ProfileCodec {
 	static JsonObject writeSettings(Module module) {
 		JsonObject settings = new JsonObject();
 		for (Setting<?> setting : module.settings()) {
-			settings.add(setting.id(), setting.toJson());
+			if (!(setting instanceof ActionSetting)) {
+				settings.add(setting.id(), setting.toJson());
+			}
 		}
 		return settings;
 	}

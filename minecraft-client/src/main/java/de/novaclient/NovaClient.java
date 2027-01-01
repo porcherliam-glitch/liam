@@ -10,6 +10,7 @@ import de.novaclient.ui.HudRenderer;
 import de.novaclient.ui.clickgui.ClickGuiScreen;
 import de.novaclient.ui.component.Toasts;
 import de.novaclient.ui.render.UiPipeline;
+import de.novaclient.util.Miner;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -54,10 +55,11 @@ public final class NovaClient implements ClientModInitializer {
 		});
 
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {
-			boolean inWorld = client.player != null && client.level != null && client.gameMode != null;
+			Miner.tick();
 			for (Module module : Modules.all()) {
 				module.alwaysTick(client);
-				if (inWorld && module.isEnabled()) {
+				// Asked again for every module, because one of them may leave the world.
+				if (module.isEnabled() && client.player != null && client.level != null && client.gameMode != null) {
 					module.onTick(client);
 				}
 			}
@@ -77,7 +79,15 @@ public final class NovaClient implements ClientModInitializer {
 			if (world.isClientSide()) {
 				Minecraft client = Minecraft.getInstance();
 				Modules.TARGET_HUD.setTarget(entity);
+				if (Modules.HIT_SELECT.blocks(entity)) {
+					return InteractionResult.FAIL;
+				}
 				Modules.W_TAP.onAttack(client);
+				Modules.TOTEM_HIT.onAttack();
+				Modules.KB_DISPLACEMENT.beforeAttack(client, entity);
+				Modules.CRITICALS.beforeAttack(client, entity);
+				Modules.MACE_EXPLOIT.beforeAttack(client, entity);
+				Modules.CRYSTAL_OPTIMIZER.onAttack(entity);
 				Combat.onAttack(client, entity);
 			}
 			return InteractionResult.PASS;
@@ -85,6 +95,7 @@ public final class NovaClient implements ClientModInitializer {
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			if (!overlay) {
 				Modules.AUTO_GG.onGameMessage(message.getString());
+				Modules.AUTO_TPA.onMessage(message.getString());
 			}
 		});
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> config.close());

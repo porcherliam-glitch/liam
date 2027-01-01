@@ -1,5 +1,6 @@
 package de.novaclient.fx;
 
+import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -20,7 +21,13 @@ public enum Model3d {
 	/** Simple versions for particles, which are small but many. */
 	SNOWFLAKE_SMALL, HEART_SMALL, STAR_SMALL, BUBBLE_SMALL, PETAL_SMALL, CUBE_SMALL, GHOST_SMALL,
 	FEATHER_WING, FEATHER_WING_RIGHT, DRAGON_WING, DRAGON_WING_RIGHT,
-	CROWN, HORNS, CAT_EARS, HALO, STRAW_HAT, WIZARD_HAT;
+	CROWN, HORNS, CAT_EARS, HALO, STRAW_HAT, WIZARD_HAT,
+	KATANA, ROYAL_SWORD, NOVA_BLADE, DRAGON_SWORD, ICE_SWORD, LASER_SWORD, SCYTHE, BLOSSOM_SWORD,
+	/** Turns around an end crystal. */
+	ORBIT_RING,
+	COIN,
+	/** Like the flame, but without a face. */
+	FIRE;
 
 	static final VertexFormat FORMAT = VertexFormat.builder()
 			.add("Position", VertexFormatElement.POSITION)
@@ -60,7 +67,7 @@ public enum Model3d {
 		int glass;
 		float scale;
 		float textureScale;
-		try (DataInputStream header = new DataInputStream(new java.io.ByteArrayInputStream(bytes))) {
+		try (DataInputStream header = new DataInputStream(new ByteArrayInputStream(bytes))) {
 			count = header.readInt();
 			solid = header.readInt();
 			fur = header.readInt();

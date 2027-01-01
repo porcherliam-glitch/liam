@@ -24,6 +24,8 @@ ICONS = {
     'star': (('star',), 0.15, -0.35, 0.0, 0.96, 0xFFC04D, 1.3),
     'planet': (('planet', 'planet_ring'), 0.42, 0.2, 0.38, 0.86, 0x3FC8B8, 1.3),
 }
+# Swords stand on their grip and lie diagonally in the picture.
+SWORDS = ('katana', 'royal_sword', 'nova_blade', 'dragon_sword', 'ice_sword', 'laser_sword', 'scythe', 'blossom_sword')
 
 context = moderngl.create_standalone_context(libgl='libGL.so.1', libx11='libX11.so.6')
 shaders = ROOT / 'shaders' / 'core'
@@ -59,7 +61,14 @@ def load(name):
                                 context.buffer(index.tobytes()), skip_errors=True)
 
 
+for name in SWORDS:
+    ICONS[name] = ((name,), 0.0, 0.0, -math.pi / 4, 1.80, 0x9565FF, 1.3)
+# The blade of the scythe would reach out of the picture on the other side.
+ICONS['scythe'] = (('scythe',), 0.0, math.pi, math.pi / 4, 1.56, 0x9565FF, 1.3)
+
 for icon, (models, rx, ry, rz, scale, color, time) in ICONS.items():
+    sword = icon in SWORDS
+    file = icon if sword else 'totem_' + icon
     pixels = SIZE * SMOOTH
     texture, depth = context.texture((pixels, pixels), 4), context.depth_texture((pixels, pixels))
     screen = context.framebuffer([texture], depth)
@@ -74,6 +83,8 @@ for icon, (models, rx, ry, rz, scale, color, time) in ICONS.items():
     view = np.eye(4)
     view[2, 3] = -4.7
     size = np.diag([scale, scale, scale, 1])
+    if sword:
+        size[1, 3] = -scale * 0.72
     rgb = [(color >> shift & 255) / 255 for shift in (16, 8, 0)]
     free = place.T.copy()
     free[3] = (0, 0, 0, 1)
@@ -87,10 +98,18 @@ for icon, (models, rx, ry, rz, scale, color, time) in ICONS.items():
     small[..., :3] = np.where(alpha > 0.01, small[..., :3] / np.maximum(alpha, 0.01), 0)
     # Items have hard edges in the game.
     small[..., 3:] = alpha > 0.45
-    for folder, name, text in (('items', f'totem_{icon}.json', {'model': {'type': 'minecraft:model', 'model': f'novaclient:item/totem_{icon}'}}),
-                               ('models/item', f'totem_{icon}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'novaclient:item/totem_{icon}'}})):
+    if icon == 'laser_sword':
+        # Its light becomes an edge in its color.
+        solid = small[..., 3] > 0.5
+        bright = solid & (small[..., :3].min(-1) > 0.85)
+        near = np.zeros_like(solid)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            near |= np.roll(bright, (dy, dx), (0, 1))
+        small[near & ~solid] = (0.62, 0.42, 1, 1)
+    for folder, name, text in (('items', f'{file}.json', {'model': {'type': 'minecraft:model', 'model': f'novaclient:item/{file}'}}),
+                               ('models/item', f'{file}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'novaclient:item/{file}'}})):
         (ROOT / folder).mkdir(parents=True, exist_ok=True)
         (ROOT / folder / name).write_text(json.dumps(text, indent=2) + '\n')
     (ROOT / 'textures' / 'item').mkdir(parents=True, exist_ok=True)
-    Image.fromarray((np.clip(small, 0, 1) * 255).round().astype('u1'), 'RGBA').save(ROOT / 'textures' / 'item' / f'totem_{icon}.png')
+    Image.fromarray((np.clip(small, 0, 1) * 255).round().astype('u1'), 'RGBA').save(ROOT / 'textures' / 'item' / f'{file}.png')
     print(icon)

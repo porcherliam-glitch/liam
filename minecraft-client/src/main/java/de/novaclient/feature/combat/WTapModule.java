@@ -9,7 +9,7 @@ public final class WTapModule extends Module {
 	private int ticks;
 
 	public WTapModule() {
-		super("w_tap", "W-Tap", Category.COMBAT, "Mehr Rückstoß: lässt nach einem Treffer kurz W los.");
+		super("w_tap", "W Tap", Category.COMBAT, "Mehr Rückstoß: lässt nach einem Treffer kurz W los.");
 	}
 
 	public void onAttack(Minecraft client) {

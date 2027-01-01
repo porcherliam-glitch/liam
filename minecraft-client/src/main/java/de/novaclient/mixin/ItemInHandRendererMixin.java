@@ -3,6 +3,7 @@ package de.novaclient.mixin;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import de.novaclient.Modules;
+import de.novaclient.fx.HeldItems;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -35,6 +36,11 @@ abstract class ItemInHandRendererMixin {
 			ItemStack stack, float equip, PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo info) {
 		pose.pushPose();
 		Modules.VIEW_MODEL.apply(pose, hand);
+		if (hand == InteractionHand.MAIN_HAND) {
+			Modules.OLD_HITTING.apply(pose);
+			Modules.SWORD_INSPECT.apply(pose);
+		}
+		HeldItems.onHand(pose.last().pose(), hand == InteractionHand.MAIN_HAND, (hand == InteractionHand.MAIN_HAND) == (player.getMainArm() == HumanoidArm.RIGHT));
 	}
 
 	@Inject(method = "renderArmWithItem", at = @At("RETURN"))

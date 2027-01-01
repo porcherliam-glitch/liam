@@ -12,6 +12,7 @@ import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
 import de.novaclient.ui.render.Colors;
 import de.novaclient.ui.theme.ThemeManager;
+import org.joml.Vector3f;
 
 /** Replaces the sky of the game. */
 public final class SkyModule extends Module {
@@ -28,14 +29,15 @@ public final class SkyModule extends Module {
 	private final BoolSetting noClouds = bool("no_clouds", "Wolken ausblenden", true);
 
 	public SkyModule() {
-		super("sky", "Custom Sky", Category.WORLD, "Eigener Himmel: Nebel, Polarlicht, Galaxie, Schwarzes Loch und mehr.");
+		super("sky", "CustomSky", Category.WORLD, "Eigener Himmel: Nebel, Polarlicht, Galaxie, Schwarzes Loch und mehr.");
 	}
 
 	private SkyStyle style() {
 		return SkyStyle.values()[style.index()];
 	}
 
-	private int top() {
+	/** Color right above you. */
+	public int top() {
 		return switch (colors.index()) {
 			case 1 -> Colors.mix(0xFF04040A, ThemeManager.primary(), style().ordinal() >= SkyStyle.DREAM.ordinal() ? 0.55F : 0.10F);
 			case 2 -> ownTop.argb();
@@ -62,6 +64,21 @@ public final class SkyModule extends Module {
 	public void draw() {
 		int detail = quality.is("Hoch") ? 5 : quality.is("Mittel") ? 4 : 3;
 		SkyPainter.draw(style(), top(), horizon(), accent(), speed.asFloat() / 100, brightness.asFloat() / 100, detail, stars.asFloat() / 100, quality.is("Niedrig"));
+	}
+
+	/** Direction of the brightest place in the sky, or null if there is none. */
+	public Vector3f sun() {
+		return switch (style()) {
+			case RETRO_SUN -> new Vector3f(0, 0.17F, -1).normalize();
+			case GRADIENT -> new Vector3f(0, 0.10F, -1).normalize();
+			case BLACK_HOLE -> new Vector3f(0.25F, 0.48F, -1).normalize();
+			case DREAM -> new Vector3f(0.6F, 0.35F, -0.7F).normalize();
+			default -> null;
+		};
+	}
+
+	public int sunColor() {
+		return accent();
 	}
 
 	public boolean changesFog() {

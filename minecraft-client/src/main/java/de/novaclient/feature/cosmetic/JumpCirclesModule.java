@@ -34,7 +34,7 @@ public final class JumpCirclesModule extends Module implements WorldEffect {
 	private boolean wasOnGround = true;
 
 	public JumpCirclesModule() {
-		super("jump_circles", "Jump Circles", Category.COSMETICS, "Leuchtende Kreise am Boden, wenn du springst.");
+		super("jump_circles", "JumpFX", Category.COSMETICS, "Leuchtende Kreise am Boden, wenn du springst.");
 	}
 
 	@Override

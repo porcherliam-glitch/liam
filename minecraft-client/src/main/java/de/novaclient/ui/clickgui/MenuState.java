@@ -91,6 +91,7 @@ final class MenuState {
 		String needle = query.strip().toLowerCase(Locale.ROOT);
 		return module.name().toLowerCase(Locale.ROOT).contains(needle)
 				|| module.description().toLowerCase(Locale.ROOT).contains(needle)
+				|| module.otherNames().stream().anyMatch(name -> name.toLowerCase(Locale.ROOT).contains(needle))
 				|| module.category().title().toLowerCase(Locale.ROOT).startsWith(needle);
 	}
 

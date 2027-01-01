@@ -18,7 +18,7 @@ public final class CapeModule extends Module {
 	private final ClientAsset.Texture[] textures = new ClientAsset.Texture[FILES.length];
 
 	public CapeModule() {
-		super("cape", "Umhang", Category.COSMETICS, "Sieben eigene Umhänge (nur für dich sichtbar).");
+		super("cape", "Capes", Category.COSMETICS, "Sieben eigene Umhänge (nur für dich sichtbar).");
 		for (int i = 0; i < FILES.length; i++) {
 			Identifier path = NovaClient.id("textures/cape/" + FILES[i] + ".png");
 			textures[i] = new ClientAsset.ResourceTexture(path, path);

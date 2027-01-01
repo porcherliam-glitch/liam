@@ -25,7 +25,7 @@ public final class TargetHudModule extends HudModule {
 	private final Anim lostHealth = new Anim(1);
 
 	public TargetHudModule() {
-		super("target_hud", "Ziel-Anzeige", "Name und Leben deines Gegners.", 0.66, 0.62, true);
+		super("target_hud", "TargetHUD", "Name und Leben deines Gegners.", 0.66, 0.62, true);
 	}
 
 	/** Called for every attack and by the combat modules. */

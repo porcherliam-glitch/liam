@@ -1,0 +1,98 @@
+package de.novaclient.feature.cosmetic;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import de.novaclient.NovaClient;
+import de.novaclient.module.Category;
+import de.novaclient.module.Module;
+import de.novaclient.setting.BoolSetting;
+import de.novaclient.setting.ModeSetting;
+import de.novaclient.ui.component.Toasts;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.core.ClientAsset;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.entity.player.PlayerSkin;
+
+/** Another skin on your screen. */
+public final class SkinModule extends Module {
+	private static final String[] FILES = {"steve", "alex", "ari", "efe", "kai", "makena", "noor", "sunny", "zuri"};
+
+	private final boolean protect;
+	private final ModeSetting skin;
+	private final BoolSetting slim;
+	private final BoolSetting self;
+	private Identifier own;
+
+	/** @param protect hides the skins of other players */
+	public SkinModule(boolean protect) {
+		super(protect ? "skin_protect" : "skin_changer", protect ? "SkinProtect" : "Skin Changer", protect ? Category.RENDER : Category.COSMETICS,
+				protect ? "Zeigt bei allen Spielern einen Standard-Skin." : "Neun Skins zur Auswahl oder deine eigene Skin-Datei (nur für dich sichtbar).");
+		this.protect = protect;
+		skin = protect ? null : mode("skin", "Skin", "Steve", "Alex", "Ari", "Efe", "Kai", "Makena", "Noor", "Sunny", "Zuri", "Eigene Datei");
+		slim = protect ? null : bool("slim", "Schmale Arme", false);
+		self = protect ? bool("self", "Auch bei dir", false) : null;
+		if (!protect) {
+			action("open", "Ordner für skin.png öffnen", () -> {
+				try {
+					Files.createDirectories(file().getParent());
+				} catch (IOException exception) {
+					NovaClient.LOGGER.warn("Could not create the folder", exception);
+				}
+				Util.getPlatform().openPath(file().getParent());
+			});
+			action("reload", "skin.png neu laden", this::load);
+		}
+	}
+
+	private static Path file() {
+		return Minecraft.getInstance().gameDirectory.toPath().resolve("config/novaclient/skin.png");
+	}
+
+	private void load() {
+		own = null;
+		try (var stream = Files.newInputStream(file())) {
+			var image = NativeImage.read(stream);
+			if (image.getWidth() != 64 || image.getHeight() != 64) {
+				image.close();
+				Toasts.error(name(), "Die Datei muss 64 x 64 Bildpunkte groß sein");
+				return;
+			}
+			Identifier id = NovaClient.id("own_skin");
+			Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "NOVA skin", image));
+			own = id;
+			Toasts.success(name(), "Skin geladen");
+		} catch (IOException exception) {
+			Toasts.error(name(), "Lege skin.png in den Ordner config/novaclient");
+		}
+	}
+
+	@Override
+	public void onTick(Minecraft client) {
+		if (!protect && own == null && skin.index() == FILES.length && client.player.tickCount % 200 == 0 && Files.exists(file())) {
+			load();
+		}
+	}
+
+	public PlayerSkin dress(PlayerSkin original, boolean you) {
+		if (!isEnabled() || protect && you && !self.on() || !protect && !you) {
+			return original;
+		}
+		boolean narrow = !protect && slim.on();
+		Identifier path;
+		if (!protect && skin.index() == FILES.length) {
+			if (own == null) {
+				return original;
+			}
+			path = own;
+		} else {
+			path = Identifier.withDefaultNamespace("textures/entity/player/" + (narrow ? "slim/" : "wide/") + FILES[protect ? 0 : skin.index()] + ".png");
+		}
+		return new PlayerSkin(new ClientAsset.ResourceTexture(path, path), original.cape(), original.elytra(), narrow ? PlayerModelType.SLIM : PlayerModelType.WIDE, original.secure());
+	}
+}

@@ -23,7 +23,6 @@ public final class ClientSettings extends Module {
 	private final BoolSetting animations = bool("animations", "Animationen", true);
 	private final NumberSetting animationSpeed = number("animation_speed", "Animations-Tempo", 1, 0.5, 2, 0.1);
 	private final BoolSetting notifications = bool("notifications", "Meldungen im Spiel", true);
-	private final BoolSetting titleBackground = bool("title_background", "Eigener Startbildschirm", true);
 	private final BoolSetting menuSounds = bool("menu_sounds", "Töne im Menü", true);
 	private final NumberSetting menuVolume = number("menu_volume", "Lautstärke der Töne (%)", 50, 5, 100, 5);
 	private final BoolSetting autosave = bool("autosave", "Automatisch speichern", true);
@@ -40,7 +39,7 @@ public final class ClientSettings extends Module {
 
 	/** The rows of the two settings boxes in the menu. */
 	public Setting<?>[] lookSettings() {
-		return new Setting<?>[] {primary, secondary, background, opacity, cornerRadius, blur, titleBackground};
+		return new Setting<?>[] {primary, secondary, background, opacity, cornerRadius, blur};
 	}
 
 	public Setting<?>[] behaviourSettings() {
@@ -93,14 +92,6 @@ public final class ClientSettings extends Module {
 
 	public boolean notifications() {
 		return notifications.on();
-	}
-
-	public boolean titleBackground() {
-		return titleBackground.on();
-	}
-
-	public void disableTitleBackground() {
-		titleBackground.set(false);
 	}
 
 	public boolean menuSounds() {

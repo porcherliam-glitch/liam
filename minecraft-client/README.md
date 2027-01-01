@@ -1,13 +1,13 @@
 # NOVA Client (Minecraft Java 1.21.11)
 
-Ein eigener Client als **Fabric-Mod**: 81 Module, eine eigene Oberfläche, viele visuelle Effekte, ein HUD-Editor und Profile.
+Ein eigener Client als **Fabric-Mod**: 257 Module, eine eigene Oberfläche, viele visuelle Effekte, ein HUD-Editor und Profile.
 
 ## Installieren (Windows)
 
 1. **Fabric installieren:** Auf <https://fabricmc.net/use/installer/> den Installer für Windows laden, starten, als Minecraft-Version **1.21.11** wählen und auf „Installieren“ klicken. Der Minecraft-Launcher sollte dabei geschlossen sein.
 2. **Fabric API laden:** Auf <https://modrinth.com/mod/fabric-api> die Datei für **1.21.11** herunterladen.
 3. **Mods-Ordner öffnen:** `Windows-Taste + R` drücken, `%appdata%\.minecraft` eingeben, Enter. Dort den Ordner `mods` öffnen (falls er fehlt: neu anlegen).
-4. **Beide Dateien hineinkopieren:** die Fabric API und `nova-client-1.21.11-0.4.0.jar`.
+4. **Beide Dateien hineinkopieren:** die Fabric API und `nova-client-1.21.11-0.5.0.jar`.
 5. **Alte Version löschen:** Liegt im Ordner noch eine ältere `nova-client`-Datei oder eine, die mit `liamclient` beginnt, bitte löschen. Es darf nur eine davon im Ordner sein. Deine Einstellungen bleiben erhalten.
 6. Im Minecraft-Launcher das Profil **fabric-loader-1.21.11** auswählen und spielen.
 
@@ -26,7 +26,7 @@ Ein eigener Client als **Fabric-Mod**: 81 Module, eine eigene Oberfläche, viele
 - **Klick auf die Karte:** Einstellungen öffnen
 - **Tastatur-Symbol** auf der Karte: eigene Taste festlegen. Esc entfernt die Taste.
 - **Stern:** Favorit
-- **Einfach lostippen:** Module nach Name oder Beschreibung suchen. Ein Klick auf eine Kategorie grenzt die Suche ein.
+- **Einfach lostippen:** Module nach Name, Beschreibung oder anderen bekannten Namen suchen. Ein Klick auf eine Kategorie grenzt die Suche ein.
 - **Kleiner Pfeil** neben einer Einstellung: nur diesen Wert zurücksetzen
 - **Obere Leiste ziehen:** Fenster verschieben
 
@@ -64,48 +64,82 @@ Alle Effekte siehst nur du. Farben folgen dem Theme, oder du wählst eigene.
 
 | Modul | Was es macht |
 |---|---|
-| **Custom Sky** | 8 Himmel: Nebel, Polarlicht, Galaxie, Retro-Sonne, Schwarzes Loch, Gewitter, Traumwolken, Farbverlauf |
-| **World Particles** | Schnee, Glühwürmchen, Blütenblätter, Sterne, Herzen, Blasen oder Glut in der Luft |
-| **Custom Fog** | Farbiger Nebel oder gar keiner |
-| **Shader Look** | Leuchten, Farben, Kontrast und fertige Looks wie Kino oder Traum |
-| **Motion Blur** | Weiche Bewegungen |
-| **ESP** | Gegner leuchten durch Wände, auch als Hologramm, Nebel oder Glas |
-| **Hand Glow** | Deine Hand und dein Item leuchten, mit denselben Mustern |
-| **Hüte** | Strohhut, Krone, Heiligenschein, Hörner, Katzenohren, Zauberhut (3D-Modelle) |
-| **Flügel** | Engel, Drache und zweimal Energie (3D-Modelle, schlagen beim Springen) |
-| **Begleiter** | Geist, Flamme, Planet oder Kristall folgt dir |
-| **Umhang** | 7 eigene Motive, auch auf der Elytra |
-| **HitFX, Hit Sounds** | Herzen, Kristalle, Geister und mehr bei Treffern, dazu 10 Töne |
-| **Damage Numbers** | Schaden als Zahl |
-| **Kill Effect** | Blitz, Seele, Explosion, Sternenregen oder Magiekreis |
-| **Target Ring** | Ring, Magiekreis, Lichter, Kristall oder Rahmen bei deinem Gegner |
-| **Totem Design** | 6 eigene Totems und ein eigener Effekt beim Auslösen |
-| **Nametags** | Namensschilder mit Leben und Entfernung |
-| **ViewModel** | Position der Hand und 6 Schlag-Animationen |
+| **Sword Models** | 8 Schwerter als 3D-Modell: Nova-Klinge, Katana, Drachenschwert, Eisklinge, Laserschwert, Königsschwert, Seelensense, Kirschblüte |
+| **Astral Weapon Trails** | Leuchtspur beim Zuschlagen: Lichtbogen, Feuer, Regenbogen oder feine Linie |
+| **Old Hitting, Sword Inspect** | Schwert blocken wie in der 1.8 und das Schwert von allen Seiten ansehen |
+| **Flame Hands, EchoHand, Hand Chams** | Brennende Hände, leuchtende Nachbilder, leuchtende Hand mit Muster |
+| **Wet / Snow / Dark Ground** | Pfützen, in denen sich alles spiegelt, Schnee oder ein Neon-Raster auf dem Boden |
+| **Realistic Water, Waving Foliage** | Wasser mit Wellen und Spiegelungen, Pflanzen bewegen sich im Wind |
+| **Shader Light** | Schatten in Ecken und Sonnenstrahlen |
+| **CustomSky, Menu Background** | 8 Himmel: Nebel, Polarlicht, Galaxie, Retro-Sonne, Schwarzes Loch, Gewitter, Traumwolken, Farbverlauf |
+| **Celestial Weather, Line Glyphs, Ambient Particles** | Sternschnuppen, leuchtende Zeichen in der Luft, Schnee, Glühwürmchen und mehr |
+| **Crystal View** | Endkristalle als Edelstein, Planet, Stern oder Herz mit Ringen |
+| **Pearl Particles, Item Physic** | Leuchtspur hinter Perlen und Pfeilen, Items liegen flach am Boden |
+| **Emotes, Idle Emote, Walk Style** | Winken, tanzen, Dab und mehr, eigene Pausen-Bewegungen und Gangarten |
+| **Player Model, Headless Korblox, Skin Changer** | Andere Körperform, Outfit ohne Kopf, 9 Skins oder deine eigene Skin-Datei |
+| **China Hat, Wings, Pets, Capes** | Hüte, Flügel, Begleiter (auch eine Krypto-Münze) und 7 Umhänge |
+| **HitFX, KillFX, Damage Markers, TargetAura, Hit Sounds** | Treffer, Schaden, besiegte Gegner und dein Ziel werden schön angezeigt |
+| **Totem Skins** | 6 eigene Totems mit eigenem Effekt beim Auslösen |
+| **Island Lyrics, WorldLyrics, Music Player** | Deine Lieder (.ogg) mit Songtext (.lrc) als Insel oben oder groß in der Welt |
 
-Hüte, Flügel und Umhang siehst du in der Außenansicht (Taste F5).
+Hüte, Flügel, Umhang, Emotes und Skins siehst du in der Außenansicht (Taste F5).
 
-**Zu wenig FPS?** Im Modul „Custom Sky“ die Qualität auf „Niedrig“ stellen, dann „Shader Look“ und „Motion Blur“ ausschalten. Den Hintergrund im Startbildschirm und die Töne im Menü schaltest du unter **Settings** ab.
+**Zu wenig FPS?** Im Modul „CustomSky“ die Qualität auf „Niedrig“ stellen, dann „Shader Light“, „Realistic Water“, „Shader Look“ und „Motion Blur“ ausschalten. Das Modul „Performance“ schaltet außerdem teure Details vom Spiel ab.
+
+## Module mit eigener Taste
+
+Diese Module tun beim Drücken der Taste genau eine Sache. Leg die Taste auf der Karte mit dem Tastatur-Symbol fest:
+AutoCart, Auto Hit Crystal, Lunge Swap, Rod Swap, Auto Aggro Pearl, Auto Pearl Catch, Auto Elytra Swap, Wind Charge Hop, Home Macro, Anti Ghost, Relog, Sword Inspect, Minispiele.
+
+## Module, die etwas von dir brauchen
+
+| Modul | Was zu tun ist |
+|---|---|
+| **Build Recorder und Printer** | Build Recorder einschalten, bauen, ausschalten. Dann woanders hinschauen und Printer einschalten. |
+| **Auto Hotbar** | Hotbar einräumen und in den Einstellungen auf „Jetzige Hotbar merken“ klicken |
+| **Waypoints, Base Alert** | In den Einstellungen auf den Knopf „hier setzen“ klicken |
+| **Auto Elytra Pilot** | Ziel eintragen, zum Beispiel `1000 -500`, Elytra anziehen, Raketen in die Hotbar |
+| **SpecialItemBuyer, AutoAuctionFlipper** | Item und Höchstpreis eintragen (zum Beispiel `elytra` und `50k`), dann das Auktionshaus öffnen |
+| **Auto Sell, Order Dropper, Bone Dropper** | Items eintragen, zum Beispiel `bone, arrow`, oder das Item in die Hand nehmen |
+| **Music Player** | Lieder als `.ogg` in den Ordner legen, den der Knopf öffnet. Songtext: gleiche Datei mit Endung `.lrc` |
+| **Skin Changer** | Für einen eigenen Skin `skin.png` (64 x 64) in den Ordner legen, den der Knopf öffnet |
+| **Discord Activity** | Auf <https://discord.com/developers/applications> kostenlos eine Anwendung anlegen und ihre „Application ID“ eintragen |
 
 ## Module
 
 | Kategorie | Module |
 |---|---|
-| Combat | Aura, TriggerBot, Aim Assist, AutoClicker, AutoTotem, AutoArmor, AutoWeapon, Shield Breaker, W-Tap |
-| Movement | Auto Sprint, Fly, Speed, Step, InventoryMove, ElytraFly, Auto Parkour |
-| Player | AutoEat, AutoTool, AutoRespawn, AutoReconnect, AutoDisconnect |
-| Render | ESP, ItemESP, Tracers, Trajectories, Fullbright, Zoom, Freecam, Freelook, Removals, Eigenes Fadenkreuz, Block Overlay, Todespunkt, Nametags, Shader Look, Motion Blur |
-| World | Custom Sky, World Particles, Custom Fog, StorageESP, XRay, Scaffold, ChestStealer, NoWeather, TimeChanger |
-| Exploits | NoFall, NoSlow, HitBoxes, Fast Use, No Break Delay, No Jump Delay |
-| Misc | Freunde, Auto GG |
-| HUD | Info-Leiste, Aktive Module, Tastenanzeige, Koordinaten, FPS, CPS, Uhr, Server-Info, Tastenliste, Effekte, Rüstung, Ziel-Anzeige, Tempo, Inventar |
-| Cosmetics | Hüte, Flügel, Umhang, Begleiter, HitFX, Hit Sounds, Damage Numbers, Kill Effect, Target Ring, Totem Design, Jump Circles, Player Trail, Hand Glow, ViewModel |
+| Combat | Aura, TriggerBot, Aim Assist, AutoClicker, AutoTotem, AutoArmor, AutoWeapon, Shield Breaker, W Tap, Aim Lock, AutoCrystal, Anchor Macro, Crystal Optimizer, Criticals, Reach, AntiKnockback, Jump Reset, Auto Bow, Auto Shield, AutoGap, AutoPot, Auto XP, AutoTrap, Mace, HoverTotem, Silent Aim, AutoAnchor, Safe Anchor, Crystal Macro, Auto Hit Crystal, Obsidian Optimizer, AutoCart, Cart Refill, AutoWeb, AntiTrap, Anti Web, Backtrack, Fake Lag, Custom Rotations, Elytra Mace, MaceExploit, Lunge Swap, Rod Swap, KB Displacement, Hit Select, Ignore NPCs, Spin Bot, Totem Hit, Auto Inventory Totem, Trident Assist, Auto Hotbar, Auto Aggro Pearl |
+| Movement | Auto Sprint, Fly, Speed, Step, InventoryMove, ElytraFly, Auto Parkour, Jesus, Boat Fly, EntitySpeed, Timer, AirStuck, Null Move, Auto MLG, Target Strafe, ElytraHelper, Auto Elytra Swap, Wind Charge Hop, Auto Pearl Catch, Clutch, ElytraMotion, Trident Boost, Perfect Wind Charge |
+| Player | AutoEat, AutoTool, AutoRespawn, AutoReconnect, AutoDisconnect, Auto Farm, Auto Fish, Nuker, Auto Tunnel, InvCleaner, Refill, Air Place, Home Macro, Speed Mine, Bedwars Breaker, IgnoreEntity, Click Action, Auto Crafting, Auto Drain, Auto Snatch, Build Recorder, Printer, Anti Ghost, Relog |
+| Render | ESP, ItemESP, Tracers, Trajectories, Fullbright, Zoom, Freecam, Freelook, Removals, CustomCrosshair, Block Overlay, Todespunkt, Nametags, Shader Look, Motion Blur, Shader Light, BlockESP, Waypoints, Logout Spots, Sound ESP, TNT Timer, Light Debug, Holes ESP, Custom FOV, Stretched Res, SmoothCamera, Custom Chat, Hide Armour, Pearl Prediction, Firework Spots, Custom Flame, No Flame, Heat Color, SkinProtect, No Explosions, No Block Rotation |
+| World | CustomSky, Ambient Particles, Fog, StorageESP, XRay, Scaffold, ChestStealer, NoWeather, TimeChanger, Wet Ground, Snow Ground, Dark Ground, WorldColor, Water Color, Realistic Water, WeatherChanger, WeatherNotifier |
+| Finder | Base Finder, Netherite Finder, SpawnerFinder, Amethyst Finder, Anchor Hunter, SusChunkFinder, Motion Scanner, Player Scanner, Deep Player Finder, TraderFinder, Elytra Finder, LootESP |
+| Bots | PvP Bot, AutoMine, Auto Area Miner, Auto Ore Miner, Tree Farmer, Auto Builder, Auto Elytra Pilot, Villager Trader, SpecialItemBuyer, AutoAuctionFlipper, Auto Sell, Order Dropper, Bone Dropper, SpawnerProtect, Base Alert, Auto TPA, Auto Promo |
+| Exploits | NoFall, NoSlowdown, HitBoxes, Fast Use, No Break Delay, No Jump Delay |
+| Misc | MCFriend, Auto GG, Fake Player, Performance, Name Protect, Fake Friends, Fake FPS, Name Changer, Menu Background, Music Player, WorldLyrics, Bass Booster, 3D UI, Minispiele, Discord Activity |
+| HUD | Info-Leiste, Aktive Module, Tastenanzeige, Koordinaten, FPS, CPS, Uhr, Server-Info, Tastenliste, Effekte, Rüstung, TargetHUD, Tempo, Inventar, Totem Counter, Spieler in der Nähe, Pfeile zu Spielern, Region Map, Staff List, Click Pulse, Island Lyrics |
+| Cosmetics | Sword Models, Astral Weapon Trails, Crystal View, Pearl Particles, Item Physic, China Hat, Wings, Capes, Pets, HitFX, Hit Sounds, Damage Markers, KillFX, TargetAura, Totem Skins, JumpFX, Player Trail, Hand Chams, ViewModel, SelfVisuals, Waving Foliage, Emotes, Idle Emote, Walk Style, Player Model, Headless Korblox, Skin Changer, Flame Hands, EchoHand, Old Hitting, Sword Inspect, Line Glyphs, Celestial Weather, Maparts |
+
+Die Suche findet Module auch unter anderen bekannten Namen, zum Beispiel „Kill Aura“ für Aura oder „Fastbreak“ für Speed Mine.
+
+## Was bewusst fehlt
+
+| Nicht dabei | Grund |
+|---|---|
+| FakePay, Fake Base, Fake Spawner, Fake Scoreboard, Fake Rank, FakeStats | Damit werden andere Spieler betrogen |
+| Glücksspiele um Server-Geld und gezinkte Spiele (GamblingRigger, 50-50, 45-45-10, Blackjack, Baccarat, Mexican Jack, Russian Roulette) | Betrug und Glücksspiel. Dafür gibt es sieben faire Minispiele ohne Einsatz. |
+| Client Spoofer, Stream Proof, Grim Speed, Anti Vanish, Anti-Cheat Detector | Der Client versteckt sich nicht vor Anti-Cheat oder Team |
+| Boobs | Keine sexuellen Inhalte |
+| Cosmetic Sharing | Dafür wäre ein eigener Server nötig, der Geld kostet |
+| SeedAnalyzer, Media Base Finder, Amethyst Bypass, Yart, LARP-Terminal | Nicht gebaut: teils sehr aufwendig, teils ist unklar, was sie tun |
 
 ## Wichtig zu wissen
 
-- **Sperre möglich:** Combat-, Movement-, Exploit- und XRay-Module gelten auf fast allen Servern als Cheats. Dort kannst du dafür gesperrt werden. In der eigenen Welt oder auf einem Server, der es erlaubt, ist das kein Problem.
+- **Sperre möglich:** Combat-, Movement-, Exploit-, Finder- und Bot-Module sowie XRay gelten auf fast allen Servern als Cheats. Dort kannst du dafür gesperrt werden. In der eigenen Welt oder auf einem Server, der es erlaubt, ist das kein Problem.
 - **Kein Verstecken:** Der Client versucht nicht, sich vor Anti-Cheat oder Screenshare-Kontrollen zu verbergen.
-- **XRay und Sodium:** XRay funktioniert nur ohne Grafik-Mods wie Sodium.
+- **Spielregeln beachten:** Bots und Auto-Module (Farmen, Verkaufen, Werben) sind auf vielen Servern eigens verboten.
+- **Grafik-Mods:** XRay, Waving Foliage und die Boden-Effekte brauchen die normale Grafik von Minecraft. Mit Sodium oder Iris ist der Client nicht getestet.
 
 ## Selbst bauen
 
@@ -130,7 +164,7 @@ gradlew runClientGameTest  -> automatischer Test im Spiel
 | `ui/component`, `ui/setting` | Bausteine: Knöpfe, Schalter, Regler, Dropdown, Farbwähler, Dialoge |
 | `ui/clickgui`, `ui/hudeditor` | Das Menü und der HUD-Editor |
 | `mixin` | Die Eingriffe ins Spiel |
-| `tools/…` | Erzeugt Schrift und Symbole (`ui-atlas`), 3D-Modelle und Totem-Bilder (`models`), Töne (`sounds`) und Umhänge (`capes`) neu |
+| `tools/…` | Erzeugt Schrift und Symbole (`ui-atlas`), 3D-Modelle, Item- und Kartenbilder (`models`), Töne (`sounds`) und Umhänge (`capes`) neu |
 
 Neues Modul: Klasse im passenden Ordner anlegen und in `Modules.java` zweimal eintragen (Feld und Liste). Karte, Einstellungen, Taste, Suche und Speichern kommen von selbst.
 

@@ -28,7 +28,7 @@ public final class ChinaHatModule extends Module implements WorldEffect {
 	private final ThemedColor color = themedColor();
 
 	public ChinaHatModule() {
-		super("china_hat", "Hüte", Category.COSMETICS, "Krone, Hörner, Katzenohren, Heiligenschein und mehr (Außenansicht).");
+		super("china_hat", "China Hat", Category.COSMETICS, "Krone, Hörner, Katzenohren, Heiligenschein und mehr (Außenansicht).");
 	}
 
 	@Override

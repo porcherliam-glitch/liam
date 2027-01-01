@@ -33,7 +33,7 @@ public final class WorldParticlesModule extends Module implements WorldEffect {
 	private float time;
 
 	public WorldParticlesModule() {
-		super("world_particles", "World Particles", Category.WORLD, "Schnee, Blüten, Glühwürmchen oder Sterne in der Luft.");
+		super("world_particles", "Ambient Particles", Category.WORLD, "Schnee, Blüten, Glühwürmchen oder Sterne in der Luft.");
 	}
 
 	private static float random(int index, int salt) {

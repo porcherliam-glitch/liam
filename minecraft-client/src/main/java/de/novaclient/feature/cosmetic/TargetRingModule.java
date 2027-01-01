@@ -25,7 +25,7 @@ import org.joml.Vector3f;
 public final class TargetRingModule extends Module implements WorldEffect {
 	private static final int SEGMENTS = 48;
 
-	private final ModeSetting type = mode("type", "Art", "Ring", "Magiekreis", "Lichter", "Kristall", "Rahmen");
+	private final ModeSetting type = mode("type", "Art", "Ring", "Magiekreis", "Geister", "Kristall", "Rahmen");
 	private final NumberSetting size = number("size", "Größe (%)", 100, 60, 200, 10);
 	private final NumberSetting speed = number("speed", "Tempo (%)", 100, 20, 300, 10);
 	private final ThemedColor color = themedColor();
@@ -35,7 +35,7 @@ public final class TargetRingModule extends Module implements WorldEffect {
 	private float time;
 
 	public TargetRingModule() {
-		super("target_ring", "Target Ring", Category.COSMETICS, "Ring, Magiekreis, Lichter oder Kristall bei deinem Gegner.");
+		super("target_ring", "TargetAura", Category.COSMETICS, "Ring, Magiekreis, Geister oder Kristall bei deinem Gegner (Circle ESP, Ghost ESP).");
 	}
 
 	private int colorAt(float phase) {

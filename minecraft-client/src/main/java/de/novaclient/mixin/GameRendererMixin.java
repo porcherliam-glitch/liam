@@ -5,9 +5,11 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import de.novaclient.Modules;
 import de.novaclient.fx.Fx;
+import de.novaclient.fx.HeldItems;
 import de.novaclient.ui.anim.AnimationManager;
 import de.novaclient.ui.theme.ThemeManager;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,6 +23,17 @@ abstract class GameRendererMixin {
 	private void nova$startFrame(DeltaTracker tracker, boolean renderLevel, CallbackInfo info) {
 		AnimationManager.nextFrame();
 		ThemeManager.update();
+	}
+
+	@Inject(method = "renderItemInHand", at = @At("HEAD"))
+	private void nova$beginHand(float partialTick, boolean sleeping, Matrix4f view, CallbackInfo info) {
+		HeldItems.beginHand();
+	}
+
+	@Inject(method = "renderItemInHand", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
+			target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/player/LocalPlayer;I)V"))
+	private void nova$heldItems(float partialTick, boolean sleeping, Matrix4f view, CallbackInfo info) {
+		Fx.drawHeldItems();
 	}
 
 	@Inject(method = "renderItemInHand", at = @At("TAIL"))
@@ -41,7 +54,16 @@ abstract class GameRendererMixin {
 	@ModifyReturnValue(method = "getFov", at = @At("RETURN"))
 	private float nova$zoom(float fov, @Local(argsOnly = true) float partialTick, @Local(argsOnly = true) boolean worldView) {
 		// The second use of getFov draws the hand, which must not be zoomed.
-		return worldView ? fov * Modules.ZOOM.factor(partialTick) : fov;
+		if (!worldView) {
+			return Modules.CUSTOM_FOV.hand(fov);
+		}
+		return Modules.CUSTOM_FOV.world(fov, Minecraft.getInstance().options.fov().get()) * Modules.ZOOM.factor(partialTick);
+	}
+
+	@ModifyReturnValue(method = "getProjectionMatrix", at = @At("RETURN"))
+	private Matrix4f nova$stretch(Matrix4f projection) {
+		float factor = Modules.STRETCHED_RES.factor();
+		return factor == 1 ? projection : projection.scaleLocal(factor, 1, 1);
 	}
 
 	@Inject(method = "bobHurt", at = @At("HEAD"), cancellable = true)

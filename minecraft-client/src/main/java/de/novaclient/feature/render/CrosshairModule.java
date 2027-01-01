@@ -15,7 +15,7 @@ public final class CrosshairModule extends Module {
 	private final ThemedColor themed = themedColor();
 
 	public CrosshairModule() {
-		super("crosshair", "Eigenes Fadenkreuz", Category.RENDER, "Ersetzt das normale Fadenkreuz.");
+		super("crosshair", "CustomCrosshair", Category.RENDER, "Ersetzt das normale Fadenkreuz.");
 	}
 
 	public void draw(GuiGraphics graphics, Minecraft client) {

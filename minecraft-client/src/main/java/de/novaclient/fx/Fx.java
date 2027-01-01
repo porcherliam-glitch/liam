@@ -1,8 +1,11 @@
 package de.novaclient.fx;
 
+import java.util.List;
+
 import com.mojang.blaze3d.textures.GpuTextureView;
 import de.novaclient.Modules;
 import de.novaclient.NovaClient;
+import de.novaclient.feature.world.GroundModule;
 import de.novaclient.module.Module;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -12,6 +15,10 @@ import org.joml.Matrix4fc;
 /** The place where the game calls the effects. A broken effect is switched off instead of crashing the game. */
 public final class Fx {
 	private static final WorldCanvas CANVAS = new WorldCanvas();
+	private static final WorldCanvas HAND = new WorldCanvas();
+	private static final List<GroundModule> GROUND = List.of(Modules.WORLD_COLOR, Modules.WET_GROUND, Modules.SNOW_GROUND, Modules.DARK_GROUND);
+	private static boolean groundDrawn;
+	private static boolean heldBroken;
 	private static ClientLevel level;
 	private static boolean particlesBroken;
 	private static int shapes;
@@ -36,6 +43,33 @@ public final class Fx {
 
 	public static void beginWorld(Matrix4fc projection, Matrix4fc rotation) {
 		SkyPainter.setCamera(projection, rotation);
+		HeldItems.beginWorld();
+		groundDrawn = false;
+	}
+
+	/** After the blocks and before creatures, which must not get snow on their heads. */
+	public static void afterTerrain() {
+		if (groundDrawn) {
+			return;
+		}
+		groundDrawn = true;
+		for (GroundModule module : GROUND) {
+			if (module.isEnabled()) {
+				guard(module, module::draw);
+			}
+		}
+	}
+
+	public static void beforeWater() {
+		if (Modules.REALISTIC_WATER.isEnabled()) {
+			guard(Modules.REALISTIC_WATER, GroundPainter::beforeWater);
+		}
+	}
+
+	public static void afterWater() {
+		if (Modules.REALISTIC_WATER.isEnabled() && !Minecraft.useShaderTransparency()) {
+			guard(Modules.REALISTIC_WATER, Modules.REALISTIC_WATER::draw);
+		}
 	}
 
 	/** Draws the glowing shapes of all modules; they are hidden by blocks in front of them. */
@@ -43,6 +77,9 @@ public final class Fx {
 		Minecraft client = Minecraft.getInstance();
 		if (client.player == null || client.level == null) {
 			return;
+		}
+		if (Modules.SHADER_LIGHT.isEnabled()) {
+			guard(Modules.SHADER_LIGHT, Modules.SHADER_LIGHT::draw);
 		}
 		long start = System.nanoTime();
 		float partialTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
@@ -56,6 +93,8 @@ public final class Fx {
 		}
 		if (!particlesBroken) {
 			try {
+				HeldItems.draw(CANVAS);
+				HeldItems.end();
 				Particles.render(CANVAS, partialTick);
 				shapes = CANVAS.count();
 				triangles = CANVAS.triangles();
@@ -89,8 +128,32 @@ public final class Fx {
 		return true;
 	}
 
+	/** Our own models in the hands of the player, in the same step in which the game draws the hands. */
+	public static void drawHeldItems() {
+		if (!heldBroken) {
+			try {
+				HAND.beginScreen();
+				HeldItems.draw(HAND);
+				if (Modules.FLAME_HANDS.isEnabled()) {
+					Modules.FLAME_HANDS.draw(HAND);
+				}
+				if (Modules.WEAPON_TRAIL.isEnabled()) {
+					Modules.WEAPON_TRAIL.draw(HAND, HeldItems.cuts());
+				}
+				HAND.finish(Minecraft.getInstance().getMainRenderTarget());
+			} catch (RuntimeException exception) {
+				heldBroken = true;
+				failed("items in hands", exception);
+			}
+		}
+		HeldItems.end();
+	}
+
 	public static void drawHand() {
 		Minecraft client = Minecraft.getInstance();
+		if (Modules.ECHO_HAND.isEnabled() && client.options.getCameraType().isFirstPerson() && !client.options.hideGui) {
+			guard(Modules.ECHO_HAND, Modules.ECHO_HAND::draw);
+		}
 		if (Modules.HAND_GLOW.isEnabled() && client.options.getCameraType().isFirstPerson() && !client.options.hideGui) {
 			guard(Modules.HAND_GLOW, Modules.HAND_GLOW::draw);
 		}

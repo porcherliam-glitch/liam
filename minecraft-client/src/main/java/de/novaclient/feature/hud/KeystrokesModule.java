@@ -1,7 +1,7 @@
 package de.novaclient.feature.hud;
 
-import java.util.Map;
 import java.util.HashMap;
+import java.util.Map;
 
 import de.novaclient.Modules;
 import de.novaclient.module.HudModule;

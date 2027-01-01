@@ -25,7 +25,7 @@ public final class Targets {
 			return false;
 		}
 		if (entity instanceof Player player) {
-			return players && !player.isSpectator() && !isFriend(player);
+			return players && !player.isSpectator() && !isFriend(player) && !Modules.IGNORE_NPCS.ignores(player);
 		}
 		return entity instanceof Enemy ? monsters : animals;
 	}

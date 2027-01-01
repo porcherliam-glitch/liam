@@ -24,7 +24,7 @@ import org.joml.Matrix4f;
 
 /** A small friend that floats next to you and follows with a little delay. */
 public final class PetModule extends Module implements WorldEffect {
-	private final ModeSetting type = mode("type", "Begleiter", "Geist", "Flamme", "Planet", "Kristall");
+	private final ModeSetting type = mode("type", "Begleiter", "Geist", "Flamme", "Planet", "Kristall", "Münze");
 	private final ModeSetting side = mode("side", "Seite", "Rechts", "Links");
 	private final NumberSetting size = number("size", "Größe (%)", 100, 50, 200, 10);
 	private final BoolSetting sparkle = bool("sparkle", "Funken", true);
@@ -37,7 +37,7 @@ public final class PetModule extends Module implements WorldEffect {
 	private float yawBefore;
 
 	public PetModule() {
-		super("pet", "Begleiter", Category.COSMETICS, "Ein kleiner Geist, eine Flamme, ein Planet oder Kristall folgt dir.");
+		super("pet", "Pets", Category.COSMETICS, "Geist, Flamme, Planet, Kristall oder Krypto-Münze folgt dir (Crypto Pets).");
 	}
 
 	@Override
@@ -100,6 +100,10 @@ public final class PetModule extends Module implements WorldEffect {
 				canvas.draw(Model3d.PLANET, place, tint, time, Math.max(0.6F, light), false);
 				canvas.draw(Model3d.PLANET_RING, place, tint, time, Math.max(0.6F, light), false);
 				canvas.glow(x, y, z, scale * 2.2F, Colors.fade(tint, 0.22F));
+			}
+			case 4 -> {
+				canvas.draw(Model3d.COIN, place.rotateZ(0.10F * Mth.sin(time)).rotateY(time * 2.4F).rotateX(Mth.HALF_PI).scale(scale * 1.1F), tint, time, Math.max(0.7F, light), false);
+				canvas.glow(x, y, z, scale * 2.2F, Colors.fade(0xFFFFC04D, 0.20F));
 			}
 			default -> {
 				canvas.draw(Model3d.CRYSTAL, place.rotateZ(0.16F).rotateY(time * 0.9F).scale(scale * 1.15F), tint, time, 1, false);
