@@ -178,6 +178,8 @@ final class AnticheatTest extends MoreModulesTest {
 		context.runOnClient(c -> Modules.all().forEach(Module::restoreDefaults));
 		context.runOnClient(c -> c.disconnectFromWorld(net.minecraft.client.multiplayer.ClientLevel.DEFAULT_QUIT_MESSAGE));
 		context.waitTicks(40);
+		context.setScreen(TitleScreen::new);
+		context.waitTicks(5);
 	}
 
 	void run() {
@@ -292,5 +294,7 @@ final class AnticheatTest extends MoreModulesTest {
 		context.runOnClient(c -> Modules.all().forEach(Module::restoreDefaults));
 		context.runOnClient(c -> c.disconnectFromWorld(net.minecraft.client.multiplayer.ClientLevel.DEFAULT_QUIT_MESSAGE));
 		context.waitTicks(40);
+		context.setScreen(TitleScreen::new);
+		context.waitTicks(5);
 	}
 }

@@ -294,6 +294,11 @@ public final class WorldCanvas {
 		count++;
 	}
 
+	/** Half the width of a ribbon whose bright middle shall be so many pixels wide at this place. */
+	public float pixels(Vec3 place, float count) {
+		return (float) (thinnest / 0.75F * distance(place.x, place.y, place.z) * count * 1.5F);
+	}
+
 	/** A place in the world as seen from the camera, for {@link #face} without a model. */
 	public Vector3f relative(Vec3 place) {
 		return new Vector3f((float) (place.x - cameraX), (float) (place.y - cameraY), (float) (place.z - cameraZ));

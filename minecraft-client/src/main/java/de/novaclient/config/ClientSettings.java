@@ -37,6 +37,11 @@ public final class ClientSettings extends Module {
 		background.set(preset.background());
 	}
 
+	public void colors(int first, int second) {
+		primary.set(first);
+		secondary.set(second);
+	}
+
 	/** The rows of the two settings boxes in the menu. */
 	public Setting<?>[] lookSettings() {
 		return new Setting<?>[] {primary, secondary, background, opacity, cornerRadius, blur};

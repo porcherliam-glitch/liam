@@ -548,6 +548,54 @@ final class EffectsTest {
 			context.runOnClient(c -> Modules.CAPE.setEnabled(false));
 			camera(CameraType.FIRST_PERSON);
 		}
+		if (part.equals("wow") || part.contains("bones")) {
+			test.command("time set noon");
+			test.command("fill -6 -60 3 6 -58 3 minecraft:stone_bricks");
+			test.command("summon minecraft:husk -1.5 -60 6.5 {Silent:1b,PersistenceRequired:1b,Health:12f}");
+			test.command("summon minecraft:pillager 1.5 -60 6.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[200f,0f]}");
+			test.command("summon minecraft:cow 3.6 -60 7.0 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[120f,0f]}");
+			context.waitTicks(20);
+			look(0, 4);
+			context.runOnClient(c -> {
+				for (String id : List.of("only", "bar", "look", "animals")) {
+					((de.novaclient.setting.BoolSetting) Modules.ESP.settings().stream().filter(s -> s.id().equals(id)).findFirst().orElseThrow()).set(true);
+				}
+				Modules.ESP.setEnabled(true);
+			});
+			for (String extra : List.of("3D-Box", "Ecken", "Skelett")) {
+				mode(Modules.ESP, "extra", extra);
+				context.waitTicks(8);
+				shot("fx-esp-" + extra);
+				works(Modules.ESP, "esp with " + extra);
+			}
+			context.runOnClient(c -> Modules.ESP.restoreDefaults());
+			test.command("kill @e[type=!minecraft:player]");
+			test.command("fill -6 -60 3 6 -58 3 minecraft:air");
+		}
+		if (part.equals("wow") || part.contains("packs")) {
+			test.command("time set 13000");
+			test.command("summon minecraft:husk 0.5 -60 3.9 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[180f,0f]}");
+			test.command("item replace entity @p hotbar.0 with minecraft:netherite_sword");
+			context.waitTicks(10);
+			int primary = context.computeOnClient(c -> de.novaclient.ui.theme.ThemeManager.primary());
+			for (String pack : List.of("Anime", "Inferno", "Frost", "Schatten", "Galaxie", "Engel")) {
+				mode(Modules.LOOK_PACK, "pack", pack);
+				context.runOnClient(c -> Modules.LOOK_PACK.setEnabled(true));
+				context.waitTicks(50);
+				hit(true);
+				context.runOnClient(c -> c.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND));
+				context.waitTicks(3);
+				shot("fx-pack-" + pack);
+				context.waitTicks(20);
+				works(Modules.SLASH_FX, "the look " + pack);
+			}
+			context.runOnClient(c -> Modules.LOOK_PACK.setEnabled(false));
+			context.waitTicks(40);
+			String left = context.<String, RuntimeException>computeOnClient(c -> (Modules.SLASH_FX.isEnabled() ? "slash " : "") + (Modules.SKY.isEnabled() ? "sky " : "") + (Modules.SWORDS.isEnabled() ? "swords " : "")
+					+ (de.novaclient.ui.theme.ThemeManager.primary() == primary ? "" : Integer.toHexString(primary) + " is " + Integer.toHexString(de.novaclient.ui.theme.ThemeManager.primary())));
+			test.check(left.isEmpty(), "switching the look off brings everything back " + left);
+			test.command("kill @e[type=minecraft:husk]");
+		}
 		if (part.equals("wow") || part.contains("skies")) {
 			context.runOnClient(c -> c.options.fov().set(85));
 			context.runOnClient(c -> Modules.SKY.setEnabled(true));

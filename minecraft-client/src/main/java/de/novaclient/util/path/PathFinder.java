@@ -283,12 +283,17 @@ public final class PathFinder {
 		boolean swimming = isWater(at);
 		boolean climbing = isLadder(at);
 		double base = Double.isNaN(here) ? 0 : here;
+		// Head out of the water: from here only a place right beside can be reached, nobody jumps off water.
+		boolean hovering = Double.isNaN(here) && !swimming && !climbing && isWater(at.below()) && isFree(at);
 		for (Direction direction : Direction.Plane.HORIZONTAL) {
 			BlockPos side = at.relative(direction);
 			if (!level.isLoaded(side)) {
 				continue;
 			}
-			sideways(node, side, base, swimming || climbing);
+			sideways(node, side, base, swimming || climbing, hovering);
+		}
+		if (hovering) {
+			return;
 		}
 		if (!swimming) {
 			diagonal(node, 1, 1, base);
@@ -325,7 +330,7 @@ public final class PathFinder {
 		return shape.isEmpty() || isHarmful(ground) || shape.max(Direction.Axis.Y) > 1.0 ? Double.NaN : 0;
 	}
 
-	private void sideways(Node node, BlockPos side, double base, boolean floating) {
+	private void sideways(Node node, BlockPos side, double base, boolean floating, boolean hovering) {
 		BlockPos at = node.pos;
 		// Straight on, also over half blocks
 		double ground = floor(side);
@@ -340,7 +345,7 @@ public final class PathFinder {
 		// One up
 		BlockPos up = side.above();
 		double upper = floor(up);
-		if (!Double.isNaN(upper) && 1 + upper - base <= 1.25 && isLow(up) && isFree(up.above()) && isFree(at.above(2))) {
+		if (!hovering && !Double.isNaN(upper) && 1 + upper - base <= 1.25 && isLow(up) && isFree(up.above()) && isFree(at.above(2))) {
 			reach(node, up, 1.7);
 			return;
 		}
@@ -363,7 +368,7 @@ public final class PathFinder {
 					break;
 				}
 			}
-			if (rules.build && !floating && level.getBlockState(side.below()).canBeReplaced()) {
+			if (rules.build && !floating && !hovering && level.getBlockState(side.below()).canBeReplaced()) {
 				reach(node, side, 4.5);
 			}
 			return;
@@ -375,7 +380,11 @@ public final class PathFinder {
 		double lower = digCost(side);
 		double head = digCost(side.above());
 		if (lower >= 0 && head >= 0 && !Double.isNaN(floorAfterDigging(side))) {
-			reach(node, side, 1 + lower + head);
+			// Without ground under the feet digging takes five times as long.
+			reach(node, side, 1 + (lower + head) * (hovering ? 4 : 1));
+		}
+		if (hovering) {
+			return;
 		}
 		double roof = digCost(at.above(2));
 		double top = digCost(side.above(2));

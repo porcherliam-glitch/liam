@@ -1,13 +1,13 @@
 # NOVA Client (Minecraft Java 1.21.11)
 
-Ein eigener Client als **Fabric-Mod**: 286 Module, eine eigene Oberfläche, viele visuelle Effekte, ein HUD-Editor und Profile.
+Ein eigener Client als **Fabric-Mod**: 287 Module, eine eigene Oberfläche, viele visuelle Effekte, ein HUD-Editor und Profile.
 
 ## Installieren (Windows)
 
 1. **Fabric installieren:** Auf <https://fabricmc.net/use/installer/> den Installer für Windows laden, starten, als Minecraft-Version **1.21.11** wählen und auf „Installieren“ klicken. Der Minecraft-Launcher sollte dabei geschlossen sein.
 2. **Fabric API laden:** Auf <https://modrinth.com/mod/fabric-api> die Datei für **1.21.11** herunterladen.
 3. **Mods-Ordner öffnen:** `Windows-Taste + R` drücken, `%appdata%\.minecraft` eingeben, Enter. Dort den Ordner `mods` öffnen (falls er fehlt: neu anlegen).
-4. **Beide Dateien hineinkopieren:** die Fabric API und `nova-client-1.21.11-0.6.0.jar`.
+4. **Beide Dateien hineinkopieren:** die Fabric API und `nova-client-1.21.11-0.7.0.jar`.
 5. **Alte Version löschen:** Liegt im Ordner noch eine ältere `nova-client`-Datei oder eine, die mit `liamclient` beginnt, bitte löschen. Es darf nur eine davon im Ordner sein. Deine Einstellungen bleiben erhalten.
 6. Im Minecraft-Launcher das Profil **fabric-loader-1.21.11** auswählen und spielen.
 
@@ -64,6 +64,7 @@ Alle Effekte siehst nur du. Farben folgen dem Theme, oder du wählst eigene.
 
 | Modul | Was es macht |
 |---|---|
+| **Look-Pakete** | Ein Klick, ein ganzer Look: Anime, Inferno, Frost, Schatten, Galaxie oder Engel. Ausschalten stellt alles zurück. |
 | **Slow Hit Animation** | Langsame, schwere Schläge in 8 Stilen: weiter Bogen, von oben herab, Stich, Wirbel, Überschlag, Block und Schlag wie in der 1.7 und mehr. Dauer und Größe sind einstellbar, dein echtes Schlagtempo bleibt gleich. |
 | **Slash FX** | Leuchtende Schnitte durch die Luft bei jedem Treffer: Licht, Feuer, Blitz, Eis oder Schatten, dazu Risse im Boden bei kritischen Treffern |
 | **Hit Impact** | Treffer mit Wucht: Zoom-Stoß, Farbsplitter, Speed-Linien oder ein Schnitt durchs Bild |
@@ -76,7 +77,7 @@ Alle Effekte siehst nur du. Farben folgen dem Theme, oder du wählst eigene.
 | **Wet / Snow / Dark Ground** | Pfützen, in denen sich alles spiegelt, Schnee oder ein Neon-Raster auf dem Boden |
 | **Realistic Water, Waving Foliage** | Wasser mit Wellen und Spiegelungen, Pflanzen bewegen sich im Wind |
 | **Shader Light** | Schatten in Ecken und Sonnenstrahlen |
-| **CustomSky, Menu Background** | 6 gemalte Himmel in 6K (Sternennebel, Milchstraße, Abendrot, Ringplanet, Nordlicht, Sommertag) und 8 bewegte: Nebel, Polarlicht, Galaxie, Retro-Sonne, Schwarzes Loch, Gewitter, Traumwolken, Farbverlauf |
+| **CustomSky, Menu Background** | 6 gemalte Himmel in 6K (Sternennebel, Milchstraße, Abendrot, Ringplanet, Nordlicht, Sommerhimmel) und 8 bewegte: Nebel, Polarlicht, Galaxie, Retro-Sonne, Schwarzes Loch, Gewitter, Traumwolken, Farbverlauf |
 | **Celestial Weather, Line Glyphs, Ambient Particles** | Sternschnuppen, leuchtende Zeichen in der Luft, Schnee, Glühwürmchen und mehr |
 | **Crystal View** | Endkristalle als Edelstein, Planet, Stern oder Herz mit Ringen |
 | **Pearl Particles, Item Physic** | Leuchtspur hinter Perlen und Pfeilen, Items liegen flach am Boden |
@@ -92,6 +93,8 @@ Alle Effekte siehst nur du. Farben folgen dem Theme, oder du wählst eigene.
 Hüte, Flügel, Umhang, Emotes und Skins siehst du in der Außenansicht (Taste F5).
 
 **Zu wenig FPS?** Im Modul „CustomSky“ die Qualität auf „Niedrig“ stellen, dann „Shader Light“, „Realistic Water“, „Shader Look“ und „Motion Blur“ ausschalten. Das Modul „Performance“ schaltet außerdem teure Details vom Spiel ab.
+
+**ESP** zeigt Spieler und Mobs durch Wände: als Leuchten, 3D-Box, Ecken oder Skelett mit echten Bewegungen, dazu auf Wunsch Lebensbalken und Blickrichtung.
 
 ## Rage (HvH)
 
@@ -188,7 +191,7 @@ AutoCart, Auto Hit Crystal, Lunge Swap, Rod Swap, Auto Aggro Pearl, Auto Pearl C
 | Exploits | NoFall, NoSlowdown, Fast Use, No Break Delay, No Jump Delay |
 | Misc | MCFriend, Auto GG, Fake Player, Performance, Name Protect, Fake Friends, Fake FPS, Name Changer, Menu Background, Music Player, WorldLyrics, Bass Booster, 3D UI, Minispiele, Discord Activity |
 | HUD | Bot-Status, Lag Finder, Info-Leiste, Aktive Module, Tastenanzeige, Koordinaten, FPS, CPS, Uhr, Server-Info, Tastenliste, Effekte, Rüstung, TargetHUD, Tempo, Inventar, Totem Counter, Spieler in der Nähe, Pfeile zu Spielern, Region Map, Staff List, Click Pulse, Island Lyrics |
-| Cosmetics | Sword Models, Slash FX, Sword Orbit, Power Aura, Slow Hit Animation, Astral Weapon Trails, Crystal View, Pearl Particles, Item Physic, China Hat, Wings, Capes, Pets, HitFX, Hit Sounds, Damage Markers, KillFX, TargetAura, Totem Skins, JumpFX, Player Trail, Hand Chams, ViewModel, SelfVisuals, Waving Foliage, Emotes, Idle Emote, Walk Style, Player Model, Headless Korblox, Skin Changer, Flame Hands, EchoHand, Old Hitting, Sword Inspect, Line Glyphs, Celestial Weather, Maparts |
+| Cosmetics | Look-Pakete, Sword Models, Slash FX, Sword Orbit, Power Aura, Slow Hit Animation, Astral Weapon Trails, Crystal View, Pearl Particles, Item Physic, China Hat, Wings, Capes, Pets, HitFX, Hit Sounds, Damage Markers, KillFX, TargetAura, Totem Skins, JumpFX, Player Trail, Hand Chams, ViewModel, SelfVisuals, Waving Foliage, Emotes, Idle Emote, Walk Style, Player Model, Headless Korblox, Skin Changer, Flame Hands, EchoHand, Old Hitting, Sword Inspect, Line Glyphs, Celestial Weather, Maparts |
 
 Die Suche findet Module auch unter anderen bekannten Namen, zum Beispiel „Fastbreak“ für Speed Mine.
 

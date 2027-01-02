@@ -24,7 +24,7 @@ final class RageTest extends MoreModulesTest {
 	/** @param only one of the names, or everything for "rage" */
 	void run(String only) {
 		for (var part : java.util.Map.<String, Runnable>of("aura", this::aura, "strafe", this::strafe, "teleport", this::teleporting, "mace", this::maces, "crystal", this::crystals, "build", this::building,
-				"move", this::moving2, "bed", this::beds).entrySet()) {
+				"move", this::moving2, "bed", this::beds, "slam", this::slam).entrySet()) {
 			if (only.equals("rage") || only.contains(part.getKey())) {
 				part.getValue().run();
 			}
@@ -274,6 +274,94 @@ final class RageTest extends MoreModulesTest {
 		command("setblock 0 -60 2 minecraft:stone");
 		context.waitTicks(4);
 		check(client(c -> !(c.hitResult instanceof EntityHitResult)), "solid blocks still protect");
+	}
+
+	// ------------------------------------------------------------------ against a player with a shield
+
+	/** A player made by the test: stands still, holds up a shield and can be hurt. */
+	private static final class Opponent extends net.fabricmc.fabric.api.entity.FakePlayer {
+		Opponent(net.minecraft.server.level.ServerLevel level) {
+			super(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("4f6a0c1e-7b1d-4c55-9a51-0d5f3a2b1c11"), "Gegner"));
+		}
+
+		@Override
+		public boolean isInvulnerableTo(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source) {
+			return false;
+		}
+
+		@Override
+		public boolean canBeSeenAsEnemy() {
+			return true;
+		}
+
+		@Override
+		public void tick() {
+			// Only what the shield and the hits need
+			if (invulnerableTime > 0) {
+				invulnerableTime--;
+			}
+			if (isUsingItem() && getUseItemRemainingTicks() > 1000) {
+				useItemRemaining--;
+			}
+		}
+	}
+
+	private Opponent opponent;
+
+	private void slam() {
+		for (boolean shield : new boolean[] {true, false}) {
+			clean();
+			command("item replace entity @p hotbar.0 with minecraft:netherite_sword");
+			command("item replace entity @p hotbar.1 with minecraft:netherite_axe");
+			command("item replace entity @p hotbar.4 with minecraft:mace");
+			test.host().runOnServer(server -> {
+				opponent = new Opponent(server.overworld());
+				opponent.setPos(0.5, -60, 2.5);
+				opponent.setYRot(180);
+				opponent.setYHeadRot(180);
+				opponent.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(400);
+				opponent.setHealth(400);
+				if (shield) {
+					opponent.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHIELD));
+					opponent.startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
+				}
+				server.getPlayerList().broadcastAll(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(java.util.List.of(opponent)));
+				server.overworld().addNewPlayer(opponent);
+			});
+			context.waitTicks(20);
+			boolean seen = client(c -> c.level.players().stream().anyMatch(player -> player != c.player && player.isBlocking() == shield));
+			check(seen, shield ? "the made-up opponent holds up a shield" : "the made-up opponent has no shield");
+			context.runOnClient(c -> Modules.IGNORE_NPCS.setEnabled(false));
+			if (shield) {
+				context.runOnClient(c -> {
+					var enemy = c.level.players().stream().filter(player -> player != c.player).findFirst().orElseThrow();
+					de.novaclient.util.Targets.attack(c, enemy);
+				});
+				context.waitTicks(6);
+				float after = test.host().computeOnServer(server -> opponent.getHealth());
+				check(after == 400, "the shield stops a normal hit (" + after + " of 400)");
+			}
+			on(Modules.STUN_SLAM);
+			command("tp @p 0.5 -48 0.5 0 0");
+			context.waitTicks(40);
+			float left = test.host().computeOnServer(server -> opponent.getHealth());
+			boolean down = test.host().computeOnServer(server -> opponent.getCooldowns().isOnCooldown(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHIELD)));
+			check(left < (shield ? 380 : 360) && down == shield && health() == 20, String.format("stun slam against a player %s: %.0f damage%s", shield ? "with a shield" : "without a shield", 400 - left, down ? ", the shield is broken" : ""));
+			off(Modules.STUN_SLAM);
+			if (!shield) {
+				on(Modules.RAGE_AURA);
+				context.waitTicks(40);
+				float later = test.host().computeOnServer(server -> opponent.getHealth());
+				check(later < left - 15, String.format("rage aura fights against a player (%.0f more damage)", left - later));
+				off(Modules.RAGE_AURA);
+			}
+			test.host().runOnServer(server -> {
+				server.overworld().removePlayerImmediately(opponent, Entity.RemovalReason.DISCARDED);
+				server.getPlayerList().broadcastAll(new net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket(java.util.List.of(opponent.getUUID())));
+			});
+			context.waitTicks(10);
+		}
+		context.runOnClient(c -> Modules.IGNORE_NPCS.restoreDefaults());
 	}
 
 	// ------------------------------------------------------------------ crystals

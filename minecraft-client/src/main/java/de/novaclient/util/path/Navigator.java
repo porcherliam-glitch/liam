@@ -36,6 +36,8 @@ public final class Navigator {
 	private State state = State.IDLE;
 	private Vec3 last = Vec3.ZERO;
 	private int still;
+	private BlockPos step = BlockPos.ZERO;
+	private int tries;
 	private int age;
 	private int failures;
 	private String report = "";
@@ -201,8 +203,22 @@ public final class Navigator {
 			path = List.of();
 			return;
 		}
+		if (!next.equals(step)) {
+			step = next;
+			tries = 0;
+		}
 		if (clear(client, feet, next)) {
 			still = 0;
+			if (player.isInWater()) {
+				// Stay at the surface, or the block gets out of reach again and again.
+				Walker.move(Vec3.ZERO, true, false, false);
+			}
+			return;
+		}
+		if (++tries > 160) {
+			// Moving, but not getting anywhere
+			tries = 0;
+			block(next);
 			return;
 		}
 		watch(client, next);

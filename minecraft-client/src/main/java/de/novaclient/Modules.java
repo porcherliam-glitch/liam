@@ -83,6 +83,7 @@ import de.novaclient.feature.cosmetic.PetModule;
 import de.novaclient.feature.cosmetic.PlayerModelModule;
 import de.novaclient.feature.cosmetic.ProjectileTrailModule;
 import de.novaclient.feature.cosmetic.SkinModule;
+import de.novaclient.feature.cosmetic.LookPackModule;
 import de.novaclient.feature.cosmetic.PowerAuraModule;
 import de.novaclient.feature.cosmetic.SlashFxModule;
 import de.novaclient.feature.cosmetic.SlowSwingModule;
@@ -537,6 +538,7 @@ public final class Modules {
 	public static final JumpCirclesModule JUMP_CIRCLES = new JumpCirclesModule();
 	public static final TrailModule TRAIL = new TrailModule();
 	public static final HitParticlesModule HIT_PARTICLES = new HitParticlesModule();
+	public static final LookPackModule LOOK_PACK = new LookPackModule();
 	public static final SlashFxModule SLASH_FX = new SlashFxModule();
 	public static final PowerAuraModule POWER_AURA = new PowerAuraModule();
 	public static final SwordOrbitModule SWORD_ORBIT = new SwordOrbitModule();
@@ -613,7 +615,7 @@ public final class Modules {
 			INFO_BAR, ARRAY_LIST, KEYSTROKES, COORDINATES, FPS, CPS, CLOCK, SERVER_INFO, KEYBIND_LIST, POTIONS, ARMOR, TARGET_HUD, SPEED_DISPLAY, INVENTORY,
 			SUPPLY, NEARBY, ARROWS, REGION_MAP, STAFF_LIST, BOT_STATUS, LAG_FINDER, CLICK_PULSE, ISLAND,
 			// Cosmetics
-			SWORDS, SLASH_FX, SWORD_ORBIT, POWER_AURA, WEAPON_TRAIL, CRYSTAL_LOOK, PROJECTILE_TRAIL, ITEM_PHYSICS, CHINA_HAT, WINGS, CAPE, PET, HIT_PARTICLES, HIT_SOUNDS, DAMAGE_NUMBERS,
+			LOOK_PACK, SWORDS, SLASH_FX, SWORD_ORBIT, POWER_AURA, WEAPON_TRAIL, CRYSTAL_LOOK, PROJECTILE_TRAIL, ITEM_PHYSICS, CHINA_HAT, WINGS, CAPE, PET, HIT_PARTICLES, HIT_SOUNDS, DAMAGE_NUMBERS,
 			KILL_EFFECT, TARGET_RING, TOTEM, JUMP_CIRCLES, TRAIL, HAND_GLOW, SLOW_SWING, VIEW_MODEL, SELF_VISUALS, WAVING_FOLIAGE, EMOTES, IDLE_EMOTE, WALK_STYLE,
 			PLAYER_MODEL, KORBLOX, SKIN_CHANGER, FLAME_HANDS, ECHO_HAND, OLD_HITTING, SWORD_INSPECT, LINE_GLYPHS, CELESTIAL_WEATHER, MAP_ART);
 

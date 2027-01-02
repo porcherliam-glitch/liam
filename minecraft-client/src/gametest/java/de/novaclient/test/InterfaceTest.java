@@ -57,6 +57,9 @@ final class InterfaceTest {
 
 		openMenu();
 		shot("nova-01-combat");
+		click(menu -> menu.categoryCenter(Category.RAGE));
+		settle();
+		shot("nova-02b-rage");
 		click(menu -> menu.categoryCenter(Category.MOVEMENT));
 		click(menu -> menu.toggleCenter(Modules.AUTO_SPRINT));
 		check(client(c -> Modules.AUTO_SPRINT.isEnabled()), "the switch on a card turns the module on");
@@ -188,7 +191,7 @@ final class InterfaceTest {
 		check(client(c -> screen(c).panelSettings().visibleRows().size() == 2), "the settings can be searched");
 		input.pressKey(GLFW.GLFW_KEY_ESCAPE);
 		context.waitTick();
-		check(client(c -> screen(c).panelSettings().visibleRows().size() == Modules.ESP.settings().size()), "escape clears the settings search");
+		check(client(c -> screen(c).panelSettings().visibleRows().size() == Modules.ESP.settings().stream().filter(de.novaclient.setting.Setting::isShown).count()), "escape clears the settings search");
 		settle();
 		clickPoint(context.computeOnClient(c -> screen(c).panelReset()));
 		context.waitTick();
@@ -251,7 +254,7 @@ final class InterfaceTest {
 		input.pressKey(GLFW.GLFW_KEY_ESCAPE);
 		input.pressKey(GLFW.GLFW_KEY_TAB);
 		context.waitTick();
-		check(menu(menu -> menu.shownModules().getFirst().category() == Category.MOVEMENT), "tab goes to the next category");
+		check(menu(menu -> menu.shownModules().getFirst().category() == Category.RAGE), "tab goes to the next category");
 	}
 
 	private void dragWindow() {
