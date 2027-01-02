@@ -148,6 +148,7 @@ public final class HeldItems {
 		float time = AnimationManager.time();
 		for (Held held : HELD) {
 			canvas.drawHeld(held.model, held.place, Modules.SWORDS.color(), time, held.light);
+			Modules.SWORDS.drawBlade(canvas, held.place);
 		}
 		HELD.clear();
 	}

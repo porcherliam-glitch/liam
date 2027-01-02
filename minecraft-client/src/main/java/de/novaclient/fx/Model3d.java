@@ -28,7 +28,11 @@ public enum Model3d {
 	ORBIT_RING,
 	COIN,
 	/** Like the flame, but without a face. */
-	FIRE;
+	FIRE,
+	SANTA_HAT, TOP_HAT, BUNNY_EARS, HEADPHONES, VIKING_HELMET, MUSHROOM_HAT, FLOWER_CROWN,
+	/** Companions; the wings of the bee are drawn on their own, because they move. */
+	DUCK, BEE, BEE_WING, MINI_DRAGON, CAT, PENGUIN, AXOLOTL, UFO,
+	BUTTERFLY_WING, BUTTERFLY_WING_RIGHT, CRYSTAL_WING, CRYSTAL_WING_RIGHT, BLADE_WING, BLADE_WING_RIGHT;
 
 	static final VertexFormat FORMAT = VertexFormat.builder()
 			.add("Position", VertexFormatElement.POSITION)

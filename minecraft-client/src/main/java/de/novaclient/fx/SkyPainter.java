@@ -48,19 +48,21 @@ public final class SkyPainter {
 	 * @param tint how much a picture takes on the accent color, from 0 to 1
 	 * @param half draws in half the resolution, which needs only a quarter of the power
 	 */
-	public static void draw(SkyStyle style, int top, int horizon, int accent, float speed, float brightness, int detail, float stars, boolean half, float tint) {
+	public static void draw(SkyStyle style, int top, int horizon, int accent, float speed, float brightness, int detail, float stars, boolean half, float tint, float angle) {
 		RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+		// The whole sky turned around the vertical axis
+		Matrix4f toSky = new Matrix4f().rotateY(angle).mul(TO_WORLD);
 		if (style.picture() != null) {
 			GpuTextureView picture = SkyPictures.get(style);
 			if (picture != null) {
 				// It turns once in about forty minutes.
 				turn = (turn + AnimationManager.delta() * speed * 0.0004F) % 1;
 				Passes.draw(FxPipelines.SKY_PICTURE, main, new FxUniforms()
-						.matrix(TO_WORLD)
+						.matrix(toSky)
 						.color(top, AnimationManager.time())
 						.color(horizon, brightness)
 						.color(accent, detail)
-						.vec4(style.isBright() ? 0 : stars, style.isBright() ? 0 : turn, tint, pixel()).upload(), picture);
+						.vec4(style.isBright() ? 0 : stars, style.stands() ? 0 : turn, tint, pixel()).upload(), picture);
 				return;
 			}
 			// Until the picture is there, plain colors
@@ -68,7 +70,7 @@ public final class SkyPainter {
 			stars = 0;
 		}
 		FxUniforms uniforms = new FxUniforms()
-				.matrix(TO_WORLD)
+				.matrix(toSky)
 				.color(top, AnimationManager.time() * speed)
 				.color(horizon, brightness)
 				.color(accent, detail)
@@ -108,7 +110,7 @@ public final class SkyPainter {
 		int dark = ThemeManager.background();
 		try {
 			draw(Modules.MENU_BACKGROUND.style(), Colors.mix(dark, ThemeManager.primary(), 0.05F), Colors.mix(dark, ThemeManager.primary(), 0.22F),
-					ThemeManager.primary(), 1, 1, 4, 1, true, 0);
+					ThemeManager.primary(), 1, 1, 4, 1, true, 0, 0);
 			return true;
 		} catch (RuntimeException exception) {
 			Fx.failed("title background", exception);

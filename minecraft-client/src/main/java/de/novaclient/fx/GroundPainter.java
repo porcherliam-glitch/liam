@@ -70,7 +70,7 @@ public final class GroundPainter {
 	 * @param style 0 snow, 1 wet, 2 neon grid, 3 another color
 	 * @param outsideOnly leaves everything under a roof as it is
 	 */
-	public static void ground(int style, float amount, float gloss, boolean outsideOnly, int tint, int horizon, int top) {
+	public static void ground(int style, float amount, float gloss, boolean outsideOnly, int tint, int second, int horizon, int top, float one, float two, float three) {
 		Minecraft client = Minecraft.getInstance();
 		Vec3 camera = client.gameRenderer.getMainCamera().position();
 		updateHeights(client, camera);
@@ -86,7 +86,9 @@ public final class GroundPainter {
 				.color(horizon, 1)
 				.color(top, 1)
 				.vec4((float) (mapX - camera.x), (float) (mapZ - camera.z), (float) camera.y, 0)
-				.matrix(SkyPainter.toScreen());
+				.matrix(SkyPainter.toScreen())
+				.vec4(one, two, three, 0)
+				.color(second, 1);
 		Passes.draw(FxPipelines.GROUND, main, uniforms.upload(), now.getColorTextureView(), main.getDepthTextureView(), heights.getTextureView());
 	}
 
@@ -97,7 +99,7 @@ public final class GroundPainter {
 	}
 
 	/** Waves, reflections and depth for the water that was just drawn. */
-	public static void water(float waves, float gloss, int tint, int horizon, int top, Vector3f sun, int sunColor) {
+	public static void water(float waves, float gloss, float plankton, int tint, int horizon, int top, Vector3f sun, int sunColor) {
 		Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
 		RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
 		if (!Passes.has("below water", main.width, main.height)) {
@@ -113,7 +115,7 @@ public final class GroundPainter {
 				.color(tint, 1)
 				.color(horizon, 1)
 				.color(top, 1)
-				.vec4(0, 0, 0, 0)
+				.vec4(0, 0, 0, plankton)
 				.matrix(SkyPainter.toScreen())
 				.vec4(sun == null ? 0 : sun.x, sun == null ? 1 : sun.y, sun == null ? 0 : sun.z, sun == null ? 0 : 1)
 				.color(sunColor, 1);

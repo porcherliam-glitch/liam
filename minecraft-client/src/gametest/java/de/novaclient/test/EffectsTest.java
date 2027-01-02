@@ -466,7 +466,7 @@ final class EffectsTest {
 			for (var entity : c.level.entitiesForRendering()) {
 				if (entity instanceof net.minecraft.world.entity.LivingEntity living && entity != c.player && entity.distanceTo(c.player) < 8) {
 					Modules.SLASH_FX.onHit(living, critical);
-					Modules.SWORD_ORBIT.onHit(living);
+					Modules.SWORD_ORBIT.onHit(living, critical);
 					Modules.POWER_AURA.onHit();
 					Modules.HIT_IMPACT.onHit(critical);
 				}

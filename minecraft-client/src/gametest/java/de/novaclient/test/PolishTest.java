@@ -17,6 +17,18 @@ final class PolishTest extends MoreModulesTest {
 		if (part.equals("polish") || part.contains("combat")) {
 			combat();
 		}
+		if (part.contains("worn")) {
+			wornThings();
+		}
+		if (part.contains("fx")) {
+			effects();
+		}
+		if (part.contains("world")) {
+			landscape();
+		}
+		if (part.contains("emotes")) {
+			emotes();
+		}
 		if (part.equals("polish") || part.contains("render")) {
 			render();
 		}
@@ -173,5 +185,267 @@ final class PolishTest extends MoreModulesTest {
 		repairGround();
 		fresh();
 		context.getInput().resizeWindow(854, 480);
+	}
+
+	private void photoStudio(int width, int height) {
+		fresh();
+		context.getInput().resizeWindow(width, height);
+		command("fill -7 -60 -7 7 -54 7 minecraft:air");
+		command("fill -7 -61 -7 7 -61 7 minecraft:polished_deepslate");
+		command("fill -7 -60 -7 7 -54 -7 minecraft:black_concrete");
+		command("fill -7 -60 7 7 -54 7 minecraft:black_concrete");
+		command("fill -7 -60 -7 -7 -54 7 minecraft:black_concrete");
+		command("fill 7 -60 -7 7 -54 7 minecraft:black_concrete");
+		context.runOnClient(c -> c.options.hideGui = true);
+		look(180, 8);
+		context.waitTicks(10);
+	}
+
+	private static String plain(String name) {
+		return name.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-zäöüß]+", "-");
+	}
+
+	/** One photo per choice of a setting. */
+	private void gallery(de.novaclient.module.Module module, String setting, String prefix, int ticks) {
+		java.util.List<String> names = context.computeOnClient(c -> ((de.novaclient.setting.ModeSetting) module.settings().stream().filter(one -> one.id().equals(setting)).findFirst().orElseThrow()).options());
+		on(module);
+		for (String name : names) {
+			set(module, setting, name);
+			context.waitTicks(ticks);
+			shot(prefix + "-" + plain(name));
+		}
+		off(module);
+	}
+
+	private void wornThings() {
+		photoStudio(640, 480);
+		context.runOnClient(c -> {
+			c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+			c.options.fov().set(45);
+		});
+		gallery(Modules.CHINA_HAT, "type", "hut", 3);
+		on(Modules.PET);
+		set(Modules.PET, "size", 220.0);
+		set(Modules.PET, "label", "Funki");
+		gallery(Modules.PET, "type", "tier", 5);
+		context.runOnClient(c -> c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+		gallery(Modules.WINGS, "type", "fluegel", 4);
+		gallery(Modules.CAPE, "design", "umhang", 12);
+		gallery(Modules.SWORD_ORBIT, "form", "orbit", 4);
+		gallery(Modules.POWER_AURA, "style", "aura", 6);
+		gallery(Modules.KORBLOX, "instead", "kopf", 2);
+		gallery(Modules.PLAYER_MODEL, "shape", "form", 2);
+		context.runOnClient(c -> {
+			c.options.hideGui = false;
+			c.options.fov().set(70);
+			c.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+		});
+	}
+
+	private void emotes() {
+		photoStudio(480, 480);
+		context.runOnClient(c -> c.options.fov().set(60));
+		context.runOnClient(c -> c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+		set(Modules.EMOTES, "wheel", false);
+		set(Modules.EMOTES, "camera", false);
+		gallery(Modules.EMOTES, "emote", "emote", 9);
+		context.runOnClient(c -> c.options.hideGui = false);
+		context.getInput().resizeWindow(1280, 720);
+		set(Modules.EMOTES, "wheel", true);
+		on(Modules.EMOTES);
+		context.waitTicks(6);
+		check(client(c -> c.screen instanceof de.novaclient.ui.emote.EmoteWheelScreen), "the key opens the wheel of emotes");
+		context.getInput().setCursorPos(640 + 130, 360 - 60);
+		context.waitTicks(6);
+		shot("emote-rad");
+		context.getInput().pressMouse(0);
+		context.waitTicks(4);
+		check(client(c -> c.screen == null && Modules.EMOTES.isEnabled() && !Modules.EMOTES.isChoosing()), "a click on the wheel plays an emote");
+		context.runOnClient(c -> Modules.EMOTES.setEnabled(false));
+		on(Modules.EMOTES);
+		context.waitTicks(4);
+		context.runOnClient(c -> c.screen.onClose());
+		context.waitTicks(3);
+		check(client(c -> !Modules.EMOTES.isEnabled()), "closing the wheel plays nothing");
+		context.runOnClient(c -> {
+			c.options.fov().set(70);
+			c.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+		});
+	}
+
+	private void effects() {
+		photoStudio(640, 480);
+		look(0, 12);
+		for (String name : context.computeOnClient(c -> ((de.novaclient.setting.ModeSetting) Modules.KILL_EFFECT.settings().stream().filter(one -> one.id().equals("type")).findFirst().orElseThrow()).options())) {
+			if (name.startsWith("Jedes")) {
+				continue;
+			}
+			set(Modules.KILL_EFFECT, "type", name);
+			look(0, name.equals("Feuerwerk") ? -14 : 12);
+			on(Modules.KILL_EFFECT);
+			husk(0, 3.8, 20);
+			context.waitTicks(2);
+			context.runOnClient(c -> {
+				for (net.minecraft.world.entity.Entity entity : c.level.entitiesForRendering()) {
+					if (entity instanceof net.minecraft.world.entity.monster.zombie.Husk husk) {
+						Modules.KILL_EFFECT.onKill(husk);
+					}
+				}
+			});
+			command("tp @e[type=minecraft:husk] 0 -300 0");
+			context.waitTicks(name.equals("Feuerwerk") ? 17 : name.equals("Blitz") ? 3 : 13);
+			shot("kill-" + plain(name));
+			off(Modules.KILL_EFFECT);
+			context.waitTicks(2);
+		}
+		command("kill @e[type=!player]");
+		husk(0, 3.4, 200);
+		context.waitTicks(4);
+		context.runOnClient(c -> {
+			for (net.minecraft.world.entity.Entity entity : c.level.entitiesForRendering()) {
+				if (entity instanceof net.minecraft.world.entity.monster.zombie.Husk husk) {
+					de.novaclient.fx.Combat.onAttack(c, husk);
+				}
+			}
+		});
+		gallery(Modules.TARGET_RING, "type", "ring", 5);
+		for (String name : new String[] {"Ein Schnitt", "Stern aus Schnitten", "Schwertwelle fliegt weiter", "Kreisschnitt am Boden"}) {
+			set(Modules.SLASH_FX, "form", name);
+			set(Modules.SLASH_FX, "length", 400.0);
+			set(Modules.SLASH_FX, "element", name.startsWith("Stern") ? "Kirschblüte" : name.startsWith("Schwert") ? "Gold" : name.startsWith("Kreis") ? "Gift" : "Regenbogen");
+			on(Modules.SLASH_FX);
+			hitHusk();
+			context.waitTicks(5);
+			shot("schnitt-" + plain(name));
+			off(Modules.SLASH_FX);
+		}
+		for (String name : new String[] {"Kirschblüten", "Schmetterlinge", "Totenköpfe", "Münzen", "Federn", "Regenbogen"}) {
+			set(Modules.HIT_PARTICLES, "type", name);
+			set(Modules.HIT_PARTICLES, "amount", 40.0);
+			on(Modules.HIT_PARTICLES);
+			hitHusk();
+			context.waitTicks(4);
+			shot("treffer-" + plain(name));
+			off(Modules.HIT_PARTICLES);
+			context.waitTicks(20);
+		}
+		command("item replace entity @p hotbar.0 with minecraft:netherite_sword");
+		command("tp @e[type=minecraft:husk] 0 -300 0");
+		context.runOnClient(c -> c.options.hideGui = false);
+		gallery(Modules.SWORDS, "blade", "klinge", 8);
+		context.runOnClient(c -> c.options.hideGui = true);
+		command("kill @e[type=!player]");
+		look(0, 20);
+		on(Modules.JUMP_CIRCLES);
+		set(Modules.JUMP_CIRCLES, "duration", 40.0);
+		set(Modules.JUMP_CIRCLES, "size", 2.0);
+		context.runOnClient(c -> c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+		for (String name : context.computeOnClient(c -> ((de.novaclient.setting.ModeSetting) Modules.JUMP_CIRCLES.settings().stream().filter(one -> one.id().equals("type")).findFirst().orElseThrow()).options())) {
+			set(Modules.JUMP_CIRCLES, "type", name);
+			context.getInput().holdKeyFor(o -> o.keyJump, 2);
+			context.waitTicks(8);
+			shot("sprung-" + plain(name));
+			context.waitTicks(36);
+		}
+		off(Modules.JUMP_CIRCLES);
+		command("fill -7 -60 -7 7 -54 7 minecraft:air");
+		look(0, -8);
+		set(Modules.CELESTIAL_WEATHER, "amount", 14.0);
+		gallery(Modules.CELESTIAL_WEATHER, "kind", "himmel", 40);
+		gallery(Modules.LINE_GLYPHS, "style", "zeichen", 24);
+		context.runOnClient(c -> {
+			c.options.hideGui = false;
+			c.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+		});
+	}
+
+	private void hitHusk() {
+		context.runOnClient(c -> {
+			for (net.minecraft.world.entity.Entity entity : c.level.entitiesForRendering()) {
+				if (entity instanceof net.minecraft.world.entity.monster.zombie.Husk husk) {
+					de.novaclient.fx.Combat.onAttack(c, husk);
+				}
+			}
+		});
+	}
+
+	private void landscape() {
+		fresh();
+		context.getInput().resizeWindow(960, 540);
+		command("fill -24 -60 2 24 -40 44 minecraft:air");
+		command("fill -24 -61 2 24 -61 44 minecraft:grass_block");
+		command("fill -10 -63 9 8 -61 20 minecraft:water");
+		command("fill -10 -64 9 8 -64 20 minecraft:sand");
+		command("setblock -8 -62 12 minecraft:sea_lantern");
+		for (int[] tree : new int[][] {{-13, 14}, {12, 16}, {-6, 25}, {4, 27}, {17, 26}, {-18, 24}}) {
+			command("place feature minecraft:" + (tree[0] % 2 == 0 ? "oak" : "fancy_oak") + " " + tree[0] + " -60 " + tree[1]);
+		}
+		command("fill -3 -60 30 4 -56 34 minecraft:stone_bricks");
+		command("fill 9 -60 8 12 -58 11 minecraft:red_terracotta");
+		for (int i = 0; i < 26; i++) {
+			int x = (i * 37) % 30 - 15;
+			int z = 3 + (i * 17) % 6;
+			command("setblock " + x + " -60 " + z + " minecraft:" + (i % 3 == 0 ? "poppy" : i % 3 == 1 ? "short_grass" : "cornflower") + " keep");
+		}
+		look(0, 9);
+		context.runOnClient(c -> c.options.hideGui = true);
+		context.waitTicks(60);
+		shot("welt-normal");
+		gallery(Modules.WORLD_COLOR, "look", "welt", 2);
+		on(Modules.SNOW_GROUND);
+		context.waitTicks(3);
+		shot("welt-schnee");
+		set(Modules.WEATHER_CHANGER, "weather", "Schneesturm");
+		on(Modules.WEATHER_CHANGER);
+		context.waitTicks(30);
+		shot("welt-schneesturm");
+		off(Modules.WEATHER_CHANGER);
+		off(Modules.SNOW_GROUND);
+		on(Modules.WET_GROUND);
+		context.waitTicks(30);
+		shot("welt-nass");
+		off(Modules.WET_GROUND);
+		on(Modules.DARK_GROUND);
+		context.waitTicks(8);
+		shot("welt-raster");
+		off(Modules.DARK_GROUND);
+		on(Modules.SKY);
+		for (String sky : new String[] {"HD Erdaufgang", "HD Rosa Abend", "HD Blutmond"}) {
+			set(Modules.SKY, "style", sky);
+			context.waitFor(c -> de.novaclient.fx.SkyPictures.isReady(de.novaclient.fx.SkyStyle.of(sky)), 400);
+			look(0, -14);
+			context.waitTicks(4);
+			shot("himmel-" + plain(sky));
+			if (sky.equals("HD Rosa Abend")) {
+				look(0, 9);
+				gallery(Modules.REALISTIC_WATER, "preset", "wasser", 3);
+			}
+		}
+		look(0, 9);
+		command("time set midnight");
+		set(Modules.REALISTIC_WATER, "preset", "Leuchtende Bucht");
+		on(Modules.REALISTIC_WATER);
+		context.waitTicks(20);
+		shot("wasser-nachts");
+		off(Modules.REALISTIC_WATER);
+		command("time set noon");
+		off(Modules.SKY);
+		set(Modules.FOG, "type", "Nur Bodennebel");
+		set(Modules.FOG, "mist", 90.0);
+		on(Modules.FOG);
+		context.waitTicks(20);
+		shot("nebel-boden");
+		off(Modules.FOG);
+		for (String kind : new String[] {"Schmetterlinge", "Herbstblätter", "Konfetti", "Musiknoten"}) {
+			set(Modules.WORLD_PARTICLES, "type", kind);
+			set(Modules.WORLD_PARTICLES, "amount", 500.0);
+			set(Modules.WORLD_PARTICLES, "range", 12.0);
+			on(Modules.WORLD_PARTICLES);
+			context.waitTicks(3);
+			shot("luft-" + plain(kind));
+			off(Modules.WORLD_PARTICLES);
+		}
+		context.runOnClient(c -> c.options.hideGui = false);
+		works();
 	}
 }

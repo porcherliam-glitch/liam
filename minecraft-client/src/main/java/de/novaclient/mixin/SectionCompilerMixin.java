@@ -37,7 +37,7 @@ abstract class SectionCompilerMixin {
 	private BlockState nova$nextBlock(BlockState state, @Local Map<ChunkSectionLayer, BufferBuilder> layers, @Local(ordinal = 2) BlockPos pos,
 			@Share("plant") LocalRef<BlockState> plant, @Share("place") LocalRef<BlockPos> place, @Share("counts") LocalRef<int[]> counts) {
 		nova$finish(layers, plant, place, counts);
-		if (Modules.WAVING_FOLIAGE.isEnabled() && Foliage.isPlant(state)) {
+		if (Modules.WAVING_FOLIAGE.moves(state)) {
 			plant.set(state);
 			place.set(pos.immutable());
 			counts.set(Foliage.counts(layers));

@@ -1,10 +1,14 @@
 package de.novaclient.feature.cosmetic;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 import de.novaclient.fx.Body;
 import de.novaclient.fx.Model3d;
+import de.novaclient.fx.Particles;
+import de.novaclient.fx.Shape;
 import de.novaclient.fx.WorldCanvas;
 import de.novaclient.fx.WorldEffect;
 import de.novaclient.module.Category;
@@ -26,9 +30,12 @@ import org.joml.Vector3f;
 
 /** Swords of light that float around you and dash at whoever you hit. */
 public final class SwordOrbitModule extends Module implements WorldEffect {
+	private record Falling(Vec3 place, float start, float lean, float yaw) {
+	}
+
 	private static final float FLIGHT = 0.62F;
 
-	private final ModeSetting form = mode("form", "Anordnung", "Fächer hinter dem Rücken", "Kreisen um dich", "Krone über dem Kopf", "Schwebende Reihe");
+	private final ModeSetting form = mode("form", "Anordnung", "Fächer hinter dem Rücken", "Kreisen um dich", "Krone über dem Kopf", "Schwebende Reihe", "Flügel aus Schwertern", "Schild vor dir", "Rad hinter dir");
 	private final ModeSetting sword;
 	private final NumberSetting amount = number("amount", "Anzahl", 6, 1, 12, 1);
 	private final NumberSetting size = number("size", "Größe (%)", 75, 30, 160, 5);
@@ -36,7 +43,9 @@ public final class SwordOrbitModule extends Module implements WorldEffect {
 	private final NumberSetting radius = number("radius", "Abstand (%)", 100, 50, 250, 10);
 	private final BoolSetting attack = bool("attack", "Fliegen beim Treffer auf den Gegner", true);
 	private final BoolSetting all = bool("all", "Alle auf einmal (sonst der Reihe nach)", false);
+	private final BoolSetting rain = bool("rain", "Schwertregen bei kritischen Treffern", true);
 	private final BoolSetting glowing = bool("glowing", "Aus Licht statt aus Metall", true);
+	private final BoolSetting floor = bool("floor", "Lichtkreis unter dir", false);
 	private final ThemedColor color = themedColor();
 	private final float[] starts = new float[12];
 	private final Vec3[] goals = new Vec3[12];
@@ -46,21 +55,33 @@ public final class SwordOrbitModule extends Module implements WorldEffect {
 	private final Vector3f to = new Vector3f();
 	private final Quaternionf fromTurn = new Quaternionf();
 	private final Quaternionf toTurn = new Quaternionf();
+	private final List<Falling> falling = new ArrayList<>();
 	private float turn;
 	private int next;
 
 	public SwordOrbitModule() {
-		super("sword_orbit", "Sword Orbit", Category.COSMETICS, "Schwebende 3D-Schwerter um dich herum. Beim Treffer schießen sie auf den Gegner los.");
+		super("sword_orbit", "Sword Orbit", Category.COSMETICS, "Schwebende 3D-Schwerter um dich herum, als Fächer, Flügel oder Rad. Beim Treffer schießen sie los, bei kritischen regnet es Schwerter.");
 		sword = mode("sword", "Schwert", SwordsModule.names());
 		Arrays.fill(starts, -100);
 	}
 
-	public void onHit(LivingEntity target) {
-		if (!isEnabled() || !attack.on()) {
+	public void onHit(LivingEntity target, boolean critical) {
+		if (!isEnabled()) {
 			return;
 		}
 		float now = AnimationManager.time();
 		ThreadLocalRandom random = ThreadLocalRandom.current();
+		if (critical && rain.on() && falling.size() < 30) {
+			double ground = Particles.ground(target.getX(), target.getY() + 0.5, target.getZ());
+			for (int i = 0; i < 7; i++) {
+				double angle = i * Math.PI * 2 / 7 + random.nextDouble() * 0.5;
+				double far = i == 0 ? 0 : 0.5 + random.nextDouble() * 0.9;
+				falling.add(new Falling(new Vec3(target.getX() + Math.cos(angle) * far, ground, target.getZ() + Math.sin(angle) * far), now + i * 0.035F, (random.nextFloat() - 0.5F) * 0.5F, random.nextFloat() * 6));
+			}
+		}
+		if (!attack.on()) {
+			return;
+		}
 		for (int i = 0; i < (all.on() ? amount.asInt() : 1); i++) {
 			int index = next++ % amount.asInt();
 			if (now - starts[index] > FLIGHT) {
@@ -88,6 +109,25 @@ public final class SwordOrbitModule extends Module implements WorldEffect {
 				place.set(canvas.model(feet.x, feet.y + player.getBbHeight() + 0.42 + wave, feet.z)).rotateY(-angle).translate(0.30F * far, 0, 0).rotateZ(-1.05F);
 				scale *= 0.62F;
 			}
+			case 4 -> {
+				// Two fans, left and right, the longest swords on top
+				boolean left = i % 2 == 0;
+				int pair = i / 2;
+				int pairs = Math.max(1, (count + 1) / 2);
+				float spread = pairs == 1 ? 0.5F : pair / (pairs - 1F);
+				float beat = 0.10F * Mth.sin(turn * 2);
+				place.set(Body.torso(canvas, player, partialTick)).translate(left ? 0.10F : -0.10F, 1.12F, -0.24F).rotateY(left ? -0.25F - beat : 0.25F + beat)
+						.rotateZ((left ? -1 : 1) * (0.55F + 1.25F * spread + beat)).translate(0, 0.16F * far, 0);
+				scale *= 1.15F - 0.45F * spread;
+			}
+			case 5 -> {
+				float angle = (share * 0.62F + 0.06F * Mth.sin(turn)) * Mth.HALF_PI;
+				place.set(Body.torso(canvas, player, partialTick)).rotateY(angle).translate(0, 0.35F + wave, 1.05F * far).rotateY(turn * 0.4F + i);
+			}
+			case 6 -> {
+				float angle = turn * 0.8F + i * Mth.TWO_PI / count;
+				place.set(Body.torso(canvas, player, partialTick)).translate(0, 1.25F, -0.45F).rotateZ(angle).translate(0, 0.42F * far, 0);
+			}
 			case 3 -> place.set(Body.torso(canvas, player, partialTick)).translate(share * 0.85F * far, 0.95F + wave - 0.16F * share * share, -0.62F).rotateZ(Mth.PI).translate(0, -0.9F, 0);
 			default -> place.set(Body.torso(canvas, player, partialTick)).translate(0, 1.02F, -0.42F - 0.02F * i).rotateZ(-share * 1.35F).translate(0, (0.34F + wave) * far, 0);
 		}
@@ -103,6 +143,11 @@ public final class SwordOrbitModule extends Module implements WorldEffect {
 		int count = amount.asInt();
 		Model3d model = SwordsModule.model(sword.index());
 		float light = glowing.on() ? 1 : Body.light(client, player.getEyePosition(partialTick));
+		drawRain(canvas, model, now);
+		if (floor.on() && seen) {
+			Vec3 feet = player.getPosition(partialTick);
+			canvas.ground(Shape.RUNE, feet.x, feet.y + 0.04, feet.z, 1.25F * radius.asFloat() / 100, 0, Colors.fade(color.argb(), 0.75F), 1, 0, 0, turn * 0.6F);
+		}
 		for (int i = 0; i < count; i++) {
 			float t = (now - starts[i]) / FLIGHT;
 			boolean flies = t >= 0 && t < 1 && goals[i] != null;
@@ -148,5 +193,33 @@ public final class SwordOrbitModule extends Module implements WorldEffect {
 	private static float ease(float t) {
 		float k = Mth.clamp(t, 0, 1);
 		return k * k * (3 - 2 * k);
+	}
+
+	/** Swords that come down point first, stay in the ground for a moment and dissolve. */
+	private void drawRain(WorldCanvas canvas, Model3d model, float now) {
+		falling.removeIf(sword -> now - sword.start > 1.35F);
+		for (Falling sword : falling) {
+			float age = now - sword.start;
+			if (age < 0) {
+				continue;
+			}
+			float down = Math.min(1, age / 0.17F);
+			float gone = Mth.clamp((age - 0.95F) / 0.40F, 0, 1);
+			float length = 0.95F * size.asFloat() / 75;
+			double y = sword.place.y + 5.5 * (1 - down * down) + length * 1.12F;
+			place.identity();
+			canvas.place(place, sword.place.x, y, sword.place.z).rotateY(sword.yaw).rotateZ(Mth.PI + sword.lean).scale(length * (1 - gone * 0.4F));
+			if (gone < 1) {
+				canvas.draw(model, place, Colors.fade(color.argb(), 1 - gone), now, 1, true);
+			}
+			Vec3 foot = sword.place.add(0, 0.05, 0);
+			if (down < 1) {
+				canvas.ribbon(foot.add(0, y - foot.y + 3, 0), foot.add(0, y - foot.y, 0), 0.01F, 0.10F, 0, color.argb(), 1);
+			} else {
+				float wave = Math.min(1, (age - 0.17F) / 0.35F);
+				canvas.ground(Shape.SHOCKWAVE, foot.x, foot.y, foot.z, 0.9F, 0, Colors.fade(color.argb(), 1 - wave), 1, 0.1F + 0.85F * wave, 0, sword.yaw);
+				canvas.ground(Shape.CRACKS, foot.x, foot.y - 0.01, foot.z, 0.55F, sword.yaw, Colors.fade(color.argb(), 0.8F * (1 - gone)), 0.8F, 1, 0, sword.yaw);
+			}
+		}
 	}
 }

@@ -386,9 +386,150 @@ def summer(p):
     return light, np.zeros(p[1].shape)
 
 
+def disk(p, where, size):
+    """Places on a ball in the sky: (x, y, z towards us, how much a pixel belongs to it, its own axes)."""
+    side = np.cross(where, unit(0.25, 1, 0.1))
+    side /= np.linalg.norm(side)
+    top = np.cross(side, where)
+    ahead = dot(p, where)
+    x = dot(p, side) / np.maximum(ahead, 0.01) / size
+    y = dot(p, top) / np.maximum(ahead, 0.01) / size
+    r = np.sqrt(x * x + y * y)
+    edge = 0.0035 / size
+    return x, y, np.sqrt(np.clip(1 - r * r, 0, 1)), (ahead > 0) * soft(1 + edge, 1 - edge, r), r, (ahead > 0), (side, top)
+
+
+def earth(p):
+    """Our planet above the gray hills of the moon."""
+    light = rgb('02030a') + np.zeros(p[0].shape + (3,), np.float32)
+    haze = np.clip(fbm(bent(p, 1.5, 0.45, 25.0, 4), 1.8, 8, 0.56, 28.0) + 0.02, 0, None)
+    light += (haze * 0.55)[..., None] * rgb('2a3a8e') + (np.clip(haze - 0.18, 0, 1) * 0.9)[..., None] * rgb('7a4aa8')
+    stars = np.ones_like(haze)
+    where, sun = unit(0.12, 0.40, -1), unit(0.85, 0.42, 0.18)
+    x, y, z, ball, r, front, (side, top) = disk(p, where, 0.44)
+    normal = tuple(side[i] * x + top[i] * y - where[i] * z for i in range(3))
+    shine = dot(normal, sun)
+    day = soft(-0.08, 0.55, shine)
+    # Turned a little, so that the axis leans
+    u, v = x * 0.92 - y * 0.39, x * 0.39 + y * 0.92
+    place = (u * 1.0, v * 1.0, z)
+    land = fbm(bent(place, 1.4, 0.35, 41.0, 4), 1.25, 9, 0.56, 42.0) + 0.02
+    ground = soft(0.030, 0.050, land)
+    height = np.clip(land * 4, 0, 1)
+    dry = soft(0.40, 0.12, np.abs(v)) * np.clip(fbm(place, 2.6, 6, 0.55, 47.0) + 0.45, 0, 1)
+    soil = mix(ramp(height, (0, rgb('3f6b32')), (0.5, rgb('5d7a3a')), (1, rgb('7d6a4a'))), rgb('c9a66a'), dry * 0.85)
+    ice = soft(0.74, 0.90, np.abs(v) + 0.10 * fbm(place, 4, 5, 0.6, 51.0))
+    soil = mix(soil, rgb('eef6ff'), ice)
+    sea = ramp(soft(-0.10, 0.03, land), (0, rgb('05183f')), (0.7, rgb('0b3a78')), (1, rgb('2c8fa8')))
+    sea = mix(sea, rgb('dcecfa'), ice * 0.9)
+    body = mix(sea, soil, ground)
+    # Glitter of the sun on the water
+    half = np.array(sun) - where
+    half /= np.linalg.norm(half)
+    gleam = np.clip(dot(normal, half), 0, 1)
+    body = body * (0.004 + 1.25 * day)[..., None]
+    body += ((1 - ground) * (gleam ** 60 * 0.9 + gleam ** 9 * 0.10) * day)[..., None] * rgb('fff0cf')
+    swirl = bent(bent(place, 1.7, 0.50, 61.0, 4), 5.0, 0.10, 62.0, 4)
+    cloud = soft(0.02, 0.36, fbm(swirl, 2.3, 9, 0.60, 63.0) + 0.05 * np.cos(v * 9))
+    shadow = soft(0.02, 0.36, fbm(tuple(swirl[i] + 0.035 * (sun[0], sun[1], 0)[i] for i in range(3)), 2.3, 6, 0.60, 63.0))
+    body = body * (1 - 0.35 * shadow * day)[..., None]
+    body = mix(body, rgb('ffffff') * (0.006 + 1.25 * day)[..., None], cloud * 0.92)
+    # Towns at night, bright points along the coasts
+    night = soft(0.02, -0.14, shine)
+    towns = np.clip(fbm(place, 34, 4, 0.75, 71.0) - 0.16, 0, 1) * soft(0.00, 0.14, fbm(place, 5, 4, 0.6, 72.0) + 0.05) * ground * soft(0.62, 0.45, np.abs(v))
+    body += (towns * night * (1 - 0.8 * cloud) * 7)[..., None] * rgb('ffb45a')
+    # Evening light where day and night meet, and the blue air around everything
+    body += (np.exp(-((shine - 0.02) / 0.075) ** 2) * 0.16 * (0.35 + cloud))[..., None] * rgb('ff8a4a')
+    body += ((1 - z) ** 3.2 * (0.03 + 1.25 * soft(-0.25, 0.5, shine)))[..., None] * rgb('5aa8ff')
+    light = mix(light, body, ball)
+    air = front * (r > 1) * np.exp(-np.clip(r - 1, 0, None) * 30) * soft(-0.35, 0.5, (x * np.dot(side, sun) + y * np.dot(top, sun)))
+    wide = front * (r > 1) * np.exp(-np.clip(r - 1, 0, None) * 6.5) * soft(-0.3, 0.7, (x * np.dot(side, sun) + y * np.dot(top, sun)))
+    light += (air * 0.95)[..., None] * rgb('63b4ff') + (wide * 0.16)[..., None] * rgb('3f78e0')
+    stars = stars * (1 - ball) * (1 - 0.8 * np.clip(air + wide * 0.4, 0, 1))
+    # Hills of the moon
+    flat = np.sqrt(p[0] ** 2 + p[2] ** 2) + 1e-6
+    ax, az = p[0] / flat, p[2] / flat
+    for k, (base, tall, scale) in enumerate(((0.012, 0.10, 2.2), (-0.015, 0.06, 4.0), (-0.05, 0.035, 8.0))):
+        line = base + tall * np.clip(fbm((ax, az, np.full_like(ax, 30.0 + k)), scale, 8, 0.45, 81.0 + k) + 0.25, 0, 1)
+        inside = soft(line + 0.0018, line - 0.0018, p[1])
+        down = np.maximum(line - p[1], 0) + 0.02
+        gx, gz = ax / (down * 3 + 0.05), az / (down * 3 + 0.05)
+        rough = fbm((gx, gz, np.full_like(ax, 5.0 + k)), 1.6, 8, 0.58, 85.0 + k)
+        pits = fbm((gx, gz, np.full_like(ax, 9.0)), 3.2, 4, 0.6, 88.0, True)
+        face = np.clip(0.30 + 0.75 * rough + 0.18 * pits + 0.35 * (ax * sun[0] + az * sun[2]), 0.03, 1)
+        tone = mix(rgb('2a2b33'), rgb('b9b6b4'), face) * (0.55 + 0.20 * k)
+        tone = tone + (soft(line - 0.012, line, p[1]) * 0.16 * soft(-0.3, 0.8, ax * sun[0] + az * sun[2]))[..., None] * rgb('ffffff')
+        light = mix(light, tone, inside)
+        stars = stars * (1 - inside)
+    return light, stars
+
+
+def rose(p):
+    """Cotton clouds in the last pink light, and a large moon."""
+    y = np.clip(p[1], 0, 1)
+    moon = unit(-0.34, 0.44, -1)
+    sun = unit(0.55, 0.03, -0.8)
+    far = soft(-0.4, 1.0, dot(p, sun))
+    light = ramp(y, (0, rgb('ffb48a')), (0.08, rgb('f5809c')), (0.24, rgb('a85cb4')), (0.50, rgb('45409a')), (1, rgb('121748')))
+    light = light * (0.42 + 0.42 * far)[..., None] + (np.exp(-(1 - dot(p, sun)) * 11) * 0.34)[..., None] * rgb('ffc890')
+    x, v, z, ball, r, front, axes = disk(p, moon, 0.135)
+    crater = fbm((x, v, z), 1.9, 8, 0.58, 91.0)
+    sea = soft(-0.02, -0.22, fbm((x, v, z), 1.1, 5, 0.5, 92.0))
+    face = mix(rgb('fff4e6'), rgb('8f7aa6'), np.clip(0.62 * sea + 0.9 * np.clip(-crater, 0, 1) + 0.06, 0, 1)) * (0.55 + 0.30 * z)[..., None]
+    light += (front * np.exp(-np.clip(r - 1, 0, None) * 1.9) * 0.30)[..., None] * rgb('ffe2f0')
+    light = mix(light, face, ball)
+    stars = soft(0.30, 0.75, p[1]) * (1 - front * np.exp(-np.clip(r - 1, 0, None) * 1.2)) * 0.9
+    for height, scale, seed, cover, strength in ((0.40, 1.30, 12.0, -0.09, 0.55), (0.22, 1.00, 17.0, -0.05, 0.85), (0.10, 0.62, 23.0, -0.01, 0.95)):
+        thick = cloud_deck(p, height, scale, seed, cover)
+        lit = cloud_deck((p[0] + sun[0] * 0.05, p[1] + 0.012, p[2] + sun[2] * 0.05), height, scale, seed, cover, 6)
+        rim = np.clip((thick - lit) * 4.6 + 0.48, 0, 1.5)
+        alpha = soft(0.01, 0.26, thick) * strength * soft(0.0, 0.05, y)
+        tone = ramp(np.clip(rim, 0, 1), (0, rgb('5c3f8c')), (0.42, rgb('b85a9c')), (0.78, rgb('f58fb0')), (1, rgb('ffd6c8')))
+        tone = tone * (0.36 + 0.42 * far + 0.40 * np.exp(-(1 - dot(p, sun)) * 8))[..., None]
+        light = mix(light, tone, alpha)
+        stars = stars * (1 - alpha)
+    below = soft(0.02, -0.06, p[1])
+    light = mix(light, ramp(np.clip(-p[1], 0, 1), (0, rgb('ffc2b4')), (0.3, rgb('c67ab8')), (1, rgb('4a3a8a'))), below)
+    return light, np.clip(stars, 0, 1)
+
+
+def blood(p):
+    """A red moon behind torn black clouds."""
+    y = np.clip(p[1], 0, 1)
+    moon = unit(0.06, 0.40, -1)
+    toward = dot(p, moon)
+    light = ramp(y, (0, rgb('8e1c18')), (0.12, rgb('551018')), (0.45, rgb('260a18')), (1, rgb('0c0410')))
+    light += (np.exp(-(1 - toward) * 7) * 0.30)[..., None] * rgb('c0202a') + (np.exp(-(1 - toward) * 40) * 0.35)[..., None] * rgb('ff4a3a')
+    x, v, z, ball, r, front, axes = disk(p, moon, 0.235)
+    crater = fbm((x, v, z), 2.1, 9, 0.60, 101.0)
+    sea = soft(0.06, -0.20, fbm(bent((x, v, z), 1.2, 0.2, 102.0), 1.2, 6, 0.55, 103.0))
+    face = ramp(np.clip(0.66 + 0.60 * crater - 0.42 * sea, 0, 1), (0, rgb('3a0509')), (0.45, rgb('9c1a1c')), (0.8, rgb('e2452f')), (1, rgb('ffa070')))
+    face = face * (0.55 + 0.75 * z)[..., None] + ((1 - z) ** 3 * 0.25)[..., None] * rgb('ff6a4a')
+    light = mix(light, face * 1.35, ball)
+    stars = soft(0.10, 0.5, p[1]) * (1 - front * np.exp(-np.clip(r - 1, 0, None) * 1.6))
+    for height, scale, seed, cover, strength in ((0.30, 1.9, 31.0, 0.02, 0.80), (0.15, 1.3, 37.0, 0.06, 0.97)):
+        thick = cloud_deck(p, height, scale, seed, cover)
+        lit = cloud_deck((p[0], p[1] + 0.016, p[2] - 0.05), height, scale, seed, cover, 6)
+        rim = np.clip((thick - lit) * 5 + 0.16, 0, 1)
+        near = np.exp(-(1 - toward) * 11)
+        alpha = soft(0.03, 0.34, thick) * strength * soft(0.0, 0.05, y) * (1 - 0.94 * ball * soft(0.10, 0.28, p[1]))
+        tone = rgb('120609') + rim[..., None] * ramp(near, (0, rgb('4a141c')), (0.5, rgb('c43428')), (1, rgb('ff8a5a'))) * 1.0 + ((1 - soft(0.0, 0.5, thick)) * near * 0.55)[..., None] * rgb('ff3a2a')
+        light = mix(light, tone, alpha)
+        stars = stars * (1 - alpha)
+    flat = np.sqrt(p[0] ** 2 + p[2] ** 2) + 1e-6
+    ax, az = p[0] / flat, p[2] / flat
+    for k, (base, tall, scale, tone) in enumerate(((0.01, 0.16, 3.4, '2a080e'), (-0.005, 0.10, 6.0, '160509'))):
+        line = base + tall * np.clip(fbm((ax, az, np.full_like(ax, 40.0 + k)), scale, 9, 0.52, 111.0 + k, True) + 0.18, 0, 1)
+        inside = soft(line + 0.002, line - 0.002, p[1])
+        light = mix(light, rgb(tone) + (np.exp(-np.clip(p[1], 0, 1) * 22) * 0.20 * (1 - k))[..., None] * rgb('a01a1e'), inside)
+        stars = stars * (1 - inside)
+    return light, np.clip(stars, 0, 1) * 0.7
+
+
 PICTURES = {
     'nebula': (nebula, (1, 9000, None, 0.9)), 'milky_way': (milky_way, (2, 26000, (MILKY, 0.17, 0.72), 0.75)), 'sunset': (sunset, (3, 2500, None, 0.6)),
     'giant': (giant, (4, 9000, None, 0.9)), 'north': (north, (5, 7000, None, 0.8)), 'summer': (summer, None),
+    'earth': (earth, (6, 9000, None, 0.9)), 'rose': (rose, (7, 3500, None, 0.7)), 'blood': (blood, (8, 4000, None, 0.6)),
 }
 
 

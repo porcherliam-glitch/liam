@@ -17,7 +17,6 @@ import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
 import de.novaclient.ui.anim.AnimationManager;
 import de.novaclient.ui.render.Colors;
-import de.novaclient.ui.theme.ThemeManager;
 import de.novaclient.util.Targets;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
@@ -233,8 +232,8 @@ public final class EspModule extends Module implements WorldEffect {
 	}
 
 	public boolean shows(Entity entity) {
-		if (entity == Minecraft.getInstance().player) {
-			return Modules.SELF_VISUALS.isEnabled() && !Minecraft.getInstance().options.getCameraType().isFirstPerson();
+		if (entity == Minecraft.getInstance().player || Modules.SELF_VISUALS.shows(entity)) {
+			return Modules.SELF_VISUALS.shows(entity);
 		}
 		if (!isEnabled() || !(entity instanceof LivingEntity)) {
 			return false;
@@ -260,8 +259,8 @@ public final class EspModule extends Module implements WorldEffect {
 
 	/** Outline color without alpha. */
 	public int color(Entity entity) {
-		if (entity == Minecraft.getInstance().player) {
-			return ThemeManager.primary() & 0xFFFFFF;
+		if (entity == Minecraft.getInstance().player || Modules.SELF_VISUALS.shows(entity)) {
+			return Modules.SELF_VISUALS.color() & 0xFFFFFF;
 		}
 		ColorSetting color;
 		if (entity instanceof Player player) {

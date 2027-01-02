@@ -84,6 +84,7 @@ import de.novaclient.feature.cosmetic.PetModule;
 import de.novaclient.feature.cosmetic.PlayerModelModule;
 import de.novaclient.feature.cosmetic.PowerAuraModule;
 import de.novaclient.feature.cosmetic.ProjectileTrailModule;
+import de.novaclient.feature.cosmetic.SelfVisualsModule;
 import de.novaclient.feature.cosmetic.SkinModule;
 import de.novaclient.feature.cosmetic.SlashFxModule;
 import de.novaclient.feature.cosmetic.SlowSwingModule;
@@ -95,6 +96,7 @@ import de.novaclient.feature.cosmetic.TotemModule;
 import de.novaclient.feature.cosmetic.TrailModule;
 import de.novaclient.feature.cosmetic.ViewModelModule;
 import de.novaclient.feature.cosmetic.WalkStyleModule;
+import de.novaclient.feature.cosmetic.WavingFoliageModule;
 import de.novaclient.feature.cosmetic.WeaponTrailModule;
 import de.novaclient.feature.cosmetic.WingsModule;
 import de.novaclient.feature.exploit.FastUseModule;
@@ -266,7 +268,6 @@ import de.novaclient.fx.WorldEffect;
 import de.novaclient.module.Category;
 import de.novaclient.module.HudModule;
 import de.novaclient.module.Module;
-import de.novaclient.module.SwitchModule;
 
 /** Every module of the client. A new module is added here once. */
 public final class Modules {
@@ -578,8 +579,8 @@ public final class Modules {
 	public static final LineGlyphsModule LINE_GLYPHS = new LineGlyphsModule();
 	public static final CelestialWeatherModule CELESTIAL_WEATHER = new CelestialWeatherModule();
 	public static final MapArtModule MAP_ART = new MapArtModule();
-	public static final SwitchModule WAVING_FOLIAGE = new SwitchModule("waving_foliage", "Waving Foliage", Category.COSMETICS, "Blätter, Gras und Blumen bewegen sich im Wind.", true);
-	public static final SwitchModule SELF_VISUALS = new SwitchModule("self_visuals", "SelfVisuals", Category.COSMETICS, "Deine eigene Figur leuchtet, wenn du sie von außen siehst.", false);
+	public static final WavingFoliageModule WAVING_FOLIAGE = new WavingFoliageModule();
+	public static final SelfVisualsModule SELF_VISUALS = new SelfVisualsModule();
 
 	/** In the order the menu shows them. */
 	private static final List<Module> ALL = List.of(

@@ -4,7 +4,10 @@ import java.util.Arrays;
 import java.util.concurrent.ThreadLocalRandom;
 
 import de.novaclient.ui.render.Colors;
+import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 /**
@@ -19,8 +22,10 @@ public final class Particles {
 	private static final Model3d[] MODEL = new Model3d[MAX];
 	/** x, y, z, then the position one tick earlier, then the speed. */
 	private static final double[] PLACE = new double[MAX * 9];
-	/** size, rotation, spin, gravity, drag, glow, phase, light. */
-	private static final int LOOKS = 8;
+	/** size, rotation, spin, gravity, drag, glow, phase, light, tail, sway, twinkle, bounce. */
+	private static final int LOOKS = 12;
+	/** Height of the ground below a particle that bounces. */
+	private static final double[] FLOOR = new double[MAX];
 	private static final float[] LOOK = new float[MAX * LOOKS];
 	private static final int[] AGE = new int[MAX];
 	private static final int[] LIFE = new int[MAX];
@@ -46,6 +51,11 @@ public final class Particles {
 		private float glow = 1;
 		private int color = 0xFFFFFFFF;
 		private int endColor = 0xFFFFFFFF;
+		private float tail;
+		private float sway;
+		private float twinkle;
+		private float bounce = -1;
+		private double floor;
 
 		public Kind(Shape shape) {
 			this.shape = shape;
@@ -102,6 +112,31 @@ public final class Particles {
 			return this;
 		}
 
+		/** Light behind the particle, as long as its way in so many ticks. */
+		public Kind tail(float ticks) {
+			tail = ticks;
+			return this;
+		}
+
+		/** Swings from side to side like a falling leaf, in blocks per tick. */
+		public Kind sway(float value) {
+			sway = value;
+			return this;
+		}
+
+		/** Flickers like a star; 0 is steady, 1 goes out in between. */
+		public Kind twinkle(float value) {
+			twinkle = value;
+			return this;
+		}
+
+		/** Jumps up again from the ground. @param strength share of the speed that is left */
+		public Kind bounce(double ground, float strength) {
+			floor = ground;
+			bounce = strength;
+			return this;
+		}
+
 		public void add(double x, double y, double z, double speedX, double speedY, double speedZ) {
 			if (count == MAX) {
 				return;
@@ -126,6 +161,11 @@ public final class Particles {
 			LOOK[l + 5] = glow;
 			LOOK[l + 6] = random.nextFloat() * 10;
 			LOOK[l + 7] = light;
+			LOOK[l + 8] = tail;
+			LOOK[l + 9] = sway;
+			LOOK[l + 10] = twinkle;
+			LOOK[l + 11] = bounce;
+			FLOOR[i] = floor;
 			AGE[i] = 0;
 			LIFE[i] = Math.max(2, Math.round(life * (0.7F + 0.6F * random.nextFloat())));
 			COLOR[i] = color;
@@ -143,6 +183,36 @@ public final class Particles {
 				add(x, y, z, Math.cos(angle) * flat * strength, height * strength, Math.sin(angle) * flat * strength);
 			}
 		}
+
+		/** Sends particles up like water from a well. */
+		public void fountain(double x, double y, double z, int amount, double speed) {
+			ThreadLocalRandom random = ThreadLocalRandom.current();
+			for (int i = 0; i < amount; i++) {
+				double angle = random.nextDouble() * Math.PI * 2;
+				double wide = speed * 0.45 * Math.sqrt(random.nextDouble());
+				add(x, y, z, Math.cos(angle) * wide, speed * (0.7 + 0.6 * random.nextDouble()), Math.sin(angle) * wide);
+			}
+		}
+
+		/** Sends particles outwards in one plane. @param lift speed upwards */
+		public void ring(double x, double y, double z, int amount, double radius, double speed, double lift) {
+			double start = ThreadLocalRandom.current().nextDouble() * Math.PI * 2;
+			for (int i = 0; i < amount; i++) {
+				double angle = start + i * Math.PI * 2 / amount;
+				double c = Math.cos(angle);
+				double d = Math.sin(angle);
+				add(x + c * radius, y, z + d * radius, c * speed, lift, d * speed);
+			}
+		}
+	}
+
+	/** Height of the ground below a place, at most six blocks down. */
+	public static double ground(double x, double y, double z) {
+		Minecraft client = Minecraft.getInstance();
+		if (client.level == null || client.player == null) {
+			return y - 6;
+		}
+		return client.level.clip(new ClipContext(new Vec3(x, y, z), new Vec3(x, y - 6, z), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, client.player)).getLocation().y;
 	}
 
 	static void tick() {
@@ -161,6 +231,20 @@ public final class Particles {
 			}
 			PLACE[p + 7] -= LOOK[l + 3];
 			LOOK[l + 1] += LOOK[l + 2];
+			float sway = LOOK[l + 9];
+			if (sway > 0) {
+				float swing = AGE[i] * 0.22F + LOOK[l + 6];
+				PLACE[p] += Mth.sin(swing) * sway;
+				PLACE[p + 2] += Mth.cos(swing * 0.8F) * sway;
+			}
+			if (LOOK[l + 11] >= 0 && PLACE[p + 1] < FLOOR[i] + LOOK[l] * 0.5) {
+				PLACE[p + 1] = FLOOR[i] + LOOK[l] * 0.5;
+				if (PLACE[p + 7] < 0) {
+					PLACE[p + 6] *= 0.72;
+					PLACE[p + 7] *= -LOOK[l + 11];
+					PLACE[p + 8] *= 0.72;
+				}
+			}
 		}
 	}
 
@@ -174,6 +258,7 @@ public final class Particles {
 		System.arraycopy(LOOK, from * LOOKS, LOOK, to * LOOKS, LOOKS);
 		AGE[to] = AGE[from];
 		LIFE[to] = LIFE[from];
+		FLOOR[to] = FLOOR[from];
 		COLOR[to] = COLOR[from];
 		END_COLOR[to] = END_COLOR[from];
 	}
@@ -186,6 +271,7 @@ public final class Particles {
 			// Appears quickly, shrinks slowly.
 			float size = LOOK[l] * Math.min(1, progress * 8) * (1 - progress * progress * 0.75F);
 			float fade = Math.min(1, (1 - progress) * 3);
+			float seen = LOOK[l + 10] == 0 ? fade : fade * (1 - LOOK[l + 10] * (0.5F + 0.5F * Mth.sin((AGE[i] + partialTick) * 0.9F + LOOK[l + 6] * 9)));
 			double x = Mth.lerp(partialTick, PLACE[p + 3], PLACE[p]);
 			double y = Mth.lerp(partialTick, PLACE[p + 4], PLACE[p + 1]);
 			double z = Mth.lerp(partialTick, PLACE[p + 5], PLACE[p + 2]);
@@ -203,8 +289,14 @@ public final class Particles {
 				canvas.draw(MODEL[i], PLACE_IN_WORLD.scale(size * fade), Colors.mix(COLOR[i], END_COLOR[i], progress), seed + progress * 2, LOOK[l + 7], false);
 				continue;
 			}
-			canvas.billboard(SHAPE[i], x, y, z, size, LOOK[l + 1] + LOOK[l + 2] * partialTick,
-					Colors.fade(Colors.mix(COLOR[i], END_COLOR[i], progress), fade), LOOK[l + 5], 0.5F, 0, LOOK[l + 6] + progress);
+			int color = Colors.fade(Colors.mix(COLOR[i], END_COLOR[i], progress), seen);
+			float tail = LOOK[l + 8];
+			if (tail > 0) {
+				double long_ = tail * Math.min(1, (AGE[i] + partialTick) / tail);
+				canvas.ribbon(new Vec3(x - PLACE[p + 6] * long_, y - PLACE[p + 7] * long_, z - PLACE[p + 8] * long_), new Vec3(x, y, z), 0, size * 0.34F, Colors.fade(color, 0), Colors.fade(color, 0.75F), LOOK[l + 5]);
+			}
+			// The phase of butterflies, flames and bubbles moves on, everything else stands still.
+			canvas.billboard(SHAPE[i], x, y, z, size, LOOK[l + 1] + LOOK[l + 2] * partialTick, color, LOOK[l + 5], 0.5F, 0, LOOK[l + 6] + (AGE[i] + partialTick) * 0.05F);
 		}
 	}
 

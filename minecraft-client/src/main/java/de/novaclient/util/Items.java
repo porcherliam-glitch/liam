@@ -3,9 +3,13 @@ package de.novaclient.util;
 import java.util.function.ToDoubleFunction;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.equipment.Equippable;
 
 /** Small helpers around the player inventory. */
 public final class Items {
@@ -39,5 +43,19 @@ public final class Items {
 
 	public static void click(Minecraft client, int menuSlot, int button, ClickType type) {
 		client.gameMode.handleInventoryMouseClick(client.player.containerMenu.containerId, menuSlot, button, type, client.player);
+	}
+
+	/** How well a piece of armor protects: its points, its toughness and its enchantments. */
+	public static double armor(ItemStack stack) {
+		Equippable wearable = stack.get(DataComponents.EQUIPPABLE);
+		if (wearable == null) {
+			return 0;
+		}
+		ItemAttributeModifiers modifiers = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+		double points = modifiers.compute(Attributes.ARMOR, 0, wearable.slot()) + modifiers.compute(Attributes.ARMOR_TOUGHNESS, 0, wearable.slot()) * 0.5;
+		for (var enchantment : stack.getEnchantments().entrySet()) {
+			points += enchantment.getIntValue() * 0.6;
+		}
+		return points;
 	}
 }

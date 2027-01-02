@@ -26,18 +26,22 @@ public final class LookPackModule extends Module {
 	private record Before(boolean enabled, Map<Setting<?>, JsonElement> values) {
 	}
 
-	private static final String[] NAMES = {"Anime", "Inferno", "Frost", "Schatten", "Galaxie", "Engel"};
+	private static final String[] NAMES = {"Anime", "Inferno", "Frost", "Schatten", "Galaxie", "Engel", "Kirschblüte", "Synthwave", "Gold", "Leere", "Regenbogen", "Weihnachten"};
+	/** So many of them have a picture for the first start. */
+	public static final int WITH_PICTURE = 6;
 
 	private final ModeSetting pack = mode("pack", "Paket", NAMES);
 	private final BoolSetting colors = bool("colors", "Farben vom Theme mit ändern", true);
 	private final BoolSetting sky = bool("sky", "Himmel mit ändern", true);
 	private final BoolSetting sounds = bool("sounds", "Töne mit ändern", true);
+	private final BoolSetting worn = bool("worn", "Umhang, Hut, Flügel und Begleiter mit ändern", true);
+	private final BoolSetting picture = bool("picture", "Bild-Look mit ändern (Shader Look)", true);
 	private final Map<Module, Before> before = new LinkedHashMap<>();
 	private int[] theme;
 	private int shown = -1;
 
 	public LookPackModule() {
-		super("look_pack", "Look-Pakete", Category.COSMETICS, "Ein Klick, ein ganzer Look: Anime, Inferno, Frost, Schatten, Galaxie oder Engel. Ausschalten stellt alles zurück.");
+		super("look_pack", "Look-Pakete", Category.COSMETICS, "Ein Klick, ein ganzer Look: zwölf Pakete wie Anime, Inferno, Kirschblüte, Synthwave, Gold und Leere. Ausschalten stellt alles zurück.");
 		// After a restart the look stays; this is the way out.
 		action("clear", "Alle Effekte aus diesem Paket ausschalten", () -> {
 			before.clear();
@@ -104,6 +108,34 @@ public final class LookPackModule extends Module {
 					part(Modules.WINGS, "type", "Engel"), part(Modules.CHINA_HAT, "type", "Heiligenschein"), part(Modules.SWORD_ORBIT, "form", "Fächer hinter dem Rücken", "sword", "Engelsschwert"),
 					part(Modules.HIT_PARTICLES, "type", "Funken"), part(Modules.KILL_EFFECT, "type", "Sternenregen"), part(Modules.CAPE, "design", "König"), part(Modules.SKY, "style", "HD Sommerhimmel"),
 					part(Modules.HIT_SOUNDS, "sound", "Glocke", "kill_sound", "Glocken")));
+			case 6 -> new Look(0xFFFF8FBF, 0xFFFFC9DE, List.of(part(Modules.SWORDS, "design", "Kirschblüte", "blade", "Kirschblüten"), part(Modules.SLASH_FX, "element", "Kirschblüte", "form", "Stern aus Schnitten"),
+					part(Modules.POWER_AURA, "style", "Kirschblüten-Wirbel", "who", "Bei beiden"), part(Modules.WEAPON_TRAIL, "type", "Kirschblüte"), part(Modules.HIT_PARTICLES, "type", "Kirschblüten"),
+					part(Modules.KILL_EFFECT, "type", "Kirschblüten-Wirbel"), part(Modules.CAPE, "design", "Kirschblüte"), part(Modules.CHINA_HAT, "type", "Blumenkranz"), part(Modules.WINGS, "type", "Schmetterling"),
+					part(Modules.JUMP_CIRCLES, "type", "Blüte"), part(Modules.TRAIL, "type", "Kirschblüten"), part(Modules.PICTURE, "look", "Kirschblüte"), part(Modules.SKY, "style", "HD Abendrot"),
+					part(Modules.HIT_SOUNDS, "sound", "Pling", "kill_sound", "Glocken")));
+			case 7 -> new Look(0xFFFF3DAE, 0xFF3DD8FF, List.of(part(Modules.SWORDS, "design", "Laserschwert", "blade", "Blitze"), part(Modules.SLASH_FX, "element", "Licht", "form", "Kreuz"),
+					part(Modules.POWER_AURA, "style", "Energie", "who", "Bei beiden"), part(Modules.WEAPON_TRAIL, "type", "Zwei Farben"), part(Modules.HIT_PARTICLES, "type", "Blitze"),
+					part(Modules.KILL_EFFECT, "type", "Himmelsstrahl"), part(Modules.CAPE, "design", "Synthwave"), part(Modules.CHINA_HAT, "type", "Kopfhörer"), part(Modules.JUMP_CIRCLES, "type", "Sechsecke"),
+					part(Modules.TRAIL, "type", "Lichtband"), part(Modules.TARGET_RING, "type", "Scanner"), part(Modules.PICTURE, "look", "Neon-Nacht"), part(Modules.SKY, "style", "HD Sternennebel"),
+					part(Modules.HIT_SOUNDS, "sound", "Synthesizer", "kill_sound", "Level geschafft")));
+			case 8 -> new Look(0xFFFFC23D, 0xFFFFF0B8, List.of(part(Modules.SWORDS, "design", "Königsschwert", "blade", "Sterne"), part(Modules.SLASH_FX, "element", "Gold", "form", "Schwertwelle fliegt weiter"),
+					part(Modules.POWER_AURA, "style", "Goldene Kraft mit Blitzen", "who", "Bei beiden"), part(Modules.WEAPON_TRAIL, "type", "Gold"), part(Modules.HIT_PARTICLES, "type", "Münzen"),
+					part(Modules.KILL_EFFECT, "type", "Feuerwerk"), part(Modules.CAPE, "design", "Gold-Marmor"), part(Modules.CHINA_HAT, "type", "Krone"), part(Modules.WINGS, "type", "Engel"),
+					part(Modules.TARGET_RING, "type", "Krone"), part(Modules.PET, "type", "Münze"), part(Modules.PICTURE, "look", "Goldene Stunde"), part(Modules.SKY, "style", "HD Sommerhimmel"),
+					part(Modules.HIT_SOUNDS, "sound", "Münze", "kill_sound", "Level geschafft")));
+			case 9 -> new Look(0xFF7A3DFF, 0xFF2BE0D0, List.of(part(Modules.SWORDS, "design", "Nova-Klinge", "blade", "Seelen-Nebel"), part(Modules.SLASH_FX, "element", "Schatten", "form", "Schwertwelle fliegt weiter"),
+					part(Modules.POWER_AURA, "style", "Schatten", "who", "Bei beiden"), part(Modules.WEAPON_TRAIL, "type", "Galaxie"), part(Modules.HIT_PARTICLES, "type", "Totenköpfe"),
+					part(Modules.KILL_EFFECT, "type", "Schwarzes Loch"), part(Modules.CAPE, "design", "Schwarzes Loch"), part(Modules.WINGS, "type", "Schatten"), part(Modules.JUMP_CIRCLES, "type", "Risse im Boden"),
+					part(Modules.TARGET_RING, "type", "Totenköpfe"), part(Modules.PET, "type", "UFO"), part(Modules.HIT_IMPACT, "style", "Bildstörung"), part(Modules.SKY, "style", "HD Ringplanet"),
+					part(Modules.HIT_SOUNDS, "sound", "Tiefbass", "kill_sound", "Seele")));
+			case 10 -> new Look(0xFFFF5C7A, 0xFF5CC8FF, List.of(part(Modules.SWORDS, "design", "Doppelklinge", "blade", "Funken"), part(Modules.SLASH_FX, "element", "Regenbogen", "form", "Wechselt ab"),
+					part(Modules.POWER_AURA, "style", "Regenbogen", "who", "Bei beiden"), part(Modules.WEAPON_TRAIL, "type", "Regenbogen"), part(Modules.HIT_PARTICLES, "type", "Regenbogen"),
+					part(Modules.KILL_EFFECT, "type", "Schmetterlinge"), part(Modules.CAPE, "design", "Prisma"), part(Modules.TRAIL, "type", "Regenbogen-Band"), part(Modules.CHINA_HAT, "type", "Lichthut (China Hat)"),
+					part(Modules.PET, "type", "Axolotl"), part(Modules.PICTURE, "look", "Anime"), part(Modules.SKY, "style", "HD Nordlicht"), part(Modules.HIT_SOUNDS, "sound", "Blase", "kill_sound", "Glocken")));
+			case 11 -> new Look(0xFFFF4D5A, 0xFFFFFFFF, List.of(part(Modules.SWORDS, "design", "Eisklinge", "blade", "Schneeflocken"), part(Modules.SLASH_FX, "element", "Eis", "form", "Stern aus Schnitten"),
+					part(Modules.POWER_AURA, "style", "Eis", "who", "Bei beiden"), part(Modules.WEAPON_TRAIL, "type", "Eis"), part(Modules.HIT_PARTICLES, "type", "Schneeflocken"),
+					part(Modules.KILL_EFFECT, "type", "Eiskristalle"), part(Modules.CAPE, "design", "Gletscher"), part(Modules.CHINA_HAT, "type", "Nikolausmütze"), part(Modules.PET, "type", "Pinguin"),
+					part(Modules.JUMP_CIRCLES, "type", "Stern"), part(Modules.PICTURE, "look", "Winter"), part(Modules.SKY, "style", "HD Nordlicht"), part(Modules.HIT_SOUNDS, "sound", "Glocke", "kill_sound", "Glocken")));
 			default -> new Look(0xFFFF4D8D, 0xFF6FC3FF, List.of(part(Modules.SWORDS, "design", "Katana"), part(Modules.SLASH_FX, "element", "Blitz", "form", "Kreuz"),
 					part(Modules.SLOW_SWING, "style", "Weiter Bogen"), part(Modules.POWER_AURA, "style", "Blitze", "who", "Bei beiden"), part(Modules.WEAPON_TRAIL, "type", "Lichtbogen"),
 					part(Modules.HIT_PARTICLES, "type", "Funken"), part(Modules.KILL_EFFECT, "type", "Blitz"), part(Modules.CAPE, "design", "Fuji"), part(Modules.HIT_IMPACT, "style", "Anime"),
@@ -132,7 +164,7 @@ public final class LookPackModule extends Module {
 	}
 
 	private int choice() {
-		return pack.index() * 8 + (colors.on() ? 4 : 0) + (sky.on() ? 2 : 0) + (sounds.on() ? 1 : 0);
+		return pack.index() * 32 + (worn.on() ? 16 : 0) + (picture.on() ? 8 : 0) + (colors.on() ? 4 : 0) + (sky.on() ? 2 : 0) + (sounds.on() ? 1 : 0);
 	}
 
 	private void apply() {
@@ -143,7 +175,8 @@ public final class LookPackModule extends Module {
 		}
 		for (Part part : look.parts) {
 			Module module = part.module;
-			if (module == Modules.SKY && !sky.on() || module == Modules.HIT_SOUNDS && !sounds.on()) {
+			boolean wearable = module == Modules.CAPE || module == Modules.CHINA_HAT || module == Modules.WINGS || module == Modules.PET;
+			if (module == Modules.SKY && !sky.on() || module == Modules.HIT_SOUNDS && !sounds.on() || wearable && !worn.on() || module == Modules.PICTURE && !picture.on()) {
 				continue;
 			}
 			Map<Setting<?>, JsonElement> values = new LinkedHashMap<>();

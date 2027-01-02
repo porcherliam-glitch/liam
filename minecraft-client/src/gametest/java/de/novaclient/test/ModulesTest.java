@@ -896,6 +896,7 @@ class ModulesTest {
 				case BoolSetting bool -> bool.set((Boolean) value);
 				case NumberSetting number -> number.set((Double) value);
 				case ModeSetting mode -> mode.set((String) value);
+				case de.novaclient.setting.TextSetting text -> text.set((String) value);
 				default -> throw new AssertionError(id);
 			}
 		});

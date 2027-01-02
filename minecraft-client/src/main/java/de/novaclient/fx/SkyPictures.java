@@ -80,4 +80,9 @@ public final class SkyPictures {
 			}
 		}
 	}
+
+	/** Starts to load a picture that is needed soon. */
+	public static void prepare(SkyStyle style) {
+		get(style);
+	}
 }

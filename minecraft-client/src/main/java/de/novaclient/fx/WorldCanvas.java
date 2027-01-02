@@ -570,4 +570,9 @@ public final class WorldCanvas {
 			}
 		}
 	}
+
+	/** Angle around the y axis with which a model that looks towards +z faces the camera. */
+	public float yawTo(double x, double z) {
+		return (float) Math.atan2(cameraX - x, cameraZ - z);
+	}
 }

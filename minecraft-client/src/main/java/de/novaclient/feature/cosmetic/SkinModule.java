@@ -3,6 +3,7 @@ package de.novaclient.feature.cosmetic;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.ThreadLocalRandom;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import de.novaclient.NovaClient;
@@ -32,15 +33,18 @@ public final class SkinModule extends Module {
 	private final ModeSetting hidden;
 	private final BoolSetting friends;
 	private final BoolSetting capes;
+	private final BoolSetting shuffle;
 	private Identifier own;
+	private long changed;
 
 	/** @param protect hides the skins of other players */
 	public SkinModule(boolean protect) {
 		super(protect ? "skin_protect" : "skin_changer", protect ? "SkinProtect" : "Skin Changer", protect ? Category.RENDER : Category.COSMETICS,
-				protect ? "Zeigt bei allen Spielern einen Standard-Skin, auf Wunsch jedem seinen eigenen von neun." : "Neun Skins zur Auswahl oder deine eigene Skin-Datei (nur für dich sichtbar).");
+				protect ? "Zeigt bei allen Spielern einen Standard-Skin, auf Wunsch jedem seinen eigenen von neun." : "Neun Skins zur Auswahl oder deine eigene Skin-Datei, auch in HD (nur für dich sichtbar).");
 		this.protect = protect;
 		skin = protect ? null : mode("skin", "Skin", "Steve", "Alex", "Ari", "Efe", "Kai", "Makena", "Noor", "Sunny", "Zuri", "Eigene Datei");
 		slim = protect ? null : bool("slim", "Schmale Arme", false);
+		shuffle = protect ? null : bool("shuffle", "Jede Minute ein anderer", false);
 		self = protect ? bool("self", "Auch bei dir", false) : null;
 		hidden = protect ? mode("hidden", "Skin für alle", "Jeder bekommt seinen eigenen von neun", "Steve", "Alex", "Ari", "Efe", "Kai", "Makena", "Noor", "Sunny", "Zuri") : null;
 		friends = protect ? bool("friends", "Freunde behalten ihren Skin", true) : null;
@@ -66,9 +70,9 @@ public final class SkinModule extends Module {
 		own = null;
 		try (var stream = Files.newInputStream(file())) {
 			var image = NativeImage.read(stream);
-			if (image.getWidth() != 64 || image.getHeight() != 64) {
+			if (image.getWidth() % 64 != 0 || image.getHeight() != image.getWidth()) {
 				image.close();
-				Toasts.error(name(), "Die Datei muss 64 x 64 Bildpunkte groß sein");
+				Toasts.error(name(), "Die Datei muss 64 x 64 Bildpunkte groß sein, oder 128 x 128 und mehr für HD");
 				return;
 			}
 			Identifier id = NovaClient.id("own_skin");
@@ -82,8 +86,23 @@ public final class SkinModule extends Module {
 
 	@Override
 	public void onTick(Minecraft client) {
-		if (!protect && own == null && skin.index() == FILES.length && client.player.tickCount % 200 == 0 && Files.exists(file())) {
-			load();
+		if (protect) {
+			return;
+		}
+		if (skin.index() == FILES.length && client.player.tickCount % 60 == 0) {
+			try {
+				// A changed file is shown at once, handy while you draw a skin.
+				long time = Files.exists(file()) ? Files.getLastModifiedTime(file()).toMillis() : 0;
+				if (time != 0 && time != changed) {
+					changed = time;
+					load();
+				}
+			} catch (IOException exception) {
+				NovaClient.LOGGER.warn("Could not look at the skin", exception);
+			}
+		}
+		if (shuffle.on() && client.player.tickCount % (20 * 60) == 0) {
+			skin.set(skin.options().get(ThreadLocalRandom.current().nextInt(FILES.length)));
 		}
 	}
 

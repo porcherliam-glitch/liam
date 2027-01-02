@@ -618,8 +618,254 @@ def phoenix():
     return border(picture, 0xFFB648, 0.9)
 
 
+def synthwave():
+    """A striped sun over a grid of light."""
+    picture = ramp(Y, (0, 0x08021C), (0.28, 0x2A0A56), (0.50, 0xA8227E), (0.60, 0xFF7A5A))
+    picture = stars(picture, 130, 320, 1, 1 - step(0.20, 0.45, Y))
+    r = np.hypot(X - MID, Y - 0.405)
+    share = np.clip((Y - 0.375) / 0.20, 0, 1)
+    gap = (Y > 0.375) * (np.mod((Y - 0.375) / 0.027, 1) < share * 0.62 + 0.10)
+    sun = step(0.1735, 0.1715, r) * (1 - gap)
+    for reach, strength in ((0.30, 0.55), (0.21, 0.45)):
+        picture = screen(picture, np.exp(-(r / reach) ** 2)[..., None] * color(0xFF4E8A) * strength)
+    picture = lay(picture, sun, ramp((Y - 0.23) / 0.35, (0, 0xFFF08A), (0.45, 0xFF9A4A), (1, 0xFF2E90)))
+    for seed, height, tone, edge in ((131, 0.545, 0x3A0E5E, 0xFF5AC8), (132, 0.572, 0x1A0634, 0x5AE0FF)):
+        ridge = height - np.abs(noise(seed, 5, 4)[h // 2] - 0.5) * 0.20 * (0.25 + np.abs(X[0] - MID) * 3.4)
+        below = Y - ridge[None, :]
+        picture = lay(picture, step(0, 0.003, below), tone)
+        picture = screen(picture, (np.exp(-np.abs(below) / 0.0022) + np.exp(-np.abs(below) / 0.011) * 0.4)[..., None] * color(edge))
+    horizon = 0.585
+    d = np.maximum(Y - horizon, 0.0001)
+    depth = 0.085 / (d + 0.006)
+    floor = step(0, 0.002, Y - horizon)
+    picture = lay(picture, floor, ramp((Y - horizon) / 0.42, (0, 0x5A1470), (0.3, 0x1E0640), (1, 0x08021C)))
+    thick = 0.0011 + 0.0042 * d
+    across = np.abs(np.mod((X - MID) * depth * 7.5 + 0.5, 1) - 0.5) / (depth * 7.5)
+    rows = np.abs(np.mod(depth * 2.1 + 0.5, 1) - 0.5) / (2.1 * 0.085 / (d + 0.006) ** 2)
+    grid = np.maximum(step(thick * 1.8, thick * 0.6, across), step(thick * 1.8, thick * 0.6, rows)) * floor
+    picture = screen(picture, (grid + gaussian_filter(grid, 7 * K) * 1.3)[..., None] * ramp((Y - horizon) / 0.42, (0, 0xFF6AD0), (0.5, 0xC05AFF), (1, 0x4AC8FF)))
+    return border(picture, 0xFF8AD8, 0.7)
+
+
+def waves():
+    """Rows of round waves under a red sun."""
+    paper = noise(140, 8, 4)
+    picture = ramp(Y + paper * 0.10, (0, 0xF8E6C4), (0.35, 0xF6C79A), (0.55, 0xF0A070))
+    r = np.hypot(X - MID, Y - 0.255)
+    picture = screen(picture, np.exp(-(r / 0.24) ** 2)[..., None] * color(0xFF9A60) * 0.5)
+    picture = lay(picture, step(0.1525, 0.1505, r), ramp((Y - 0.10) / 0.31, (0, 0xE8392E), (1, 0xC81E2C)))
+    # Long clouds with round ends
+    for cx, cy, long_, high in ((0.12, 0.20, 0.17, 0.011), (0.19, 0.228, 0.20, 0.011), (0.50, 0.30, 0.19, 0.011), (0.44, 0.328, 0.15, 0.011), (0.53, 0.115, 0.12, 0.009)):
+        cloud = np.hypot(np.maximum(np.abs(X - cx) - long_ / 2, 0), Y - cy) / high
+        picture = lay(picture, step(1.06, 0.98, cloud), 0xFFF6E4)
+        picture = lay(picture, step(1.06, 0.98, cloud) * step(0.70, 0.78, cloud), 0xE0A85A)
+    size = 0.1045
+    for row in range(-1, 20):
+        cy = 0.452 + row * size * 0.285
+        shift = (row % 2) * size / 2
+        cx = np.round((X - shift) / size) * size + shift
+        swell = 0.010 * np.sin(cx * 19 + row * 1.9)
+        q = np.hypot(X - cx, Y - cy - size * 0.5 - swell) / (size * 0.5)
+        mask = step(1.012, 0.992, q)
+        rings = np.mod(q * 3.999, 1)
+        tone = np.floor(np.minimum(q, 0.999) * 4)
+        deep = np.clip((cy - 0.42) / 0.56, 0, 1)
+        blue = ramp(np.clip(deep + 0.06 * np.sin(cx * 40), 0, 1), (0, 0x5FC4CC), (0.35, 0x2A86B4), (0.7, 0x17498C), (1, 0x0C2458))
+        shade = blue * (0.80 + 0.16 * (tone % 2))[..., None] * (1.06 - 0.20 * (Y - cy) / size)[..., None]
+        line = np.maximum(step(0.13, 0.05, rings), step(0.90, 0.97, rings)) * step(0.10, 0.2, q)
+        shade = lay(shade, line, 0xF3E4B8)
+        foam = step(0.955, 0.985, q)
+        picture = lay(picture, mask, lay(shade, foam, 0xFFFBEE))
+    return border(picture, 0xE0B04C, 0.95)
+
+
+def marble():
+    """Black stone with veins of gold."""
+    a, b, c = noise(150, 2, 7), noise(151, 3, 7), noise(152, 2, 6)
+    u, v = X + (a - 0.5) * 0.28, Y + (b - 0.5) * 0.28
+    turned = lambda angle: u * np.cos(angle) + v * np.sin(angle)
+    picture = ramp(noise(153, 4, 6), (0, 0x050508), (0.6, 0x14141C), (1, 0x2A2A36))
+    fine = np.zeros((h, w))
+    for angle, rate, thin in ((0.5, 5.3, 60), (1.3, 7.1, 80), (2.3, 6.2, 70)):
+        fine = np.maximum(fine, np.exp(-np.abs(np.sin(turned(angle) * rate * np.pi)) * thin) * step(0.3, 0.7, noise(154 + int(rate), 6, 3)))
+    picture = screen(picture, fine[..., None] * color(0xB8BCD0) * 0.55)
+    gold = np.zeros((h, w))
+    for angle, rate, thin, seed in ((0.85, 2.3, 24, 161), (-0.55, 1.7, 30, 162), (1.9, 3.1, 46, 163)):
+        wide = 0.4 + 1.6 * noise(seed, 5, 3)
+        gold = np.maximum(gold, np.exp(-np.abs(np.sin(turned(angle) * rate * np.pi + seed)) * thin / wide))
+    metal = step(0.42, 0.66, gold)
+    grain = rng(164).random((h, w))
+    shine = ramp(np.clip(0.5 + 0.55 * np.sin(c * 26 + Y * 9) + (grain - 0.5) * 0.35, 0, 1), (0, 0x7A4A12), (0.45, 0xD89A34), (0.75, 0xFFD97A), (1, 0xFFF6CF))
+    picture = lay(picture, np.clip(gaussian_filter(metal, 5 * K) * 0.8 - metal, 0, 1) * 0.6, 0x000000)
+    picture = lay(picture, metal, shine)
+    picture = screen(picture, gaussian_filter(metal, 16 * K)[..., None] * color(0xFFB648) * 0.28)
+    glitter = np.zeros((h, w))
+    random = rng(165)
+    for _ in range(900):
+        y, x = random.integers(0, h), random.integers(0, w)
+        glitter[y, x] = 60 * random.random() * metal[y, x] + 6 * random.random() ** 6
+    picture = screen(picture, (gaussian_filter(glitter, 1.0 * K) * K * K)[..., None] * color(0xFFF2C4))
+    return border(picture, 0xFFCE6A, 1.0)
+
+
+def hearts():
+    """Glossy hearts that rise out of pink light."""
+    picture = ramp(Y + noise(170, 3, 3) * 0.12, (0, 0xFFC9E0), (0.45, 0xFF86B8), (1, 0xC43A86))
+    random = rng(171)
+    for _ in range(60):
+        x, y, size = random.random() * 2 * MID, random.random(), 0.012 + 0.030 * random.random()
+        picture = screen(picture, np.exp(-((np.hypot(X - x, Y - y) / size) ** 2))[..., None] * color(0xFFF0F6) * 0.16)
+    items = [(random.uniform(0.03, 0.60), random.uniform(0.03, 0.97), random.uniform(0.016, 0.030), random.uniform(-0.5, 0.5), 0.45) for _ in range(34)]
+    items += [(0.13, 0.17, 0.060, -0.25, 1), (0.47, 0.11, 0.046, 0.3, 1), (0.50, 0.33, 0.066, 0.18, 1), (0.14, 0.44, 0.050, 0.22, 1), (0.33, 0.62, 0.135, -0.08, 1), (0.10, 0.74, 0.050, -0.3, 1),
+              (0.55, 0.79, 0.050, 0.35, 1), (0.16, 0.92, 0.060, 0.15, 1), (0.47, 0.93, 0.044, -0.2, 1)]
+    for x, y, size, angle, strong in items:
+        c, s = np.cos(angle), np.sin(angle)
+        dx, dy = (X - x) / size, -(Y - y) / size
+        p, q = dx * c - dy * s, dx * s + dy * c + 0.12
+        body = (p * p + q * q - 1) ** 3 - p * p * q ** 3
+        inside = step(0.03, -0.03, body)
+        if inside.max() == 0:
+            continue
+        depth = np.clip(-body, 0, 1) ** 0.5
+        shade = ramp(np.clip(0.55 - q * 0.35 - p * 0.18 + depth * 0.10, 0, 1), (0, 0xFFB6D4), (0.45, 0xFF4C88), (1, 0xC4125C))
+        gloss = np.exp(-(((p + 0.48) / 0.24) ** 2 + ((q - 0.52) / 0.15) ** 2)) * 0.95 + np.exp(-(((p - 0.60) / 0.10) ** 2 + ((q - 0.50) / 0.08) ** 2)) * 0.5
+        rim = step(0.22, 0.0, depth) * 0.45
+        shade = screen(shade, (gloss + rim * (q > -0.3))[..., None] * np.ones(3))
+        shadow = gaussian_filter(np.roll(inside, int(size * 0.22 * h), 0), max(2.0, size * 90) * K) * (1 - inside)
+        picture = lay(picture, shadow * 0.34 * strong, 0x7A0F48)
+        picture = lay(picture, inside * (0.35 + 0.65 * strong), shade)
+    for x, y, size in ((0.235, 0.515, 0.07), (0.52, 0.28, 0.06), (0.09, 0.13, 0.06), (0.45, 0.72, 0.05)):
+        picture = big_star(picture, x, y, size, 0xFFFFFF)
+    return border(picture, 0xFFF0F8, 0.85)
+
+
+def hole():
+    """A black hole that bends the light of its own disk."""
+    picture = ramp(Y, (0, 0x020208), (0.5, 0x0B0714), (1, 0x03030A))
+    picture = screen(picture, step(0.5, 0.9, noise(180, 3))[..., None] * color(0x5A2A6A) * 0.55)
+    picture = stars(picture, 181, 520)
+    x, y = X - MID, Y - 0.44
+    c, s = np.cos(-0.26), np.sin(-0.26)
+    u, v = x * c - y * s, x * s + y * c
+    far = np.hypot(u, v)
+    core = 0.088
+    turbulence = noise(182, 20, 4)
+    light = np.zeros((h, w, 3))
+
+    def disk(q, strength):
+        """Glowing gas; q is the distance from the middle of the disk in radii of the hole."""
+        streaks = 0.55 + 0.45 * np.sin(q * 21 + turbulence * 4) * 0.6 + 0.35 * np.sin(q * 47 + turbulence * 7) * 0.4
+        body = step(1.25, 1.55, q) * np.exp(-np.maximum(q - 1.5, 0) * 1.05) * streaks
+        return (body * strength)[..., None] * ramp((q - 1.2) / 2.2, (0, 0xFFF6DC), (0.25, 0xFFC46A), (0.6, 0xFF7A2A), (1, 0xA02A12))
+    flat = np.hypot(u, v / 0.17) / core
+    # The near side runs in front of the hole, one side comes towards us and is brighter
+    towards = 1.25 - 1.6 * u
+    bent = np.hypot(u, v) / core
+    light += disk(bent * 0.98 + 0.16, 0.85 * towards) * (np.exp(-np.maximum(bent - 1.2, 0) * 3.1))[..., None]
+    picture = screen(picture, np.clip(light, 0, 1))
+    picture = screen(picture, np.exp(-((far - core * 1.10) / 0.0052) ** 2)[..., None] * color(0xFFE6B0))
+    picture = lay(picture, step(core * 1.035, core * 0.985, far), 0x000000)
+    front = disk(flat * 0.92 + 0.10, 1.25 * towards) * ((v > -0.012) | (flat > 1.9))[..., None]
+    picture = screen(picture, np.clip(front, 0, 1))
+    for reach, strength in ((0.10, 0.35), (0.26, 0.30)):
+        picture = screen(picture, (np.exp(-(far / reach) ** 2) * (1 - step(core, core * 0.9, far) * 0.95))[..., None] * color(0xFF8A3A) * strength)
+    for px, py, size in ((0.10, 0.10, 0.09), (0.53, 0.83, 0.10), (0.12, 0.88, 0.07), (0.50, 0.14, 0.06)):
+        picture = big_star(picture, px, py, size, 0xFFE9D0)
+    return border(picture, 0xFFB46A, 0.75)
+
+
+def carbon():
+    """Woven carbon with two bands of light."""
+    size = 0.0125
+    i, j = np.floor(X / size), np.floor(Y / size)
+    u, v = X / size - i, Y / size - j
+    over = np.mod(i + j, 4) < 2
+    curve = np.where(over, np.sin(np.pi * u), np.sin(np.pi * v))
+    thread = np.where(over, 0.85 + 0.15 * np.sin(v * 31), 0.85 + 0.15 * np.sin(u * 31))
+    sheen = 0.35 + 0.65 * np.exp(-((X + Y * 0.55 - 0.42) / 0.20) ** 2) + 0.35 * np.exp(-((X + Y * 0.55 - 0.95) / 0.13) ** 2)
+    picture = (np.where(over, 0.055, 0.085) + 0.17 * curve ** 2 * sheen * thread)[..., None] * np.array((0.92, 0.95, 1.12))
+    line = X * 0.86 - Y * 0.51
+    for at, wide, tone in ((0.02, 0.0150, 0x8F5BFF), (0.062, 0.0050, 0x4AC8FF), (-0.30, 0.0036, 0x8F5BFF)):
+        d = np.abs(line - at)
+        picture = lay(picture, step(wide * 1.9, wide * 1.7, d), 0x08080C)
+        band = step(wide * 1.05, wide * 0.90, d)
+        picture = lay(picture, band, ramp(Y, (0, 0xE4D4FF if tone == 0x8F5BFF else 0xD4F4FF), (0.5, tone), (1, 0x5A7BFF)))
+        picture = screen(picture, (np.exp(-d / (wide * 2.0)) * 0.45 + np.exp(-d / (wide * 7)) * 0.20)[..., None] * color(tone))
+    plate = polygon([(0.385, 0.735), (0.560, 0.735), (0.560, 0.870), (0.520, 0.910), (0.385, 0.910)])
+    rim = np.clip(plate - polygon([(0.390, 0.740), (0.555, 0.740), (0.555, 0.868), (0.518, 0.905), (0.390, 0.905)]), 0, 1)
+    picture = lay(picture, plate * 0.82, 0x0A0A10)
+    picture = screen(picture, (rim + gaussian_filter(rim, 6 * K) * 1.5)[..., None] * color(0x9F7BFF))
+    s, ox, oy = 0.0056, 0.4725 - 12 * 0.0056, 0.8225 - 12 * 0.0056
+    place = lambda points: [(ox + x * s, oy + y * s) for x, y in points]
+    logo = np.maximum.reduce([polygon(place(p)) for p in ([(2.2, 2.2), (13.6, 10.4), (21.8, 21.8), (10.4, 13.6)], [(4.2, 8.4), (7.9, 11.3), (7.9, 20.2), (4.2, 20.2)],
+                                                         [(16.1, 3.8), (19.8, 3.8), (19.8, 15.6), (16.1, 12.7)])])
+    picture = screen(picture, gaussian_filter(logo, 9 * K)[..., None] * color(0x8F6BFF) * 0.9)
+    picture = lay(picture, logo, 0xEDE4FF)
+    return border(picture, 0x6A6A80, 0.7)
+
+
+def matrix():
+    """Rain of signs; every sign is a small pattern of dots made by chance."""
+    picture = ramp(Y, (0, 0x010A06), (1, 0x02140C))
+    random = rng(190)
+    light, heads = np.zeros((h, w)), np.zeros((h, w))
+    for size, count, strong in ((11, 58, 0.30), (17, 37, 0.60), (26, 24, 1.0)):
+        size = int(size * K)
+        dot = max(1, size // 7)
+        for column in range(count):
+            x = int((column + 0.5) * w / count) - size // 2
+            for start in (random.integers(-h // 2, h), random.integers(-h, h)):
+                long_ = random.integers(9, 26)
+                for k in range(long_):
+                    y = start - k * int(size * 1.18)
+                    if not 0 <= y < h - size or not 0 <= x < w - size:
+                        continue
+                    sign = random.random((7, 3)) < 0.46
+                    sign = np.concatenate([sign, sign[:, ::-1][:, 1:]], 1) if random.random() < 0.5 else random.random((7, 5)) < 0.42
+                    block = np.kron(sign, np.ones((dot, dot)))[:size, :size]
+                    strength = strong * (1 - k / long_) ** 1.3
+                    area = light[y:y + block.shape[0], x:x + block.shape[1]]
+                    np.maximum(area, block[:area.shape[0], :area.shape[1]] * strength, out=area)
+                    if k == 0:
+                        area = heads[y:y + block.shape[0], x:x + block.shape[1]]
+                        np.maximum(area, block[:area.shape[0], :area.shape[1]] * strong, out=area)
+    picture = screen(picture, light[..., None] * color(0x2BE87A))
+    picture = screen(picture, gaussian_filter(light, 5 * K)[..., None] * color(0x14B45A) * 0.9)
+    picture = screen(picture, heads[..., None] * color(0xE8FFF0) + gaussian_filter(heads, 6 * K)[..., None] * color(0x6BFFA8) * 2.2)
+    return border(picture, 0x3BFF94, 0.6)
+
+
+def prism():
+    """Cut glass in the colors of a soap bubble."""
+    from scipy.spatial import Delaunay
+    random = rng(200)
+    points = [(x, y) for x in np.linspace(-0.06, 2 * MID + 0.06, 8) for y in np.linspace(-0.06, 1.06, 13)]
+    points = np.array(points) + random.normal(0, 0.021, (len(points), 2))
+    mesh = Delaunay(points)
+    place = np.stack([X.ravel(), Y.ravel()], 1)
+    face = mesh.find_simplex(place)
+    corner = mesh.transform[face, :2]
+    b = np.einsum('ijk,ik->ij', corner, place - mesh.transform[face, 2])
+    bary = np.concatenate([b, 1 - b.sum(1, keepdims=True)], 1)
+    middle = points[mesh.simplices].mean(1)
+    tilt = random.random(len(middle))
+    t = middle[:, 1] * 0.75 + middle[:, 0] * 0.55 + (tilt - 0.5) * 0.28
+    tones = ramp(t, (0.0, 0x3A1E9E), (0.22, 0x7A4BFF), (0.42, 0xE45CD8), (0.60, 0xFF8AA6), (0.78, 0x5ACBFF), (1.0, 0x1E5AD8))
+    bright = (0.62 + 0.62 * tilt)[face]
+    # Every face runs from light to dark, which makes it look cut
+    run = bary @ np.array((0.24, -0.02, -0.22))
+    picture = np.clip(tones[face] * (bright + run)[:, None], 0, 1).reshape(h, w, 3)
+    edge = bary.min(1).reshape(h, w)
+    size = np.sqrt(np.abs(np.linalg.det(np.stack([points[mesh.simplices[:, 0]] - points[mesh.simplices[:, 2]], points[mesh.simplices[:, 1]] - points[mesh.simplices[:, 2]]], 1))))[face].reshape(h, w)
+    picture = screen(picture, step(0.0022, 0.0004, edge * size)[..., None] * color(0xF4ECFF) * 0.65 + np.exp(-edge * size / 0.0055)[..., None] * 0.20)
+    for px, py, size_ in ((0.16, 0.19, 0.09), (0.47, 0.41, 0.11), (0.21, 0.70, 0.08), (0.53, 0.86, 0.08)):
+        picture = big_star(picture, px, py, size_, 0xFFFFFF)
+    return border(picture, 0xF0E4FF, 0.7)
+
+
 CAPES = {'nova': nova, 'galaxy': galaxy, 'aurora': aurora, 'dragon': dragon, 'blossom': blossom, 'ocean': ocean, 'ember': ember, 'fuji': fuji, 'circuit': circuit, 'glacier': glacier,
-         'royal': royal, 'storm': storm, 'skull': skull, 'holo': holo, 'toxic': toxic, 'phoenix': phoenix}
+         'royal': royal, 'storm': storm, 'skull': skull, 'holo': holo, 'toxic': toxic, 'phoenix': phoenix,
+         'synthwave': synthwave, 'waves': waves, 'marble': marble, 'hearts': hearts, 'hole': hole, 'carbon': carbon, 'matrix': matrix, 'prism': prism}
 
 
 def sheet(art):

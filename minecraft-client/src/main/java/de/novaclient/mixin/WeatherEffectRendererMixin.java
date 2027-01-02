@@ -1,7 +1,9 @@
 package de.novaclient.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import de.novaclient.Modules;
 import net.minecraft.client.renderer.WeatherEffectRenderer;
+import net.minecraft.world.level.biome.Biome;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -14,5 +16,10 @@ abstract class WeatherEffectRendererMixin {
 		if (Modules.CELESTIAL_WEATHER.replacesRain()) {
 			info.cancel();
 		}
+	}
+
+	@ModifyReturnValue(method = "getPrecipitationAt", at = @At("RETURN"))
+	private Biome.Precipitation nova$otherWeather(Biome.Precipitation original) {
+		return Modules.WEATHER_CHANGER.snows() ? Biome.Precipitation.SNOW : Modules.WEATHER_CHANGER.rainsEverywhere() ? Biome.Precipitation.RAIN : original;
 	}
 }

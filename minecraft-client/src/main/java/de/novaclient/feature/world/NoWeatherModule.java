@@ -8,9 +8,11 @@ import de.novaclient.setting.BoolSetting;
 public final class NoWeatherModule extends Module {
 	private final BoolSetting rain = bool("rain", "Regen und Schnee", true);
 	private final BoolSetting thunder = bool("thunder", "Gewitter (dunkler Himmel)", true);
+	private final BoolSetting sound = bool("sound", "Geräusche von Regen und Donner", true);
+	private final BoolSetting flashes = bool("flashes", "Aufleuchten durch Blitze", true);
 
 	public NoWeatherModule() {
-		super("no_weather", "NoWeather", Category.WORLD, "Kein Regen und kein Gewitter (nur für dich).");
+		super("no_weather", "NoWeather", Category.WORLD, "Kein Regen, kein Gewitter, kein Donner und keine Blitze (nur für dich).");
 	}
 
 	public boolean rain() {
@@ -19,5 +21,14 @@ public final class NoWeatherModule extends Module {
 
 	public boolean thunder() {
 		return isEnabled() && thunder.on();
+	}
+
+	public boolean flashes() {
+		return isEnabled() && flashes.on();
+	}
+
+	/** True for sounds that nobody wants to hear. */
+	public boolean silences(String sound) {
+		return isEnabled() && this.sound.on() && (sound.startsWith("weather.") || sound.contains("lightning_bolt"));
 	}
 }

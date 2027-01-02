@@ -5,6 +5,7 @@ import java.util.Map;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
+import de.novaclient.Modules;
 import de.novaclient.mixin.BufferBuilderAccessor;
 import de.novaclient.mixin.ByteBufferBuilderAccessor;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
@@ -18,8 +19,6 @@ import org.lwjgl.system.MemoryUtil;
 
 /** Marks the vertices of plants while a chunk is built, so that the terrain shader can move them. */
 public final class Foliage {
-	private static final int MARK = 256;
-
 	private Foliage() {
 	}
 
@@ -37,6 +36,7 @@ public final class Foliage {
 	/** Marks everything that was added to the layers since then. */
 	public static void mark(Map<ChunkSectionLayer, BufferBuilder> layers, int[] before, BlockState state, BlockPos pos) {
 		boolean leaves = state.getBlock() instanceof LeavesBlock;
+		int mark = Modules.WAVING_FOLIAGE.mark();
 		// The upper half of tall plants moves as a whole, otherwise it would come off the lower one.
 		boolean whole = state.hasProperty(DoublePlantBlock.HALF) && state.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER;
 		float middle = (pos.getY() & 15) + 0.4F;
@@ -49,9 +49,9 @@ public final class Foliage {
 			for (int i = before[layer.ordinal()]; i < access.nova$vertices(); i++) {
 				long vertex = start + (long) i * size;
 				if (leaves) {
-					MemoryUtil.memPutShort(vertex + light, (short) (MemoryUtil.memGetShort(vertex + light) | MARK));
+					MemoryUtil.memPutShort(vertex + light, (short) (MemoryUtil.memGetShort(vertex + light) | mark));
 				} else if (whole || MemoryUtil.memGetFloat(vertex + 4) > middle) {
-					MemoryUtil.memPutShort(vertex + light + 2, (short) (MemoryUtil.memGetShort(vertex + light + 2) | MARK));
+					MemoryUtil.memPutShort(vertex + light + 2, (short) (MemoryUtil.memGetShort(vertex + light + 2) | mark));
 				}
 			}
 		});

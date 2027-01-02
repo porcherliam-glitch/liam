@@ -1,7 +1,8 @@
 #version 330
 
 // The terrain shader of the game with one addition: vertices of plants carry a mark in their light
-// coordinates (256), which only the module "Waving Foliage" sets. Without marks nothing changes.
+// coordinates, which only the module "Waving Foliage" sets: bits 8 to 10 are the strength of the wind,
+// bits 11 and 12 its speed. Without marks nothing changes.
 
 #moj_import <minecraft:fog.glsl>
 #moj_import <minecraft:globals.glsl>
@@ -27,18 +28,21 @@ vec4 minecraft_sample_lightmap(sampler2D lightMap, ivec2 uv) {
 
 void main() {
     vec3 pos = Position + (ChunkPosition - CameraBlockPos) + CameraOffset;
-    bool leaves = (UV2.x & 256) != 0;
-    bool plant = (UV2.y & 256) != 0;
+    bool leaves = (UV2.x >> 8 & 7) != 0;
+    bool plant = (UV2.y >> 8 & 7) != 0;
     if (leaves || plant) {
+        int mark = leaves ? UV2.x : UV2.y;
+        float strength = float(mark >> 8 & 7) / 3.0;
         vec3 place = Position + vec3(ChunkPosition & 1023);
-        float time = GameTime * 24000.0 / 20.0;
+        // Every speed is a round number of waves per day, or the plants would jump at midnight.
+        float time = GameTime * 24000.0 / 20.0 * (0.5 + 0.5 * float(mark >> 11 & 3));
         // A slow gust that wanders over the land, and a quick tremble
         float gust = 0.55 + 0.45 * sin(time * 0.55 + place.x * 0.11 + place.z * 0.07);
         vec2 sway = vec2(sin(time * 1.9 + place.x * 0.9 + place.y * 0.6 + place.z * 0.4), cos(time * 1.6 + place.z * 0.8 + place.x * 0.5 + place.y * 0.7));
         vec2 tremble = vec2(sin(time * 5.3 + place.z * 2.1 + place.y * 1.7), cos(time * 4.7 + place.x * 2.4));
         vec2 shift = (sway * 0.75 + tremble * 0.25) * gust;
-        pos.xz += shift * (leaves ? 0.055 : 0.13);
-        pos.y += leaves ? 0.03 * sway.x * sway.y * gust : -0.05 * dot(shift, shift);
+        pos.xz += shift * (leaves ? 0.055 : 0.13) * strength;
+        pos.y += (leaves ? 0.03 * sway.x * sway.y * gust : -0.05 * dot(shift, shift)) * strength;
     }
     gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
 

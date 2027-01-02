@@ -309,14 +309,16 @@ void main() {
         color = mix(mix(color, rainbow, 0.45), white, clamp(shine, 0.0, 1.0));
         a = clamp(rim * 0.85 + shine + 0.07 * step(d, 0.95), 0.0, 1.0);
     } else if (shape == 25) { // flame
-        vec2 q = vec2(local.x, local.y * 0.5 + 0.5);
-        float n = noise(vec2(local.x * 3.0 + 5.0, q.y * 3.2 - phase * 3.5));
-        q.x += (n - 0.5) * 0.55 * q.y;
-        float wide = 0.62 * sqrt(max(q.y, 0.0)) * pow(max(1.0 - q.y, 0.0), 0.75) * 1.55;
-        float e = abs(q.x) / max(wide, 1.0e-3);
-        a = smoothstep(1.0, 0.45, e) * smoothstep(0.0, 0.10, q.y) * smoothstep(1.0, 0.72, q.y);
-        float core = smoothstep(0.62, 0.0, e + q.y * 0.55);
-        color = mix(mix(color * vec3(1.0, 0.55, 0.45), color, smoothstep(0.9, 0.3, e)), vec3(1.0, 0.97, 0.82), core * 0.9);
+        // A drop that is round below and licks upwards, bent by wandering noise
+        float rise = clamp(local.y * 0.5 + 0.5, 0.0, 1.0);
+        vec2 q = local;
+        q.x += (noise(vec2(local.y * 1.5 - phase * 7.0, phase * 1.7 + 3.0)) - 0.5) * 0.85 * rise * rise + (noise(vec2(local.y * 3.6 - phase * 11.0, phase * 2.3)) - 0.5) * 0.30 * rise;
+        float wide = 0.54 * sqrt(max(1.0 - pow(abs((rise - 0.27) / (rise < 0.27 ? 0.25 : 0.72)), rise < 0.27 ? 2.0 : 1.25), 0.0));
+        float inside = wide - abs(q.x);
+        float body = smoothstep(0.0, 0.20, inside) * smoothstep(0.015, 0.10, rise) * smoothstep(1.0, 0.86, rise);
+        float heat = smoothstep(0.05, 0.34, inside) * smoothstep(0.80, 0.12, rise);
+        a = body * (0.55 + 0.45 * heat);
+        color = mix(mix(color * vec3(1.0, 0.45, 0.30), color, smoothstep(0.0, 0.55, heat)), vec3(1.0, 0.97, 0.80), heat * heat * 0.9);
     } else if (shape == 26) { // new moon
         float e = max(d - 0.84, 0.74 - length(local - vec2(0.36, 0.20)));
         a = fill(e) + 0.4 * exp(-max(e, 0.0) * 10.0) * smoothstep(1.0, 0.8, d);

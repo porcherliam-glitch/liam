@@ -18,7 +18,10 @@ public enum SkyStyle {
 	HD_SUNSET("HD Abendrot", 0xFF5F2836, 0xFFBA7D54, 0xFFFFC070, "sunset"),
 	HD_GIANT("HD Ringplanet", 0xFF080616, 0xFF1E1026, 0xFFF0CFA0, "giant"),
 	HD_NORTH("HD Nordlicht", 0xFF0D071A, 0xFF0E212D, 0xFF3BFFB0, "north"),
-	HD_SUMMER("HD Sommerhimmel", 0xFF4E80CF, 0xFFDADFE3, 0xFFFFF6DD, "summer");
+	HD_SUMMER("HD Sommerhimmel", 0xFF4E80CF, 0xFFDADFE3, 0xFFFFF6DD, "summer"),
+	HD_EARTH("HD Erdaufgang", 0xFF03040C, 0xFF8C8A8C, 0xFF7FC4FF, "earth"),
+	HD_ROSE("HD Rosa Abend", 0xFF2A2468, 0xFFE8A6A0, 0xFFFFC8D8, "rose"),
+	HD_BLOOD("HD Blutmond", 0xFF1A0810, 0xFF6E1418, 0xFFFF6A4A, "blood");
 
 	private final String title;
 	private final int top;
@@ -52,9 +55,14 @@ public enum SkyStyle {
 		return picture;
 	}
 
+	/** Skies with a sun, a moon or a planet at a fixed place, which must not wander. */
+	public boolean stands() {
+		return isBright() || this == HD_EARTH || this == HD_BLOOD;
+	}
+
 	/** Skies of the day, whose colors stay light. */
 	public boolean isBright() {
-		return this == DREAM || this == GRADIENT || this == HD_SUMMER || this == HD_SUNSET;
+		return this == DREAM || this == GRADIENT || this == HD_SUMMER || this == HD_SUNSET || this == HD_ROSE;
 	}
 
 	public String title() {

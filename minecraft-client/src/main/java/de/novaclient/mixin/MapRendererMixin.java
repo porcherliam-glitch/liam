@@ -14,6 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class MapRendererMixin {
 	@Inject(method = "extractRenderState", at = @At("TAIL"))
 	private void nova$ownPicture(MapId id, MapItemSavedData data, MapRenderState state, CallbackInfo info) {
-		state.texture = Modules.MAP_ART.change(state.texture);
+		state.texture = Modules.MAP_ART.change(state.texture, id.id());
 	}
 }

@@ -9,6 +9,7 @@ import java.util.function.Consumer;
 
 import de.novaclient.Modules;
 import de.novaclient.NovaClient;
+import de.novaclient.feature.cosmetic.LookPackModule;
 import de.novaclient.module.Module;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.ui.anim.Anim;
@@ -120,7 +121,7 @@ public final class WelcomeScreen extends NovaScreen {
 		super("NOVA Schnellstart");
 		String[] packs = Modules.LOOK_PACK.names();
 		looks.add(new Tile("Schlicht", "", "Schlicht", null, 0, look, this::show));
-		for (int i = 0; i < packs.length; i++) {
+		for (int i = 0; i < LookPackModule.WITH_PICTURE; i++) {
 			looks.add(new Tile(packs[i], "", packs[i], null, i + 1, look, this::show));
 		}
 		Consumer<Integer> nothing = number -> {

@@ -1,10 +1,14 @@
 package de.novaclient.fx;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import de.novaclient.util.Targets;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -16,13 +20,31 @@ public final class Body {
 
 	/** True if the character can be seen and stands upright, so that worn things fit. */
 	public static boolean isVisible(Minecraft client) {
-		LocalPlayer player = client.player;
-		return client.gameRenderer.getMainCamera().isDetached() && !player.isInvisible() && !player.isSpectator()
-				&& (player.getPose() == Pose.STANDING || player.getPose() == Pose.CROUCHING);
+		return client.gameRenderer.getMainCamera().isDetached() && isUpright(client.player);
+	}
+
+	private static boolean isUpright(Player player) {
+		return !player.isInvisible() && !player.isSpectator() && (player.getPose() == Pose.STANDING || player.getPose() == Pose.CROUCHING);
+	}
+
+	/** Everybody who wears something: you, and your friends too if that is wanted. */
+	public static List<Player> wearers(Minecraft client, boolean friends) {
+		List<Player> result = new ArrayList<>();
+		if (isVisible(client)) {
+			result.add(client.player);
+		}
+		if (friends) {
+			for (Player player : client.level.players()) {
+				if (player != client.player && Targets.isFriend(player) && isUpright(player) && player.distanceToSqr(client.player) < 64 * 64) {
+					result.add(player);
+				}
+			}
+		}
+		return result;
 	}
 
 	/** Coordinates at the feet: x to the left, y up, z forwards. */
-	public static Matrix4f torso(WorldCanvas canvas, LocalPlayer player, float partialTick) {
+	public static Matrix4f torso(WorldCanvas canvas, Player player, float partialTick) {
 		Vec3 feet = player.getPosition(partialTick);
 		float yaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
 		Matrix4f model = canvas.model(feet.x, feet.y, feet.z).rotateY((float) Math.toRadians(-yaw)).scale(player.getScale());
@@ -34,7 +56,7 @@ public final class Body {
 	}
 
 	/** Coordinates at the neck that follow the head; the top of the head is at y = 0.47. */
-	public static Matrix4f head(WorldCanvas canvas, LocalPlayer player, float partialTick) {
+	public static Matrix4f head(WorldCanvas canvas, Player player, float partialTick) {
 		Vec3 feet = player.getPosition(partialTick);
 		float yaw = Mth.rotLerp(partialTick, player.yHeadRotO, player.yHeadRot);
 		float pitch = player.getXRot(partialTick);

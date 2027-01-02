@@ -18,6 +18,9 @@ abstract class PlayerModelMixin {
 		model.head.visible = true;
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (player == null || state.id != player.getId()) {
+			if (player != null && Modules.PLAYER_MODEL.changesOthers()) {
+				Modules.PLAYER_MODEL.pose(model);
+			}
 			return;
 		}
 		Modules.WALK_STYLE.pose(model, state);

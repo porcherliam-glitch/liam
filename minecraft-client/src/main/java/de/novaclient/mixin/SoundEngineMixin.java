@@ -13,6 +13,7 @@ abstract class SoundEngineMixin {
 	/** Explosions can be quieter than everything else. */
 	@ModifyExpressionValue(method = "play", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/resources/sounds/SoundInstance;getVolume()F"))
 	private float nova$quietExplosions(float volume, @Local(argsOnly = true) SoundInstance sound) {
-		return volume * Modules.NO_EXPLOSIONS.loudness(sound.getIdentifier().getPath());
+		String name = sound.getIdentifier().getPath();
+		return Modules.NO_WEATHER.silences(name) ? 0 : volume * Modules.NO_EXPLOSIONS.loudness(name);
 	}
 }

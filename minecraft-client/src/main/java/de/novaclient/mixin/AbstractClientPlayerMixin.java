@@ -15,6 +15,6 @@ abstract class AbstractClientPlayerMixin {
 		boolean you = (Object) this == Minecraft.getInstance().player;
 		AbstractClientPlayer player = (AbstractClientPlayer) (Object) this;
 		PlayerSkin dressed = Modules.SKIN_PROTECT.dress(player, Modules.SKIN_CHANGER.dress(player, skin, you), you);
-		return you ? Modules.CAPE.dress(dressed) : dressed;
+		return Modules.CAPE.fits(player, you) ? Modules.CAPE.dress(dressed) : dressed;
 	}
 }
