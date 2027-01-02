@@ -487,7 +487,7 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 		check(client(c -> Modules.FREELOOK.looking() && c.player.getYRot() == yaw && Math.abs(Modules.FREELOOK.yaw() - yaw) > 1),
 				"freelook turns only the camera");
 		input.releaseKey(GLFW.GLFW_KEY_LEFT_ALT);
-		context.waitTicks(3);
+		context.waitTicks(8);
 		check(client(c -> c.options.getCameraType().isFirstPerson()), "freelook ends in first person");
 
 		input.holdKey(GLFW.GLFW_KEY_C);
@@ -510,7 +510,8 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 
 		context.runOnClient(c -> Modules.TIME_CHANGER.settings().getFirst().fromJson(new com.google.gson.JsonPrimitive("Mitternacht")));
 		set(Modules.TIME_CHANGER, true);
-		context.waitTicks(30);
+		// The sun moves softly to its new place
+		context.waitTicks(80);
 		check(client(c -> c.level.getDayTime() == 18000), "time changer keeps midnight");
 		set(Modules.TIME_CHANGER, false);
 

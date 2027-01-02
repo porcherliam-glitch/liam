@@ -57,7 +57,7 @@ public final class WorldLyricsModule extends Module implements WorldEffect {
 		int tint = Colors.mix(ThemeManager.accent(0.4F), 0xFFFFFFFF, 0.6F);
 		canvas.throughWalls(true);
 		if (style.index() == 2) {
-			ring(canvas, client.player.getPosition(partialTick), line, height * 0.5F, Colors.fade(tint, fade));
+			ring(canvas, client.player.getPosition(partialTick), line, height * 0.5F, Colors.fade(tint, fade), client.options.getCameraType().isFirstPerson());
 			return;
 		}
 		Vec3 at = place.add(0, 0.06 * Mth.sin(AnimationManager.time() * 1.5F), 0);
@@ -91,8 +91,12 @@ public final class WorldLyricsModule extends Module implements WorldEffect {
 		}
 	}
 
-	/** Every letter stands in its own place on a circle that turns around you. */
-	private static void ring(WorldCanvas canvas, Vec3 feet, String line, float height, int color) {
+	/**
+	 * Every letter stands in its own place on a circle that turns around you.
+	 *
+	 * @param inside read from the middle, otherwise from the outside
+	 */
+	private static void ring(WorldCanvas canvas, Vec3 feet, String line, float height, int color, boolean inside) {
 		float radius = 2.3F;
 		float whole = UiFont.SEMIBOLD.width(line + "   ", height);
 		int times = Math.max(1, (int) (Math.PI * 2 * radius / whole));
@@ -102,8 +106,15 @@ public final class WorldLyricsModule extends Module implements WorldEffect {
 			for (int i = 0; i < line.length(); i++) {
 				String letter = line.substring(i, i + 1);
 				float wide = UiFont.SEMIBOLD.width(letter, height);
-				double angle = turn - (way + wide / 2) / radius;
-				canvas.text(UiFont.SEMIBOLD, letter, feet.x + Math.cos(angle) * radius, feet.y + 1.35 + 0.05 * Math.sin(angle * 3 + turn * 4), feet.z + Math.sin(angle) * radius, height, 0, 0, color, true);
+				double angle = turn + (inside ? 1 : -1) * (way + wide / 2) / radius;
+				double x = feet.x + Math.cos(angle) * radius;
+				double z = feet.z + Math.sin(angle) * radius;
+				// From outside, the far half would be written backwards, so it fades away
+				double facing = Math.cos(angle) * (canvas.camera().x - x) + Math.sin(angle) * (canvas.camera().z - z);
+				float seen = inside ? 1 : (float) Mth.clamp(facing / 1.2 + 0.15, 0, 1);
+				if (seen > 0.02F) {
+					canvas.text(UiFont.SEMIBOLD, letter, x, feet.y + (inside ? 1.75 : 1.35) + 0.05 * Math.sin(angle * 3 + turn * 4), z, height, 0, 0, Colors.fade(color, seen), true);
+				}
 				way += wide;
 			}
 		}

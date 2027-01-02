@@ -320,6 +320,12 @@ public abstract class NovaScreen extends Screen {
 
 	@Override
 	public void removed() {
+		// An open list may have changed something only for trying; closing it takes that back
+		for (Overlay overlay : List.copyOf(overlays)) {
+			if (!overlay.isClosing()) {
+				overlay.close(ui);
+			}
+		}
 		ui.input().focus(null);
 	}
 

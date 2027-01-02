@@ -93,8 +93,14 @@ public final class FakeFriendsModule extends Module implements WorldEffect {
 	}
 
 	private void follow(Minecraft client, RemotePlayer friend, int index) {
-		double angle = Math.toRadians(client.player.yBodyRot + 130 + index * 100.0 / Math.max(1, friends.size() - 1));
-		Vec3 place = client.player.position().add(-Math.sin(angle) * 2.2, 0, Math.cos(angle) * 2.2);
+		// In two rows behind you, so that nobody stands inside another one
+		int inFront = Math.min(friends.size(), 4);
+		boolean second = index >= inFront;
+		int here = second ? friends.size() - inFront : inFront;
+		double share = here == 1 ? 0.5 : (second ? index - inFront : index) / (double) (here - 1);
+		double angle = Math.toRadians(client.player.yBodyRot + 180 + (share - 0.5) * (second ? 110 : 190));
+		double far = second ? 4.0 : 2.4;
+		Vec3 place = client.player.position().add(-Math.sin(angle) * far, 0, Math.cos(angle) * far);
 		Vec3 way = place.subtract(friend.position());
 		if (way.lengthSqr() > 400) {
 			friend.setPos(place);

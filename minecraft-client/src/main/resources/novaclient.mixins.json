@@ -52,6 +52,7 @@
     "LiquidBlockRendererMixin",
     "LivingEntityAccessor",
     "LivingEntityMixin",
+    "LoadingOverlayMixin",
     "LocalPlayerMixin",
     "MapRendererMixin",
     "MinecraftAccessor",

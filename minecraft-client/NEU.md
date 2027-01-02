@@ -284,7 +284,7 @@ Jedes der 289 Module wurde einzeln überarbeitet. Hier steht für jedes, was neu
 | **Fake FPS** | Fester Wert mit echter wirkender Schwankung oder einfach 9999. |
 | **Name Changer** | Dein Name mit laufendem Farbverlauf: deine Farbe, Regenbogen, Gold, Eis oder Feuer, auch fett. |
 | **Menu Background** | Der Himmel folgt sanft der Maus, auf Wunsch jedes Mal ein anderer, Helligkeit einstellbar. |
-| **Nova GUI** | Neues Modul: alle Fenster von Minecraft im NOVA-Look (Knöpfe, Regler, Inventar, Kisten, Item-Infos, Hotbar, Herzen, Bossbalken, Punkteliste, Schrift). Neu: eigene Spielerliste mit Köpfen, Ping-Zahlen und Herz bei Freunden, und ein eigener Bildschirm nach dem Tod mit Ort, Zeit und Glut. |
+| **Nova GUI** | Neues Modul: alle Fenster von Minecraft im NOVA-Look (Knöpfe, Regler, Inventar, Kisten, Item-Infos, Hotbar, Herzen, Bossbalken, Punkteliste, Schrift). Dazu eine Spielerliste mit Köpfen, Ping-Zahlen und Herz bei Freunden, ein Bildschirm nach dem Tod mit Ort, Zeit und Glut und der Ladebildschirm in deinen Farben. |
 | **Music Player** | Lieder blenden weich ineinander, die Lautstärke wirkt sofort und wird im Kampf auf Wunsch leiser, dazu ein Equalizer-Ring und Lichtwellen im Takt um dich. |
 | **WorldLyrics** | Vier Arten (schwebend, Wort für Wort zum Mitsingen, im Kreis um dich, groß am Himmel), wippt im Takt und zeigt am Anfang den Titel. |
 | **Bass Booster** | Ganzer Equalizer mit Bass, Mitten, Höhen und Grenze in Hertz, und das Bild wippt im Takt der Musik. |

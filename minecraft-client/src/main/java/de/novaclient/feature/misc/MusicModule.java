@@ -158,16 +158,17 @@ public final class MusicModule extends Module implements WorldEffect {
 			}
 		}
 		if (show.index() != 2) {
-			int bars = 40;
+			int bars = 36;
 			for (int i = 0; i < bars; i++) {
 				double angle = i * Math.PI * 2 / bars + AnimationManager.time() * 0.25;
-				float high = 0.06F + 0.62F * level(i, beats);
-				double x = feet.x + Math.cos(angle) * 1.25;
-				double z = feet.z + Math.sin(angle) * 1.25;
+				float high = 0.10F + 0.95F * level(i, beats);
+				Vec3 foot = new Vec3(feet.x + Math.cos(angle) * 1.35, feet.y + 0.03, feet.z + Math.sin(angle) * 1.35);
 				int tint = Colors.mix(color.argb(), ThemeManager.secondary(), 0.5F + 0.5F * (float) Math.sin(angle * 2));
-				canvas.beam(x, feet.y + 0.02, z, 0.045F, high, Colors.fade(tint, 0.9F), 0);
+				// A wide soft glow and a bright bar that gets paler to the top
+				canvas.ribbon(foot, foot.add(0, high, 0), 0.13F, 0.10F, Colors.fade(tint, 0.35F), Colors.fade(tint, 0.10F), 1);
+				canvas.ribbon(foot, foot.add(0, high, 0), 0.055F, 0.050F, tint, Colors.mix(tint, 0xFFFFFFFF, 0.55F), 0.7F);
 			}
-			canvas.ground(Shape.RING, feet.x, feet.y + 0.03, feet.z, 1.34F, 0, Colors.fade(color.argb(), 0.35F + 0.45F * pulse), 1, 0.93F, 0.025F, 0);
+			canvas.ground(Shape.RING, feet.x, feet.y + 0.03, feet.z, 1.46F, 0, Colors.fade(color.argb(), 0.35F + 0.45F * pulse), 1, 0.93F, 0.025F, 0);
 		}
 	}
 }

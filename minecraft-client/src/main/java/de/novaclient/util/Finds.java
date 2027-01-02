@@ -41,6 +41,11 @@ public final class Finds {
 	}
 
 	public static void openFolder() {
-		Util.getPlatform().openPath(file().getParent());
+		try {
+			Files.createDirectories(file().getParent());
+			Util.getPlatform().openPath(file().getParent());
+		} catch (IOException exception) {
+			NovaClient.LOGGER.warn("Could not open the folder with the finds", exception);
+		}
 	}
 }
