@@ -75,6 +75,7 @@
     "SkyRendererMixin",
     "SoundEngineMixin",
     "TitleScreenMixin",
+    "ToastManagerAccessor",
     "TridentItemMixin",
     "WeatherEffectRendererMixin"
   ],

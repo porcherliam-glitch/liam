@@ -668,7 +668,7 @@ class MoreModulesTest extends ModulesTest {
 
 		command("setblock 1 -60 3 minecraft:spawner");
 		command("item replace entity @p hotbar.0 with minecraft:netherite_pickaxe[minecraft:enchantments={\"minecraft:efficiency\":5}]");
-		set(Modules.SPAWNER_PROTECT, "leave", false);
+		set(Modules.SPAWNER_PROTECT, "after", "Nichts");
 		context.waitTicks(5);
 		on(Modules.SPAWNER_PROTECT);
 		context.waitTicks(5);

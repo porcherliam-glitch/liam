@@ -20,6 +20,7 @@ import de.novaclient.ui.render.Colors;
 import de.novaclient.ui.theme.ThemeManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Plays music while you play. */
@@ -164,9 +165,9 @@ public final class MusicModule extends Module implements WorldEffect {
 				float high = 0.10F + 0.95F * level(i, beats);
 				Vec3 foot = new Vec3(feet.x + Math.cos(angle) * 1.35, feet.y + 0.03, feet.z + Math.sin(angle) * 1.35);
 				int tint = Colors.mix(color.argb(), ThemeManager.secondary(), 0.5F + 0.5F * (float) Math.sin(angle * 2));
-				// A wide soft glow and a bright bar that gets paler to the top
-				canvas.ribbon(foot, foot.add(0, high, 0), 0.13F, 0.10F, Colors.fade(tint, 0.35F), Colors.fade(tint, 0.10F), 1);
-				canvas.ribbon(foot, foot.add(0, high, 0), 0.055F, 0.050F, tint, Colors.mix(tint, 0xFFFFFFFF, 0.55F), 0.7F);
+				// Small solid bars that keep their color, with a soft light around them
+				canvas.ribbon(foot, foot.add(0, high, 0), 0.15F, 0.12F, Colors.fade(tint, 0.30F), Colors.fade(tint, 0.06F), 1);
+				canvas.box(new AABB(foot.x - 0.045, foot.y, foot.z - 0.045, foot.x + 0.045, foot.y + high, foot.z + 0.045), tint, 0.75F, 0.008F);
 			}
 			canvas.ground(Shape.RING, feet.x, feet.y + 0.03, feet.z, 1.46F, 0, Colors.fade(color.argb(), 0.35F + 0.45F * pulse), 1, 0.93F, 0.025F, 0);
 		}
