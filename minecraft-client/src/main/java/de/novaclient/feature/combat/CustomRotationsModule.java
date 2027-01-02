@@ -20,6 +20,7 @@ public final class CustomRotationsModule extends Module {
 	private final NumberSetting shake = number("shake", "Zittern (Grad)", 0.5, 0, 3, 0.1);
 	private float lastYaw;
 	private float lastPitch;
+	private int lastTick;
 
 	public CustomRotationsModule() {
 		super("custom_rotations", "Custom Rotations", Category.COMBAT, "Bestimmt, wie Aura und andere Module sich zu Zielen drehen.");
@@ -36,10 +37,12 @@ public final class CustomRotationsModule extends Module {
 			return Aim.angleTo(player, player.getEyePosition().add(Vec3.directionFromRotation(pitch, yaw).scale(6))) < 14;
 		}
 		ThreadLocalRandom random = ThreadLocalRandom.current();
-		if (!Rotations.isActive()) {
+		// After a pause the turn starts again at the real view.
+		if (player.tickCount - lastTick > 2 || player.tickCount < lastTick) {
 			lastYaw = player.getYRot();
 			lastPitch = player.getXRot();
 		}
+		lastTick = player.tickCount;
 		float max = (float) speed.random();
 		float share = 1 - soft.asFloat() / 100;
 		float turn = Mth.wrapDegrees(yaw - lastYaw);

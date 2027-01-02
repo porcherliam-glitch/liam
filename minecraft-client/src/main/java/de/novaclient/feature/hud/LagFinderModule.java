@@ -26,11 +26,12 @@ public final class LagFinderModule extends HudModule {
 	private final float[] times = new float[HISTORY];
 	private final List<Map.Entry<Module, Double>> list = new ArrayList<>();
 	private int position;
+	private int filled;
 	private long last;
 	private int ticks;
 
 	public LagFinderModule() {
-		super("lag_finder", "Lag Finder", "Zeigt, wie flüssig das Spiel läuft und welche Modules am meisten Leistung brauchen.", 0.01, 0.35, false);
+		super("lag_finder", "Lag Finder", "Zeigt, wie flüssig das Spiel läuft und welche Modules am meisten Leistung brauchen.", 0.76, 0.02, false);
 	}
 
 	@Override
@@ -72,11 +73,12 @@ public final class LagFinderModule extends HudModule {
 			sum += time;
 			worst = Math.max(worst, time);
 		}
-		float average = sum / HISTORY;
+		filled = Math.min(HISTORY, filled + 1);
+		float average = sum / filled;
 		boolean smooth = worst < Math.max(average * 2.5F, limit.asFloat());
 		plate(canvas, 0, 0, width, height, 11);
 		canvas.textCentered(UiFont.SEMIBOLD, 12, smooth ? "Läuft flüssig" : "Ruckelt", 12, 13, smooth ? ThemeManager.SUCCESS : ThemeManager.WARNING);
-		canvas.textCentered(UiFont.MEDIUM, 10.5F, String.format(Locale.GERMANY, "%.1f ms im Schnitt, %.1f ms am längsten", average, worst), 12, 28, ThemeManager.MUTED);
+		canvas.textCentered(UiFont.MEDIUM, 10.5F, String.format(Locale.GERMANY, "Schnitt %.1f ms, höchstens %.0f ms", average, worst), 12, 28, ThemeManager.MUTED);
 		float y = 40;
 		if (curve.on()) {
 			float top = Math.max(20, worst);

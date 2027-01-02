@@ -91,7 +91,7 @@ public final class BlockScanner {
 			}
 		}
 		// The first round hurries, because somebody is waiting for it.
-		long end = System.nanoTime() + (complete ? 700_000 : 2_500_000);
+		long end = System.nanoTime() + (complete ? 600_000 : 1_500_000);
 		while (!waiting.isEmpty() && System.nanoTime() < end && next.size() < limit) {
 			search(waiting.poll());
 		}

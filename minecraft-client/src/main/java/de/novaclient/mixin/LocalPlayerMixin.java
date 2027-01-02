@@ -17,12 +17,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class LocalPlayerMixin {
 	@ModifyReturnValue(method = "itemUseSpeedMultiplier", at = @At("RETURN"))
 	private float nova$noSlow(float multiplier) {
-		return Modules.NO_SLOW.isEnabled() ? 1.0F : multiplier;
+		return Modules.NO_SLOW.multiplier(multiplier);
 	}
 
 	@ModifyReturnValue(method = "isSlowDueToUsingItem", at = @At("RETURN"))
 	private boolean nova$keepSprint(boolean slow) {
-		return slow && !Modules.NO_SLOW.isEnabled();
+		return slow && !Modules.NO_SLOW.allowsSprint();
 	}
 
 	@ModifyExpressionValue(method = {"raycastHitResult", "pick(Lnet/minecraft/world/entity/Entity;DDF)Lnet/minecraft/world/phys/HitResult;"},
