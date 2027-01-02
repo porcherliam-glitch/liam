@@ -9,6 +9,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
@@ -26,9 +27,28 @@ public final class Targets {
 			return false;
 		}
 		if (entity instanceof Player player) {
-			return players && !player.isSpectator() && !isFriend(player) && !Modules.IGNORE_NPCS.ignores(player);
+			return players && !player.isSpectator() && !player.isCreative() && !isFriend(player) && !Modules.IGNORE_NPCS.ignores(player);
 		}
 		return entity instanceof Enemy ? monsters : animals;
+	}
+
+	/** Your own pets, and animals or villagers that somebody gave a name. */
+	public static boolean isSpared(Entity entity) {
+		if (entity instanceof OwnableEntity pet && pet.getOwner() == Minecraft.getInstance().player && Minecraft.getInstance().player != null) {
+			return true;
+		}
+		return entity.hasCustomName() && !(entity instanceof Enemy) && !(entity instanceof Player);
+	}
+
+	/** Blocks per tick. Other players have no speed of their own on the client, only places one after the other. */
+	public static Vec3 movement(Entity entity) {
+		return new Vec3(entity.getX() - entity.xo, entity.getY() - entity.yo, entity.getZ() - entity.zo);
+	}
+
+	/** Where somebody will stand in some ticks if nothing changes. */
+	public static Vec3 later(Entity entity, double ticks) {
+		Vec3 way = movement(entity).scale(ticks);
+		return entity.position().add(way.x, entity.onGround() ? 0 : way.y * 0.5, way.z);
 	}
 
 	public static boolean isFriend(Player player) {

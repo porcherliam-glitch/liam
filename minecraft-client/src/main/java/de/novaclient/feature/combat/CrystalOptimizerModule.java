@@ -8,6 +8,9 @@ import de.novaclient.module.Module;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.NumberSetting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 
@@ -22,6 +25,11 @@ public final class CrystalOptimizerModule extends Module {
 
 	public void onAttack(Entity entity) {
 		if (!isEnabled() || !(entity instanceof EndCrystal crystal)) {
+			return;
+		}
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (player.hasEffect(MobEffects.WEAKNESS) && !player.hasEffect(MobEffects.STRENGTH) && !player.getMainHandItem().has(DataComponents.WEAPON)) {
+			// This hit breaks nothing, so the crystal must stay visible.
 			return;
 		}
 		hit.put(crystal, delay.asInt());

@@ -19,4 +19,9 @@ abstract class LivingEntityMixin {
 	private boolean nova$walkOnWater(boolean stands, FluidState fluid) {
 		return stands || (Object) this instanceof LocalPlayer player && Modules.JESUS.carries(player, fluid);
 	}
+
+	@ModifyReturnValue(method = "isPushable", at = @At("RETURN"))
+	private boolean nova$standFirm(boolean pushable) {
+		return pushable && !((Object) this instanceof LocalPlayer && Modules.ANTI_KNOCKBACK.ignoresPushing());
+	}
 }

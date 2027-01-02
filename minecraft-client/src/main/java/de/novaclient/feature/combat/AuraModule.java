@@ -8,8 +8,10 @@ import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
 import de.novaclient.util.Aim;
 import de.novaclient.util.Hotbar;
+import de.novaclient.util.ServerClock;
 import de.novaclient.util.Targets;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.tags.ItemTags;
@@ -26,6 +28,10 @@ public final class AuraModule extends TargetingModule {
 	private final BoolSetting breakShield = bool("break_shield", "Axt nehmen, wenn er blockt", true);
 	private final BoolSetting onlyWeapon = bool("only_weapon", "Nur mit Waffe", false);
 	private final BoolSetting onlyClick = bool("only_click", "Nur solange du Linksklick hältst", false);
+	private final BoolSetting switching = bool("switching", "Mehrere Gegner abwechselnd treffen", false);
+	private final BoolSetting weapon = bool("weapon", "Beste Waffe von selbst nehmen", false);
+	private final BoolSetting menus = bool("menus", "Auch bei offenem Inventar", false);
+	private final BoolSetting sync = bool("sync", "Bei Server-Lag langsamer zuschlagen (TPS)", true);
 	private final ModeSetting turn;
 	private final NumberSetting turnSpeed;
 	private final NumberSetting before;
@@ -33,6 +39,8 @@ public final class AuraModule extends TargetingModule {
 	private final ModeSetting point;
 	private int wait;
 	private int axeBack = -1;
+	private LivingEntity lastHit;
+	private int sinceHit = 100;
 
 	public AuraModule() {
 		super("aura", "Kill Aura", Category.COMBAT, "Greift Gegner in deiner Nähe von selbst an.");
@@ -61,11 +69,13 @@ public final class AuraModule extends TargetingModule {
 	public void onTick(Minecraft client) {
 		LocalPlayer player = client.player;
 		wait--;
-		if (client.screen != null || player.isUsingItem() || player.isSpectator() || onlyWeapon.on() && !player.getMainHandItem().has(DataComponents.WEAPON)
+		sinceHit++;
+		boolean menu = client.screen != null && !(menus.on() && client.screen instanceof AbstractContainerScreen<?>);
+		if (menu || player.isUsingItem() || player.isSpectator() || onlyWeapon.on() && !player.getMainHandItem().has(DataComponents.WEAPON)
 				|| onlyClick.on() && !client.options.keyAttack.isDown()) {
 			return;
 		}
-		LivingEntity target = pick(client, range.get(), false);
+		LivingEntity target = switching.on() && lastHit != null ? pickOther(client, range.get(), false, lastHit) : pick(client, range.get(), false);
 		if (target == null) {
 			// On the server he may be here already, even if the picture is still on its way.
 			LivingEntity near = pick(client, range.get() + 1.2, false);
@@ -99,7 +109,18 @@ public final class AuraModule extends TargetingModule {
 		// Falling hits are stronger; on the ground there is nothing to wait for.
 		// Thrown into the air by a hit is no jump: hit back at once.
 		boolean rising = criticals.on() && player.hurtTime == 0 && !player.onGround() && player.getDeltaMovement().y > -0.02 && !player.isInWater() && !player.onClimbable() && !player.getAbilities().flying;
+		if (weapon.on() && axeBack < 0) {
+			int slot = Modules.AUTO_WEAPON.best(client, target);
+			if (slot >= 0 && slot != player.getInventory().getSelectedSlot()) {
+				Hotbar.select(client, slot);
+				return;
+			}
+		}
 		if (wait > 0 || rising || player.getAttackStrengthScale(0.5F) * 100 < charge.get()) {
+			return;
+		}
+		// A slow server also charges the weapon slowly; hitting too early would do less damage.
+		if (sync.on() && ServerClock.tps() < 19 && sinceHit * ServerClock.tps() / 20 < player.getCurrentItemAttackStrengthDelay() * charge.get() / 100) {
 			return;
 		}
 		// The chosen one may be a little further away than the reach, which is only for aiming.
@@ -107,6 +128,8 @@ public final class AuraModule extends TargetingModule {
 			return;
 		}
 		Targets.attack(client, target);
+		lastHit = target;
+		sinceHit = 0;
 		wait = jitter.asInt() > 0 ? player.getRandom().nextInt(jitter.asInt() + 1) : 0;
 	}
 

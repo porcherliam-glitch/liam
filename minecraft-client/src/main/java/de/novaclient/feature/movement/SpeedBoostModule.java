@@ -7,7 +7,6 @@ import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec2;
 
 public final class SpeedBoostModule extends Module {

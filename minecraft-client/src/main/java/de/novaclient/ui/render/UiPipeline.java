@@ -31,6 +31,12 @@ public final class UiPipeline {
 			.withDepthWrite(false)
 			.build());
 
+	/** Windows of Minecraft without their gray plate. */
+	public static final RenderPipeline DARK = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
+			.withLocation(NovaClient.id("pipeline/gui_dark"))
+			.withFragmentShader(NovaClient.id("core/gui_dark"))
+			.build());
+
 	private UiPipeline() {
 	}
 

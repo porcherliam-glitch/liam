@@ -46,6 +46,9 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 			context.waitTicks(50);
 			check(brightness(context.takeScreenshot("fx-title")) > 12, "the title screen has its own background");
 		}
+		if (part.equals("gui") || part.equals("gui-outside")) {
+			GuiTest.outside(context);
+		}
 		// Without a graphics card the background would slow down loading the world.
 		context.runOnClient(c -> Modules.MENU_BACKGROUND.setEnabled(false));
 		// A small world is enough and loads quickly without a graphics card.
@@ -110,6 +113,12 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 			if (all || part.equals("sky")) {
 				effects.files();
 				effects.skies();
+			}
+			if (all || part.startsWith("gui")) {
+				new GuiTest(this, context, world).run(all ? "gui" : part);
+			}
+			if (all || part.startsWith("polish")) {
+				new PolishTest(this, context, world).run(all ? "polish" : part);
 			}
 			if (all || part.startsWith("wow")) {
 				new EffectsTest(this, context).wow(all ? "wow" : part);

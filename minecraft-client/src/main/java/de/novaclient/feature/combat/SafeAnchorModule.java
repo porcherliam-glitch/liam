@@ -4,6 +4,8 @@ import de.novaclient.module.Category;
 import de.novaclient.module.Module;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ModeSetting;
+import de.novaclient.setting.NumberSetting;
+import de.novaclient.util.Explosions;
 import de.novaclient.util.Hotbar;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -20,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
 public final class SafeAnchorModule extends Module {
 	private final ModeSetting block = mode("block", "Schutzblock", "Glowstone zuerst", "Obsidian zuerst", "Irgendein Block");
 	private final BoolSetting loaded = bool("loaded", "Erst wenn der Anker geladen ist", true);
+	private final NumberSetting least = number("least", "Nur, wenn er dir so viel Schaden macht", 4, 0, 20, 0.5);
 	private final BoolSetting high = bool("high", "Zwei Blöcke hoch", false);
 
 	public SafeAnchorModule() {
@@ -42,6 +45,9 @@ public final class SafeAnchorModule extends Module {
 		BlockState state = client.level.getBlockState(hit.getBlockPos());
 		if (!state.is(Blocks.RESPAWN_ANCHOR) || loaded.on() && state.getValue(RespawnAnchorBlock.CHARGE) == 0) {
 			return;
+		}
+		if (Explosions.damage(client.player, Vec3.atCenterOf(hit.getBlockPos()), Explosions.ANCHOR) < least.get()) {
+			return; // Far enough away or protected already
 		}
 		Vec3 way = client.player.position().subtract(Vec3.atBottomCenterOf(hit.getBlockPos()));
 		BlockPos shield = hit.getBlockPos().relative(Direction.getApproximateNearest(way.x, 0, way.z));

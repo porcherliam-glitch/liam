@@ -65,6 +65,11 @@ public final class LookPackModule extends Module {
 		}
 	}
 
+	/** The look that is on right now, or -1. */
+	public int shownLook() {
+		return isEnabled() ? pack.index() : -1;
+	}
+
 	/** Everything stays as it looks now, even when this module is switched off. */
 	public void keep() {
 		before.clear();

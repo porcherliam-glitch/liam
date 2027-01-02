@@ -86,7 +86,7 @@ public final class Fx {
 		float partialTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 		CANVAS.begin(camera);
 		for (Module module : Modules.effects()) {
-			if (module.isEnabled() && module instanceof WorldEffect effect) {
+			if (module instanceof WorldEffect effect && (module.isEnabled() || effect.drawsWhileOff())) {
 				guard(module, () -> effect.renderEffect(CANVAS, client, partialTick));
 				CANVAS.throughWalls(false);
 				CANVAS.endModel();

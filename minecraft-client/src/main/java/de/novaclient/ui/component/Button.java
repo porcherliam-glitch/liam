@@ -20,6 +20,8 @@ public final class Button extends Component implements KeyTarget {
 	private final Runnable action;
 	private final Anim hover = new Anim(0);
 	private String tooltip;
+	/** Instead of the icon: one by its name. */
+	private String named;
 	private boolean active;
 	private boolean disabled;
 
@@ -35,6 +37,19 @@ public final class Button extends Component implements KeyTarget {
 		Button button = new Button(icon, null, Style.GHOST, action);
 		button.tooltip = tooltip;
 		return button;
+	}
+
+	/** A square button with one of the many other icons. */
+	public static Button icon(String name, String tooltip, Runnable action) {
+		Button button = icon((Icon) null, tooltip, action);
+		button.named = name;
+		return button;
+	}
+
+	/** Changes the picture of a button that was made with a name. */
+	public Button picture(String name) {
+		named = name;
+		return this;
 	}
 
 	/** Shown as switched on. */
@@ -82,10 +97,13 @@ public final class Button extends Component implements KeyTarget {
 				canvas.shadow(x + 3, y + 5, width - 6, height - 6, radius, 11, Colors.fade(ThemeManager.primary(), 0.25F + 0.25F * glow));
 				canvas.gradientX(x, y, width, height, radius, ThemeManager.accent(0), ThemeManager.accent(0.6F));
 				canvas.rect(x, y, width, height, radius, Colors.fade(0xFFFFFFFF, 0.1F * glow));
+				canvas.gradientY(x, y, width, height / 2, radius, 0x2AFFFFFF, 0x00FFFFFF);
+				canvas.outlineGradient(x, y, width, height, radius, canvas.hairline(), 0x66FFFFFF, 0x18FFFFFF);
 				content = ThemeManager.onAccent();
 			}
 			case NORMAL -> {
 				canvas.rect(x, y, width, height, radius, Colors.mix(ThemeManager.SURFACE, ThemeManager.SURFACE_HOVER, glow));
+				canvas.gradientX(x, y, width, height, radius, Colors.fade(ThemeManager.accent(0), 0.18F * glow), Colors.fade(ThemeManager.accent(1), 0.10F * glow));
 				canvas.outline(x, y, width, height, radius, canvas.hairline(), Colors.mix(ThemeManager.LINE, ThemeManager.LINE_STRONG, glow));
 			}
 			case DANGER -> {
@@ -102,9 +120,16 @@ public final class Button extends Component implements KeyTarget {
 				content = active ? Colors.mix(ThemeManager.primary(), 0xFFFFFFFF, 0.3F) : Colors.mix(ThemeManager.MUTED, ThemeManager.TEXT, glow);
 			}
 		}
+		if (!disabled && style != Style.GHOST) {
+			Glow.mouse(ui, x, y, width, height, radius);
+		}
 		float centerY = y + height / 2;
 		if (label == null) {
-			canvas.icon(icon, x + width / 2, centerY, Math.min(16, height * 0.58F), content);
+			if (named != null) {
+				canvas.icon(named, x + width / 2, centerY, Math.min(16, height * 0.58F), content);
+			} else {
+				canvas.icon(icon, x + width / 2, centerY, Math.min(16, height * 0.58F), content);
+			}
 		} else {
 			float text = UiFont.SEMIBOLD.width(label, SIZE);
 			float start = x + (width - text - (icon == null ? 0 : 19)) / 2;

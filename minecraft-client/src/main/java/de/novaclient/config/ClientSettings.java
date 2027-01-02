@@ -4,6 +4,7 @@ import de.novaclient.module.Category;
 import de.novaclient.module.Module;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ColorSetting;
+import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
 import de.novaclient.setting.Setting;
 import de.novaclient.ui.theme.ThemePreset;
@@ -18,6 +19,9 @@ public final class ClientSettings extends Module {
 	private final NumberSetting opacity = number("opacity", "Deckkraft des Fensters (%)", 94, 60, 100, 1);
 	private final NumberSetting cornerRadius = number("corner_radius", "Eckenrundung", 16, 0, 24, 1);
 	private final BoolSetting blur = bool("blur", "Spiel im Hintergrund unscharf", true);
+	private final ModeSetting layout = mode("layout", "Module zeigen als", "Karten", "Liste");
+	private final BoolSetting colorful = bool("colorful", "Bunte Symbole", true);
+	private final BoolSetting homePage = bool("home_page", "Mit der Startseite beginnen", true);
 	private final NumberSetting menuScale = number("menu_scale", "Menü-Größe (%)", 100, 75, 140, 5);
 	private final NumberSetting hudScale = number("hud_scale", "HUD-Größe (%)", 100, 60, 180, 5);
 	private final BoolSetting animations = bool("animations", "Animationen", true);
@@ -44,15 +48,31 @@ public final class ClientSettings extends Module {
 
 	/** The rows of the two settings boxes in the menu. */
 	public Setting<?>[] lookSettings() {
-		return new Setting<?>[] {primary, secondary, background, opacity, cornerRadius, blur};
+		return new Setting<?>[] {primary, secondary, background, opacity, cornerRadius, blur, colorful};
 	}
 
 	public Setting<?>[] behaviourSettings() {
-		return new Setting<?>[] {menuScale, hudScale, animations, animationSpeed, notifications, menuSounds, menuVolume};
+		return new Setting<?>[] {layout, homePage, menuScale, hudScale, animations, animationSpeed, notifications, menuSounds, menuVolume};
 	}
 
 	public BoolSetting autosaveSetting() {
 		return autosave;
+	}
+
+	public boolean asList() {
+		return layout.index() == 1;
+	}
+
+	public void switchLayout() {
+		layout.cycle(1);
+	}
+
+	public boolean colorful() {
+		return colorful.on();
+	}
+
+	public boolean startsAtHome() {
+		return homePage.on();
 	}
 
 	public int primary() {

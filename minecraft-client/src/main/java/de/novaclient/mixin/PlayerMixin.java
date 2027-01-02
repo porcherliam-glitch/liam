@@ -24,4 +24,9 @@ abstract class PlayerMixin {
 	private double nova$blockRange(double range) {
 		return (Object) this instanceof LocalPlayer ? range + Modules.REACH.blocks() : range;
 	}
+
+	@ModifyReturnValue(method = "isPushedByFluid", at = @At("RETURN"))
+	private boolean nova$againstTheCurrent(boolean pushed) {
+		return pushed && !((Object) this instanceof LocalPlayer && Modules.ANTI_KNOCKBACK.ignoresCurrents());
+	}
 }

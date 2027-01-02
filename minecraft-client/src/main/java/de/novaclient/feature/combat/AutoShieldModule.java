@@ -4,8 +4,8 @@ import de.novaclient.module.Category;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.NumberSetting;
 import de.novaclient.util.Aim;
-import de.novaclient.util.Targets;
 import net.minecraft.client.Minecraft;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Creeper;
@@ -19,6 +19,7 @@ public final class AutoShieldModule extends TargetingModule {
 	private final BoolSetting onlySwinging = bool("only_swinging", "Nur wenn der Gegner zuschlägt", false);
 	private final BoolSetting arrows = bool("arrows", "Gegen Pfeile, Dreizacke und Feuerbälle", true);
 	private final BoolSetting creepers = bool("creepers", "Gegen Creeper, die gleich explodieren", true);
+	private final BoolSetting axes = bool("axes", "Nicht gegen Äxte (sie brechen den Schild)", false);
 	private final NumberSetting hold = number("hold", "Danach oben halten (Ticks)", 6, 1, 40, 1);
 	private final BoolSetting face = bool("face", "Zur Gefahr drehen", true);
 	private boolean holding;
@@ -60,6 +61,9 @@ public final class AutoShieldModule extends TargetingModule {
 	public void onTick(Minecraft client) {
 		boolean shield = client.player.getOffhandItem().is(Items.SHIELD) || client.player.getMainHandItem().is(Items.SHIELD);
 		LivingEntity target = shield && client.screen == null ? pick(client, range.get(), false) : null;
+		if (target != null && axes.on() && target.getMainHandItem().is(ItemTags.AXES)) {
+			target = null;
+		}
 		Entity flying = shield && client.screen == null ? danger(client) : null;
 		if (face.on() && flying != null) {
 			Aim.at(Aim.FIGHT, flying.getBoundingBox().getCenter(), 90);

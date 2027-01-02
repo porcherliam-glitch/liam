@@ -10,6 +10,24 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.AnvilBlock;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.CakeBlock;
+import net.minecraft.world.level.block.CartographyTableBlock;
+import net.minecraft.world.level.block.CraftingTableBlock;
+import net.minecraft.world.level.block.DiodeBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.GrindstoneBlock;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.LoomBlock;
+import net.minecraft.world.level.block.NoteBlock;
+import net.minecraft.world.level.block.RespawnAnchorBlock;
+import net.minecraft.world.level.block.StonecutterBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -191,6 +209,15 @@ public final class Work {
 		return hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pos);
 	}
 
+	/** Blocks that open or switch when clicked: nothing can be put against them. */
+	public static boolean reacts(BlockState state) {
+		Block block = state.getBlock();
+		return state.hasBlockEntity() || block instanceof DoorBlock || block instanceof TrapDoorBlock || block instanceof FenceGateBlock || block instanceof ButtonBlock || block instanceof LeverBlock
+				|| block instanceof CraftingTableBlock || block instanceof AnvilBlock || block instanceof BedBlock || block instanceof CakeBlock || block instanceof NoteBlock || block instanceof DiodeBlock
+				|| block instanceof GrindstoneBlock || block instanceof CartographyTableBlock || block instanceof LoomBlock || block instanceof StonecutterBlock || block instanceof FlowerPotBlock
+				|| block instanceof RespawnAnchorBlock;
+	}
+
 	/** The side of a neighbor to click on so that a block appears at this place, or null. Visible sides come first. */
 	public static BlockHitResult support(Minecraft client, BlockPos pos) {
 		Vec3 eyes = client.player.getEyePosition();
@@ -198,7 +225,7 @@ public final class Work {
 		for (Direction direction : Direction.values()) {
 			BlockPos neighbour = pos.relative(direction);
 			BlockState state = client.level.getBlockState(neighbour);
-			if (state.canBeReplaced() || state.getShape(client.level, neighbour).isEmpty() || state.hasBlockEntity()) {
+			if (state.canBeReplaced() || state.getShape(client.level, neighbour).isEmpty() || reacts(state)) {
 				continue;
 			}
 			Direction side = direction.getOpposite();

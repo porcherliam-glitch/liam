@@ -1,6 +1,5 @@
 package de.novaclient.util;
 
-import de.novaclient.Modules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
@@ -30,6 +29,10 @@ public final class Aim {
 	/** Where the place was in the picture before, to move along with it. */
 	private static float lastYaw = Float.NaN;
 	private static float lastPitch;
+	/** The view after the last picture; what changed since then was the hand. */
+	private static float leftYaw = Float.NaN;
+	private static float leftPitch;
+	private static float hand;
 
 	private Aim() {
 	}
@@ -77,10 +80,30 @@ public final class Aim {
 		return error;
 	}
 
+	/** Degrees per second by which you move the mouse yourself. */
+	public static float hand() {
+		return hand;
+	}
+
 	/** Called for every picture before the camera is placed. */
 	public static void frame(Minecraft client, float partialTick, float seconds) {
 		LocalPlayer player = client.player;
-		if (point == null || player == null || client.screen != null || client.isPaused()) {
+		if (player != null) {
+			if (!Float.isNaN(leftYaw) && seconds > 0) {
+				float moved = Math.abs(Mth.wrapDegrees(player.getYRot() - leftYaw)) + Math.abs(player.getXRot() - leftPitch);
+				hand += (moved / seconds - hand) * Math.min(1, seconds * 12);
+			}
+			turnTo(client, player, partialTick, seconds);
+			leftYaw = player.getYRot();
+			leftPitch = player.getXRot();
+		} else {
+			leftYaw = Float.NaN;
+			hand = 0;
+		}
+	}
+
+	private static void turnTo(Minecraft client, LocalPlayer player, float partialTick, float seconds) {
+		if (point == null || client.screen != null || client.isPaused()) {
 			return;
 		}
 		float[] wanted = angles(player.getEyePosition(partialTick), point.at(partialTick));

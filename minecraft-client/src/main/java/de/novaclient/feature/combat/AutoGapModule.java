@@ -7,6 +7,7 @@ import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.NumberSetting;
 import de.novaclient.util.Hotbar;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
@@ -21,6 +22,7 @@ public final class AutoGapModule extends Module {
 	private final BoolSetting effect = bool("effect", "Nicht, solange Regeneration wirkt", true);
 	private final NumberSetting pause = number("pause", "Pause danach (Ticks)", 10, 0, 100, 5);
 	private int previousSlot = -1;
+	private boolean holding;
 	private int wait;
 
 	public AutoGapModule() {
@@ -37,6 +39,20 @@ public final class AutoGapModule extends Module {
 		wait--;
 		boolean needed = client.screen == null && client.player.getHealth() + client.player.getAbsorptionAmount() <= health.get()
 				&& (previousSlot >= 0 || wait <= 0 && (!fight.on() || Combat.target() != null) && !(effect.on() && client.player.hasEffect(MobEffects.REGENERATION)));
+		// An apple in the other hand needs no change at all, as long as the main hand has nothing to use.
+		if (previousSlot < 0 && isApple(client.player.getOffhandItem()) && !client.player.getMainHandItem().has(DataComponents.CONSUMABLE)) {
+			if (needed || holding && client.player.isUsingItem()) {
+				holding = true;
+				client.options.keyUse.setDown(true);
+				return;
+			}
+			if (holding) {
+				holding = false;
+				client.options.keyUse.setDown(false);
+				wait = pause.asInt();
+			}
+			return;
+		}
 		if (previousSlot >= 0) {
 			if (!needed && !client.player.isUsingItem() || !isApple(client.player.getMainHandItem())) {
 				stop(client);
@@ -61,6 +77,10 @@ public final class AutoGapModule extends Module {
 		if (previousSlot >= 0 && client.player != null) {
 			stop(client);
 		}
+		if (holding && client.options != null) {
+			client.options.keyUse.setDown(false);
+		}
+		holding = false;
 	}
 
 	private void stop(Minecraft client) {

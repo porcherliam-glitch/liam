@@ -5,7 +5,6 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
-import de.novaclient.Modules;
 
 /** Two numbers, from and to. Modules take a random value between them. */
 public final class RangeSetting extends Setting<RangeSetting.Range> {

@@ -10,14 +10,21 @@ import de.novaclient.module.Category;
 import de.novaclient.module.Module;
 import de.novaclient.ui.anim.Anim;
 import de.novaclient.ui.anim.AnimationManager;
+import de.novaclient.ui.component.Component;
+import de.novaclient.ui.component.Glow;
 import de.novaclient.ui.component.NovaScreen;
+import de.novaclient.ui.component.Toasts;
+import de.novaclient.ui.component.UiContext;
 import de.novaclient.ui.hudeditor.HudEditorScreen;
 import de.novaclient.ui.render.Canvas;
 import de.novaclient.ui.render.Colors;
+import de.novaclient.ui.render.UiFont;
 import de.novaclient.ui.setting.KeyRow;
 import de.novaclient.ui.setting.SettingsGroup;
 import de.novaclient.ui.theme.ThemeManager;
 import de.novaclient.ui.theme.ThemePreset;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
@@ -36,12 +43,18 @@ public final class ClickGuiScreen extends NovaScreen {
 	private final SidebarComponent sidebar = new SidebarComponent(this, state);
 	private final ModuleGridComponent grid = new ModuleGridComponent(this, state);
 	private final SettingsPageComponent page = new SettingsPageComponent(this);
+	private final HomePageComponent home = new HomePageComponent(this);
 	private final StatusBarComponent status = new StatusBarComponent(this);
 	private final Anim panelOpen = new Anim(0);
 	private SettingsPanelComponent panel;
 	private boolean panelFloats;
 	private boolean pageShown;
+	private boolean homeShown;
+	/** While you look at your own figure only the settings stay, on the right edge of the screen. */
+	private final Anim previewing = new Anim(0);
+	private final Orbit orbit = new Orbit();
 	private boolean keyboard;
+	private final Screen parent;
 
 	private float left;
 	private float top;
@@ -51,12 +64,76 @@ public final class ClickGuiScreen extends NovaScreen {
 	private float windowHeight;
 
 	public ClickGuiScreen() {
+		this(null);
+	}
+
+	/** @param parent where closing leads to, or null for the game */
+	public ClickGuiScreen(Screen parent) {
 		super("NOVA Client");
+		this.parent = parent;
 		header.search().onSubmit(text -> {
 			ui.input().focus(null);
 			keyboard = true;
 			grid.selectFirst();
 		});
+	}
+
+	@Override
+	protected Screen parent() {
+		return parent;
+	}
+
+	@Override
+	protected boolean blursGame() {
+		return super.blursGame() && !Preview.isOn();
+	}
+
+	/** Dragging beside the settings turns the figure. */
+	private static final class Orbit extends Component {
+		private double lastX;
+		private double lastY;
+
+		private void grab(UiContext ui, double mouseX, double mouseY) {
+			lastX = mouseX;
+			lastY = mouseY;
+			ui.capture(this);
+		}
+
+		@Override
+		public void render(UiContext ui) {
+		}
+
+		@Override
+		public void mouseDragged(UiContext ui, double mouseX, double mouseY) {
+			Preview.turn((float) (mouseX - lastX), (float) (mouseY - lastY));
+			lastX = mouseX;
+			lastY = mouseY;
+		}
+	}
+
+	boolean canPreview(Module module) {
+		return minecraft.player != null && (module.category() == Category.COSMETICS || module.category() == Category.RENDER || module.category() == Category.WORLD || module.category() == Category.RAGE);
+	}
+
+	void togglePreview() {
+		if (Preview.isOn()) {
+			Preview.stop(minecraft);
+		} else {
+			Preview.start(minecraft);
+		}
+	}
+
+	/** In the preview: the module before or after this one in its category. */
+	void step(int direction) {
+		List<Module> all = Modules.all().stream().filter(module -> module.category() == state.opened().category()).toList();
+		Module next = all.get(Math.floorMod(all.indexOf(state.opened()) + direction, all.size()));
+		openModule(next, false);
+	}
+
+	@Override
+	public void removed() {
+		Preview.stop(Minecraft.getInstance());
+		super.removed();
 	}
 
 	// Layout
@@ -88,8 +165,15 @@ public final class ClickGuiScreen extends NovaScreen {
 		float gridWidth = panelFloats ? mainWidth : mainWidth - SettingsPanelComponent.WIDTH * progress;
 		grid.setBounds(mainX, contentY, gridWidth, contentHeight);
 		page.setBounds(mainX, contentY, mainWidth, contentHeight);
+		home.setBounds(mainX, contentY, mainWidth, contentHeight);
+		if (Preview.isOn() && state.opened() == null) {
+			Preview.stop(minecraft);
+		}
+		float away = Anim.easeOut(previewing.to(Preview.isOn(), Anim.NORMAL));
 		if (panel != null) {
-			panel.setBounds(mainX + mainWidth - SettingsPanelComponent.WIDTH * progress, contentY, SettingsPanelComponent.WIDTH, contentHeight);
+			float freeHeight = Math.min(620, screenHeight - 44);
+			panel.setBounds(Mth.lerp(away, mainX + mainWidth - SettingsPanelComponent.WIDTH * progress, screenWidth - SettingsPanelComponent.WIDTH - 22), Mth.lerp(away, contentY, (screenHeight - freeHeight) / 2),
+					SettingsPanelComponent.WIDTH, Mth.lerp(away, contentHeight, freeHeight));
 			if (progress <= 0.002F && !open) {
 				panel = null;
 			}
@@ -105,12 +189,58 @@ public final class ClickGuiScreen extends NovaScreen {
 		float eased = Anim.easeOut(progress);
 		canvas.save();
 		canvas.opacity(progress);
-		canvas.rect(0, 0, screenWidth, screenHeight, 0, 0x6B05060A);
+		float away = previewing.get();
+		canvas.rect(0, 0, screenWidth, screenHeight, 0, Colors.fade(0x6B05060A, 1 - away));
+		canvas.save();
+		canvas.opacity(1 - away);
 		canvas.scale(0.955F + 0.045F * eased, left + windowWidth / 2, top + windowHeight / 2);
 		canvas.translate(0, (1 - eased) * 10);
+		boolean before = Preview.isOn() ? ui.hideMouse() : true;
+		if (away < 0.99F) {
+			renderContent(canvas);
+		}
+		if (Preview.isOn()) {
+			ui.restoreMouse(before);
+		}
+		canvas.restore();
+		if (away > 0 && panel != null && state.opened() != null) {
+			renderPreview(canvas, screenWidth, screenHeight, away);
+		}
+		canvas.restore();
+	}
+
+	private void renderPreview(Canvas canvas, float screenWidth, float screenHeight, float away) {
+		float radius = ThemeManager.radius();
+		canvas.save();
+		canvas.opacity(away);
+		canvas.shadow(panel.x(), panel.y() + 10, panel.width(), panel.height(), radius, 40, 0xB0000000);
+		canvas.rect(panel.x(), panel.y(), panel.width(), panel.height(), radius, Colors.fade(ThemeManager.background(), 0.93F));
+		Glow.aurora(canvas, panel.x(), panel.y(), panel.width(), panel.height(), radius, 1);
+		canvas.outlineGradient(panel.x(), panel.y(), panel.width(), panel.height(), radius, canvas.hairline(), Colors.fade(ThemeManager.accent(0), 0.7F), 0x24FFFFFF);
+		Glow.mouse(ui, panel.x(), panel.y(), panel.width(), panel.height(), radius);
+		panel.render(ui);
+		String hint = "Ziehen: drehen   ·   Mausrad: näher   ·   ← → anderes Modul   ·   Esc: zurück";
+		float wide = UiFont.MEDIUM.width(hint, 10.5F) + 30;
+		float left = (screenWidth - SettingsPanelComponent.WIDTH - 22 - wide) / 2;
+		canvas.rect(left, screenHeight - 46, wide, 27, 13.5F, 0xC80A0B12);
+		canvas.outline(left, screenHeight - 46, wide, 27, 13.5F, canvas.hairline(), 0x30FFFFFF);
+		canvas.textMiddle(UiFont.MEDIUM, 10.5F, hint, left + wide / 2, screenHeight - 32.5F, 0xFFD6D7E3);
+		canvas.restore();
+	}
+
+	private void renderContent(Canvas canvas) {
 		renderWindow(canvas);
 
-		if (state.showsSettingsPage()) {
+		if (state.showsHome()) {
+			if (!homeShown) {
+				home.appear();
+			}
+			homeShown = true;
+			pageShown = false;
+			home.render(ui);
+			renderPanel(canvas);
+		} else if (state.showsSettingsPage()) {
+			homeShown = false;
 			if (!pageShown) {
 				page.appear();
 			}
@@ -118,6 +248,7 @@ public final class ClickGuiScreen extends NovaScreen {
 			page.render(ui);
 		} else {
 			pageShown = false;
+			homeShown = false;
 			if (panel != null && panelFloats && state.opened() != null) {
 				boolean mouse = ui.hideMouse();
 				grid.render(ui);
@@ -130,11 +261,10 @@ public final class ClickGuiScreen extends NovaScreen {
 		sidebar.render(ui);
 		header.render(ui);
 		status.render(ui);
-		canvas.restore();
 	}
 
 	private void renderPanel(Canvas canvas) {
-		if (panel == null) {
+		if (panel == null || previewing.get() > 0) {
 			return;
 		}
 		canvas.pushClip(grid.x(), panel.y(), header.x() + header.width() - grid.x(), panel.height());
@@ -168,10 +298,10 @@ public final class ClickGuiScreen extends NovaScreen {
 		canvas.shadow(left + 40, top + 10, windowWidth - 80, windowHeight - 20, radius, 70, Colors.fade(ThemeManager.accent(0), 0.13F));
 		canvas.rect(left, top, windowWidth, windowHeight, radius, Colors.fade(ThemeManager.background(), opacity));
 		// Light from the upper left and lower right corner gives the surface some depth.
-		canvas.gradientDiagonal(left, top, windowWidth, windowHeight, radius, Colors.fade(ThemeManager.accent(0), 0.1F), Colors.fade(ThemeManager.accent(0), 0));
-		canvas.gradientDiagonal(left, top, windowWidth, windowHeight, radius, Colors.fade(ThemeManager.accent(1), 0), Colors.fade(ThemeManager.accent(1), 0.07F));
+		Glow.aurora(canvas, left, top, windowWidth, windowHeight, radius, 1);
 		canvas.outlineGradient(left, top, windowWidth, windowHeight, radius, canvas.hairline(),
 				Colors.fade(Colors.mix(ThemeManager.accent(0), 0xFFFFFFFF, 0.3F), 0.4F), 0x1CFFFFFF);
+		canvas.spot(left, top, windowWidth, windowHeight, radius, 1.3F, (float) ui.mouseX(), (float) ui.mouseY(), 190, Colors.fade(Colors.mix(ThemeManager.accent(0), 0xFFFFFFFF, 0.45F), 0.9F));
 	}
 
 	// Actions
@@ -182,7 +312,23 @@ public final class ClickGuiScreen extends NovaScreen {
 	}
 
 	void openHudEditor() {
+		if (minecraft.level == null) {
+			Toasts.info("HUD-Editor", "Öffne zuerst eine Welt oder einen Server");
+			return;
+		}
 		minecraft.setScreen(new HudEditorScreen(this));
+	}
+
+	/** Shows the start page (used by the in-game test). */
+	public void showHome() {
+		header.search().clear();
+		state.openHome();
+	}
+
+	/** Opens the preview of a module (used by the in-game test). */
+	public void showPreview(Module module) {
+		showModule(module);
+		Preview.start(minecraft);
 	}
 
 	void openSettingsPage() {
@@ -234,8 +380,17 @@ public final class ClickGuiScreen extends NovaScreen {
 	@Override
 	protected boolean pressed(double mouseX, double mouseY, int button, boolean doubleClick) {
 		keyboard = false;
+		if (Preview.isOn()) {
+			if (!panel.mousePressed(ui, mouseX, mouseY, button)) {
+				orbit.grab(ui, mouseX, mouseY);
+			}
+			return true;
+		}
 		if (header.mousePressed(ui, mouseX, mouseY, button) || sidebar.mousePressed(ui, mouseX, mouseY, button)) {
 			return true;
+		}
+		if (state.showsHome()) {
+			return home.mousePressed(ui, mouseX, mouseY, button);
 		}
 		if (state.showsSettingsPage()) {
 			return page.mousePressed(ui, mouseX, mouseY, button);
@@ -254,6 +409,15 @@ public final class ClickGuiScreen extends NovaScreen {
 
 	@Override
 	protected boolean scrolled(double mouseX, double mouseY, double amount) {
+		if (Preview.isOn()) {
+			if (!panel.mouseScrolled(mouseX, mouseY, amount)) {
+				Preview.zoom(amount);
+			}
+			return true;
+		}
+		if (state.showsHome()) {
+			return home.mouseScrolled(mouseX, mouseY, amount);
+		}
 		if (state.showsSettingsPage()) {
 			return page.mouseScrolled(mouseX, mouseY, amount);
 		}
@@ -275,6 +439,16 @@ public final class ClickGuiScreen extends NovaScreen {
 		if (event.hasControlDownWithQuirk() && event.key() == GLFW.GLFW_KEY_S) {
 			page.actions().save();
 			return true;
+		}
+		if (Preview.isOn() && !typing) {
+			if (event.isEscape()) {
+				Preview.stop(minecraft);
+				return true;
+			}
+			if (event.isLeft() || event.isRight()) {
+				step(event.isRight() ? 1 : -1);
+				return true;
+			}
 		}
 		if (event.isCycleFocus()) {
 			keyboard = true;
@@ -301,7 +475,7 @@ public final class ClickGuiScreen extends NovaScreen {
 			}
 			ui.input().focus(null);
 		}
-		boolean used = state.showsSettingsPage() ? page.keyPressed(ui, event)
+		boolean used = state.showsHome() ? false : state.showsSettingsPage() ? page.keyPressed(ui, event)
 				: state.opened() != null && panel != null ? panel.keyPressed(ui, event) : grid.keyPressed(ui, event);
 		keyboard |= used;
 		if (!used && event.key() == GLFW.GLFW_KEY_BACKSPACE && state.searching()) {

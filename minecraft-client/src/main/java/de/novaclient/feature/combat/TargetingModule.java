@@ -9,6 +9,7 @@ import de.novaclient.util.Aim;
 import de.novaclient.util.Targets;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -18,9 +19,13 @@ public abstract class TargetingModule extends Module {
 	private final BoolSetting monsters;
 	private final BoolSetting animals;
 	private final BoolSetting invisible;
+	private final BoolSetting team;
+	private final BoolSetting spare;
 	private final ModeSetting priority;
 	private final NumberSetting view;
 	private LivingEntity chosen;
+	/** Ticks until somebody else may be better. */
+	private int stay;
 
 	protected TargetingModule(String id, String name, Category category, String description) {
 		super(id, name, category, description);
@@ -29,13 +34,18 @@ public abstract class TargetingModule extends Module {
 		monsters = bool("monsters", "Monster", true);
 		animals = bool("animals", "Tiere", false);
 		invisible = bool("invisible", "Unsichtbare", true);
-		priority = mode("priority", "Wer zuerst", "Nächster", "Wenig Leben", "Am Fadenkreuz", "Wenig Rüstung");
+		team = bool("team", "Eigenes Team verschonen", true);
+		spare = bool("spare", "Haustiere und Tiere mit Namen verschonen", true);
+		priority = mode("priority", "Wer zuerst", "Nächster", "Wenig Leben", "Am Fadenkreuz", "Wenig Rüstung", "Wer dich angreift");
 		view = number("view", "Sichtfeld (Grad)", 360, 20, 360, 10);
 		heading("Verhalten");
 	}
 
 	protected final boolean isTarget(Entity entity) {
-		return Targets.matches(entity, players.on(), monsters.on(), animals.on()) && (invisible.on() || !entity.isInvisible());
+		if (!Targets.matches(entity, players.on(), monsters.on(), animals.on()) || !invisible.on() && entity.isInvisible()) {
+			return false;
+		}
+		return !(team.on() && entity.isAlliedTo(Minecraft.getInstance().player)) && !(spare.on() && Targets.isSpared(entity));
 	}
 
 	/**
@@ -43,27 +53,44 @@ public abstract class TargetingModule extends Module {
 	 * between two of them.
 	 */
 	protected final LivingEntity pick(Minecraft client, double range, boolean throughWalls) {
-		if (chosen != null && isPossible(client, chosen, range + 0.5, throughWalls)) {
+		boolean kept = chosen != null && isPossible(client, chosen, range + 0.5, throughWalls);
+		if (kept && --stay > 0) {
 			return chosen;
 		}
-		chosen = null;
+		stay = 12;
+		chosen = best(client, range, throughWalls, null, kept ? chosen : null);
+		return chosen;
+	}
+
+	/** The best opponent who is somebody else, or the same one if there is nobody else. */
+	protected final LivingEntity pickOther(Minecraft client, double range, boolean throughWalls, LivingEntity except) {
+		LivingEntity other = best(client, range, throughWalls, except, null);
+		return other != null ? other : pick(client, range, throughWalls);
+	}
+
+	private LivingEntity best(Minecraft client, double range, boolean throughWalls, LivingEntity except, LivingEntity current) {
+		DamageSource hurt = client.player.getLastDamageSource();
+		LivingEntity found = current;
 		double best = Double.MAX_VALUE;
 		for (Entity entity : client.level.entitiesForRendering()) {
-			if (!(entity instanceof LivingEntity living) || !isPossible(client, living, range, throughWalls)) {
+			if (!(entity instanceof LivingEntity living) || entity == except || entity != current && !isPossible(client, living, range, throughWalls)) {
 				continue;
 			}
 			double value = switch (priority.index()) {
 				case 1 -> living.getHealth() + living.getAbsorptionAmount();
 				case 2 -> Aim.angleTo(client.player, living.getBoundingBox().getCenter());
 				case 3 -> living.getArmorValue() * 10 + Targets.reachDistance(client.player, living) * 0.1;
+				case 4 -> Targets.reachDistance(client.player, living) + (hurt != null && hurt.getEntity() == living ? 0 : 100);
 				default -> Targets.reachDistance(client.player, living);
 			};
+			// Changing all the time would be worse than the second best.
+			value *= living == current ? 0.75 : 1;
 			if (value < best) {
 				best = value;
-				chosen = living;
+				found = living;
 			}
 		}
-		return chosen;
+		return found;
 	}
 
 	private boolean isPossible(Minecraft client, LivingEntity entity, double range, boolean throughWalls) {

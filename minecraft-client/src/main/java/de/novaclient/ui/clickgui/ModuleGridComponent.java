@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import de.novaclient.config.ClientSettings;
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
 import de.novaclient.ui.anim.Anim;
@@ -28,7 +29,7 @@ final class ModuleGridComponent extends Component {
 	private static final float PADDING = 18;
 	private static final float GAP = 10;
 	private static final float HEADER = 58;
-	private static final float MIN_CARD = 206;
+	private static final float MIN_CARD = 222;
 
 	private final ClickGuiScreen screen;
 	private final MenuState state;
@@ -43,6 +44,8 @@ final class ModuleGridComponent extends Component {
 	private int version = -1;
 	private boolean wasSearching;
 	private int columns = 1;
+	/** From one row to the next. */
+	private float step = 98;
 	private int cursor = -1;
 
 	ModuleGridComponent(ClickGuiScreen screen, MenuState state) {
@@ -116,15 +119,20 @@ final class ModuleGridComponent extends Component {
 		} else {
 			long active = modules.stream().filter(Module::isEnabled).count();
 			heading = state.category().title();
-			subtitle = active == 0 ? state.category().description() : active + " von " + modules.size() + " aktiv";
+			subtitle = active == 0 ? state.category().description() : active + " von " + modules.size() + " aktiv  ·  " + state.category().description();
 		}
 		float chipLeft = state.searching() ? x + width - PADDING : renderChips(ui);
 		float space = chipLeft - x - PADDING - 12;
 		canvas.save();
 		canvas.opacity(appear);
 		canvas.translate((1 - appear) * -8, 0);
-		canvas.textCentered(UiFont.SEMIBOLD, 17, UiFont.SEMIBOLD.fit(heading, 17, space), x + PADDING, y + 24, ThemeManager.TEXT);
-		canvas.textCentered(UiFont.MEDIUM, 10.5F, UiFont.MEDIUM.fit(subtitle, 10.5F, space), x + PADDING, y + 42, ThemeManager.MUTED);
+		int own = state.searching() || !ClientSettings.INSTANCE.colorful() ? Colors.mix(ThemeManager.accent(0), 0xFFFFFFFF, 0.3F) : state.category().color();
+		canvas.shadow(x + PADDING + 5, y + 19, 24, 24, 9, 12, Colors.fade(own, 0.28F));
+		canvas.rect(x + PADDING, y + 14, 34, 34, 11, Colors.fade(own, 0.15F));
+		canvas.outline(x + PADDING, y + 14, 34, 34, 11, canvas.hairline(), Colors.fade(own, 0.4F));
+		canvas.icon(state.searching() ? Icon.SEARCH : state.category().icon(), x + PADDING + 17, y + 31, 19, own);
+		canvas.textCentered(UiFont.SEMIBOLD, 17, UiFont.SEMIBOLD.fit(heading, 17, space - 44), x + PADDING + 44, y + 24, ThemeManager.TEXT);
+		canvas.textCentered(UiFont.MEDIUM, 10.5F, UiFont.MEDIUM.fit(subtitle, 10.5F, space - 44), x + PADDING + 44, y + 41, ThemeManager.MUTED);
 		canvas.restore();
 	}
 
@@ -161,17 +169,21 @@ final class ModuleGridComponent extends Component {
 		float top = y + HEADER;
 		float viewHeight = height - HEADER;
 		float space = width - 2 * PADDING;
-		columns = Math.max(1, (int) ((space + GAP) / (MIN_CARD + GAP)));
+		boolean list = ClientSettings.INSTANCE.asList();
+		float cardHeight = ModuleCardComponent.height(list);
+		float gap = list ? 6 : GAP;
+		step = cardHeight + gap;
+		columns = list ? 1 : Math.max(1, (int) ((space + GAP) / (MIN_CARD + GAP)));
 		float cardWidth = (space - GAP * (columns - 1)) / columns;
 		int rows = (modules.size() + columns - 1) / columns;
 		scroller.setBounds(x, top, width - 5, viewHeight);
-		float offset = scroller.update(rows * (ModuleCardComponent.HEIGHT + GAP) + 10);
+		float offset = scroller.update(rows * step + 10);
 
 		canvas.pushClip(x, top, width, viewHeight);
 		boolean mouse = ui.limitMouse(x, top, width, viewHeight);
 		for (int i = 0; i < modules.size(); i++) {
 			ModuleCardComponent card = card(modules.get(i));
-			card.place(PADDING + i % columns * (cardWidth + GAP), 3 + i / columns * (ModuleCardComponent.HEIGHT + GAP), cardWidth);
+			card.place(PADDING + i % columns * (cardWidth + GAP), 3 + i / columns * step, cardWidth, list);
 			card.moveWithContent(x, top - offset);
 			if (card.y() > top + viewHeight || card.y() + card.height() < top) {
 				continue;
@@ -269,8 +281,8 @@ final class ModuleGridComponent extends Component {
 		};
 		if (step != 0) {
 			cursor = cursor < 0 ? 0 : Math.max(0, Math.min(modules.size() - 1, cursor + step));
-			float cardTop = (float) (cursor / columns) * (ModuleCardComponent.HEIGHT + GAP);
-			scroller.reveal(cardTop, cardTop + ModuleCardComponent.HEIGHT + GAP + 3);
+			float cardTop = cursor / columns * step;
+			scroller.reveal(cardTop, cardTop + step + 3);
 			return true;
 		}
 		if (cursor < 0) {

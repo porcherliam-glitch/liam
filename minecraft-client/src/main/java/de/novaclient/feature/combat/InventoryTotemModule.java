@@ -2,6 +2,7 @@ package de.novaclient.feature.combat;
 
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
+import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.NumberSetting;
 import de.novaclient.util.Hotbar;
 import net.minecraft.client.Minecraft;
@@ -14,6 +15,8 @@ import net.minecraft.world.item.Items;
 public final class InventoryTotemModule extends Module {
 	private final NumberSetting slot = number("slot", "Platz in der Hotbar", 9, 1, 9, 1);
 	private final NumberSetting delay = number("delay", "Pause (Ticks)", 1, 0, 10, 1);
+	private final BoolSetting close = bool("close", "Inventar danach von selbst schließen", false);
+	private boolean moved;
 	private int wait;
 
 	public InventoryTotemModule() {
@@ -22,7 +25,11 @@ public final class InventoryTotemModule extends Module {
 
 	@Override
 	public void onTick(Minecraft client) {
-		if (!(client.screen instanceof InventoryScreen) || --wait > 0 || !Hotbar.canSort(client)) {
+		if (!(client.screen instanceof InventoryScreen)) {
+			moved = false;
+			return;
+		}
+		if (--wait > 0 || !Hotbar.canSort(client)) {
 			return;
 		}
 		int from = -1;
@@ -32,9 +39,15 @@ public final class InventoryTotemModule extends Module {
 				break;
 			}
 		}
-		if (from < 0) {
+		boolean ready = client.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING) && client.player.getInventory().getItem(slot.asInt() - 1).is(Items.TOTEM_OF_UNDYING);
+		if (from < 0 || ready) {
+			if (moved && close.on()) {
+				client.player.closeContainer();
+			}
+			moved = false;
 			return;
 		}
+		moved = true;
 		if (!client.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
 			Hotbar.click(client, from, Inventory.SLOT_OFFHAND, ClickType.SWAP);
 		} else if (!client.player.getInventory().getItem(slot.asInt() - 1).is(Items.TOTEM_OF_UNDYING)) {

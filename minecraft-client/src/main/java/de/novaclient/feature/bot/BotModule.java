@@ -23,7 +23,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /** What all bots have in common: walking, looking, eating, safety and a line of text that tells what they do. */
 public abstract class BotModule extends Module implements WorldEffect {

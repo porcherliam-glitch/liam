@@ -107,7 +107,7 @@ public final class Hotbar {
 		}
 		for (Direction direction : Direction.values()) {
 			BlockPos neighbour = pos.relative(direction);
-			if (client.level.getBlockState(neighbour).canBeReplaced()) {
+			if (client.level.getBlockState(neighbour).canBeReplaced() || Work.reacts(client.level.getBlockState(neighbour))) {
 				continue;
 			}
 			Direction face = direction.getOpposite();

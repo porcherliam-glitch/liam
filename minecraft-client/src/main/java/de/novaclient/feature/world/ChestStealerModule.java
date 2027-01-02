@@ -10,7 +10,6 @@ import de.novaclient.module.Category;
 import de.novaclient.module.Module;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ModeSetting;
-import de.novaclient.setting.NumberSetting;
 import de.novaclient.setting.RangeSetting;
 import de.novaclient.setting.TextSetting;
 import de.novaclient.util.Items;

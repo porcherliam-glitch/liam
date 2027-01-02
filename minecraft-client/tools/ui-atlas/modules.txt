@@ -1,0 +1,39 @@
+# Which icon a module has in the menu: field in Modules.java = icon. Icons come from icons.txt or from Lucide (lucide.txt).
+aura=swords trigger_bot=mouse-pointer-click aim_assist=crosshair auto_clicker=mouse-left auto_totem=heart-pulse auto_armor=shirt auto_weapon=sword shield_breaker=shield-off w_tap=chevrons-up
+aim_lock=locate-fixed auto_crystal=gem anchor_macro=anchor crystal_optimizer=circle-gauge criticals=zap reach=ruler anti_knockback=weight jump_reset=arrow-up-from-line auto_bow=bow-arrow
+auto_shield=shield auto_gap=apple auto_pot=flask-conical auto_xp=sparkles auto_trap=box mace_swap=hammer hover_totem=pointer auto_anchor=bomb safe_anchor=shield-check crystal_macro=repeat
+auto_hit_crystal=diamond-plus obsidian_optimizer=cuboid auto_cart=train-track cart_refill=package-plus auto_web=grid-3x3 anti_trap=pickaxe anti_web=droplets custom_rotations=rotate-3d
+elytra_mace=plane-landing lunge_swap=chevrons-right rod_swap=fish kb_displacement=move-diagonal hit_select=funnel ignore_npcs=user-x totem_hit=arrow-left-right inventory_totem=backpack
+trident_assist=trident auto_hotbar=columns-4 aggro_pearl=circle-dot-dashed
+hvh_mode=flame rage_aura=angry rage_strafe=orbit silent_aim=eye-closed spin_bot=tornado tp_aura=waypoints mace_exploit=gavel stun_slam=axe d_tap=diamond triple_tap=layers-3 web_hit=hash
+bow_rage=target bed_aura=bed-double surround=brick-wall-shield hole_filler=fold-vertical backtrack=history fake_lag=wifi-off blink=ghost tick_shift=fast-forward timer=timer hit_boxes=scan
+long_jump=trending-up spider=bug click_tp=mouse-pointer-2
+auto_sprint=footprints fly=feather speed=rabbit step=stairs inventory_move=package-open elytra_boost=rocket parkour=mountain jesus=waves boat_fly=sailboat entity_speed=paw-print
+air_stuck=pause null_move=arrow-right-left auto_mlg=droplet target_strafe=refresh-cw elytra_helper=plane elytra_swap=arrow-up-down wind_hop=wind pearl_catch=circle-dot clutch=life-buoy
+elytra_motion=navigation-2 trident_boost=trident perfect_wind=wind-arrow-down
+auto_eat=drumstick auto_tool=wrench auto_respawn=refresh-ccw auto_reconnect=plug-zap auto_disconnect=unplug auto_farm=wheat auto_fish=fish-symbol nuker=radiation auto_tunnel=train-front-tunnel
+inv_cleaner=brush-cleaning refill=battery-charging air_place=square-dashed command_macro=terminal speed_mine=pickaxe bed_breaker=bed-single ignore_entity=user-minus click_action=square-mouse-pointer
+auto_crafting=grid-3x3 auto_drain=glass-water auto_snatch=hand-grab build_recorder=video printer=printer anti_ghost=ghost relog=log-in
+esp=scan-eye item_esp=package-search tracers=spline trajectories=rainbow fullbright=sun zoom=zoom-in freecam=camera freelook=rotate-3d removals=eraser crosshair=crosshair
+block_overlay=box-select death_point=skull nametags=tag picture=aperture hit_impact=zap motion_blur=blend shader_light=sunrise block_esp=boxes waypoints=signpost logout_spots=log-out
+sound_esp=ear tnt_timer=bomb light_esp=lightbulb hole_esp=circle-dashed custom_fov=maximize stretched_res=move-horizontal smooth_camera=clapperboard custom_chat=message-square-text
+hide_armor=eye-off pearl_prediction=circle-dot-dashed firework_spots=party-popper custom_flame=flame no_flame=fire-extinguisher heat_color=thermometer-sun skin_protect=user-lock
+no_explosions=cloud-off no_block_rotation=rotate-cw-square
+sky=cloud-moon world_particles=sparkles fog=cloud-fog storage_esp=archive xray=scan-search scaffold=blocks chest_stealer=archive-restore no_weather=umbrella time_changer=sun-moon
+wet_ground=droplet snow_ground=snowflake dark_ground=moon world_color=palette-2 water_color=paint-bucket realistic_water=waves weather_changer=cloud-lightning weather_notifier=bell-ring
+base_finder=house netherite_finder=pickaxe spawner_finder=grid-2x2 amethyst_finder=diamond anchor_hunter=anchor sus_chunks=map-pinned motion_scanner=radar player_scanner=user-round-search
+deep_players=arrow-down-to-line trader_finder=store elytra_finder=ship loot_esp=gift
+sword_pvp=sword crystal_pvp=gem mace_pvp=hammer uhc_pvp=apple smp_pvp=shield auto_mine=pickaxe area_miner=land-plot ore_miner=mountain travel=route tree_farmer=tree-pine auto_builder=castle
+elytra_pilot=plane-takeoff villager_trader=handshake item_buyer=shopping-cart auction_flipper=gavel auto_sell=coins order_dropper=package-minus bone_dropper=bone spawner_protect=shield-alert
+base_alert=siren auto_tpa=user-check auto_promo=megaphone
+no_fall=feather no_slow=snail fast_use=fast-forward no_break_delay=timer-off no_jump_delay=chevrons-up
+quick_start=wand-sparkles friends=users-round auto_gg=message-circle-heart fake_player=user-round performance=circle-gauge name_protect=venetian-mask fake_friends=user-plus
+fake_fps=chart-column-increasing name_changer=pen-line menu_background=wallpaper music=music world_lyrics=mic-vocal bass_booster=speaker menu_depth=layers-2 mini_games=gamepad-2 discord=headset
+gui_theme=app-window
+info_bar=panel-top array_list=list keystrokes=keyboard coordinates=map-pin fps=activity cps=mouse-left clock=clock-3 server_info=server keybind_list=command potions=flask-round armor=shield-half
+target_hud=scan-face speed_display=gauge inventory=backpack supply=boxes nearby=users arrows=navigation region_map=map staff_list=user-star bot_status=bot lag_finder=chart-line
+click_pulse=audio-waveform island=pill
+look_pack=swatch-book swords=sword slash_fx=slice sword_orbit=orbit power_aura=flame-kindling weapon_trail=wand crystal_look=gem projectile_trail=bow-arrow item_physics=package china_hat=cone
+wings=bird cape=flag pet=dog hit_particles=sparkle hit_sounds=volume-2 damage_numbers=hash kill_effect=skull target_ring=circle-dot totem=heart-pulse jump_circles=target trail=footprints
+hand_glow=hand-metal slow_swing=hourglass view_model=hand self_visuals=user-star waving_foliage=leaf emotes=smile idle_emote=coffee walk_style=person-standing player_model=scaling korblox=bone
+skin_changer=shirt flame_hands=flame echo_hand=copy-plus old_hitting=hand-fist sword_inspect=rotate-ccw line_glyphs=signature celestial_weather=stars map_art=image

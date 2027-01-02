@@ -24,6 +24,8 @@ WIDTH = 2048
 HERE = pathlib.Path(__file__).parent
 WEIGHTS = {"medium": 500, "semibold": 600}
 SUBSETS = ["latin", "latin-ext", "cyrillic"]
+# The font has no arrows, so they come from the icons: letter, icon, width of the letter.
+DRAWN = {"←": "arrow-left", "↑": "arrow-up", "→": "arrow-right", "↓": "arrow-down", "∞": "infinity"}
 EXTRA = "–—‘’“”„‚…•·€™←↑→↓×÷−∞≤≥"
 
 
@@ -97,6 +99,12 @@ def build_font(parts, packer):
             ImageDraw.Draw(canvas).text((-x0 * OVERSAMPLE, -y0 * OVERSAMPLE), chr(code), font=pil, fill=255, anchor="ls")
             x, y = packer.add(distance_field(np.asarray(canvas) > 127))
             glyphs.append([code, round(advance, 4), x0, y0, x, y, x1 - x0, y1 - y0])
+    for letter, icon in DRAWN.items():
+        if ord(letter) not in seen:
+            svg = icon_svg(next(line.split("|", 1)[1].strip() for line in icon_lines() if line.split("|", 1)[0].strip() == icon))
+            size = round(EM * 0.86)
+            x, y = packer.add(distance_field(np.pad(render_svg(svg, size * OVERSAMPLE), SPREAD * OVERSAMPLE) > 127))
+            glyphs.append([ord(letter), 0.88, -SPREAD, -round(EM * 0.78) - SPREAD + 1, x, y, size + 2 * SPREAD, size + 2 * SPREAD])
     font, data = parts[0]
     units = font["head"].unitsPerEm
     face = hb.Font(hb.Face(data))
@@ -126,6 +134,17 @@ def render_svg(svg, size):
     return np.asarray(Image.open(io.BytesIO(png)).convert("RGBA"))[:, :, 3]
 
 
+def icon_lines():
+    lines = (HERE / "icons.txt").read_text().splitlines() + (HERE / "lucide.txt").read_text().splitlines()
+    return [line for line in lines if "|" in line and not line.startswith("#")]
+
+
+def icon_svg(content):
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="1.8" '
+           'stroke-linecap="round" stroke-linejoin="round">' + content + "</g></svg>")
+    return svg.replace('class="f"', 'fill="#fff" stroke="none"').replace('class="b"', 'fill="#fff"')
+
+
 def build_icon(svg, size, packer):
     alpha = render_svg(svg, size * OVERSAMPLE)
     padding = SPREAD * OVERSAMPLE
@@ -139,19 +158,22 @@ def main():
     packer = Packer()
     fonts = {name: build_font(load_font(folder, weight), packer) for name, weight in WEIGHTS.items()}
     icons = {}
-    for line in (HERE / "icons.txt").read_text().splitlines():
-        if not line.strip() or line.startswith("#"):
-            continue
+    for line in icon_lines():
         name, content = (part.strip() for part in line.split("|", 1))
-        svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="1.8" '
-               'stroke-linecap="round" stroke-linejoin="round">' + content + "</g></svg>")
-        svg = svg.replace('class="f"', 'fill="#fff" stroke="none"').replace('class="b"', 'fill="#fff"')
+        svg = icon_svg(content)
         icons[name] = build_icon(svg, ICON, packer)
     icons["empty"] = build_icon((HERE / "empty.svg").read_text(), 220, packer)
+    modules = {}
+    for line in (HERE / "modules.txt").read_text().splitlines():
+        if not line.startswith("#"):
+            modules.update(pair.split("=") for pair in line.split())
+    unknown = set(modules.values()) - set(icons)
+    if unknown:
+        sys.exit(f"No such icons: {sorted(unknown)}")
     image = packer.image()
     output.mkdir(parents=True, exist_ok=True)
     image.save(output / "atlas.png", optimize=True)
-    metrics = {"em": EM, "spread": SPREAD, "width": image.width, "height": image.height, "fonts": fonts, "icons": icons}
+    metrics = {"em": EM, "spread": SPREAD, "width": image.width, "height": image.height, "fonts": fonts, "icons": icons, "modules": modules}
     (output / "atlas.json").write_text(json.dumps(metrics, separators=(",", ":")))
     print(image.size, {name: len(font["glyphs"]) for name, font in fonts.items()}, len(icons), "icons")
 

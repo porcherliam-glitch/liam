@@ -3,7 +3,6 @@ package de.novaclient.feature.player;
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
 import de.novaclient.setting.NumberSetting;
-import net.minecraft.world.level.block.Blocks;
 
 /** Blocks break a little earlier. The mixin of the game mode asks for the share. */
 public final class SpeedMineModule extends Module {

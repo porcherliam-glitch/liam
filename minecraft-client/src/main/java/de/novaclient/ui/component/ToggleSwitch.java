@@ -43,10 +43,12 @@ public final class ToggleSwitch extends Component {
 		}
 		canvas.gradientX(x, y, WIDTH, HEIGHT, HEIGHT / 2, Colors.mix(off, ThemeManager.accent(0), progress),
 				Colors.mix(off, ThemeManager.accent(0.5F), progress));
+		canvas.outline(x, y, WIDTH, HEIGHT, HEIGHT / 2, canvas.hairline(), Colors.mix(0x1CFFFFFF, 0x40FFFFFF, progress));
 		// The knob gets a little longer while it moves.
 		float stretch = (0.5F - Math.abs(progress - 0.5F)) * 5;
 		float knob = HEIGHT - 6;
 		float knobX = x + 3 + progress * (WIDTH - HEIGHT) - stretch / 2;
+		canvas.shadow(knobX, y + 4, knob + stretch, knob, knob / 2, 4, 0x60000000);
 		canvas.rect(knobX, y + 3, knob + stretch, knob, knob / 2, Colors.mix(0xFFC3C6D6, ThemeManager.onAccent(), progress));
 	}
 

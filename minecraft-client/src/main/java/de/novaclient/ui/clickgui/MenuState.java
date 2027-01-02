@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 
 import de.novaclient.Modules;
+import de.novaclient.config.ClientSettings;
 import de.novaclient.fx.SoundFx;
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
@@ -13,6 +14,8 @@ import de.novaclient.module.Module;
 final class MenuState {
 	private static Category category = Category.COMBAT;
 	private static ModuleFilter filter = ModuleFilter.ALL;
+	/** The start page; where the first menu of a game begins. */
+	private static Boolean home;
 
 	private String query = "";
 	/** While searching: only this category, or null for all. */
@@ -20,8 +23,26 @@ final class MenuState {
 	private Module opened;
 	private int version;
 
+	MenuState() {
+		if (home == null) {
+			home = ClientSettings.INSTANCE.startsAtHome();
+		}
+	}
+
 	Category category() {
 		return category;
+	}
+
+	boolean showsHome() {
+		return home && !searching();
+	}
+
+	void openHome() {
+		SoundFx.menu("select");
+		home = true;
+		opened = null;
+		query = "";
+		searchCategory = null;
 	}
 
 	/** Increases whenever another set of cards is shown. */
@@ -64,16 +85,17 @@ final class MenuState {
 			searchCategory = searchCategory == value ? null : value;
 			return;
 		}
-		if (category != value) {
+		if (category != value || home) {
 			version++;
 			opened = null;
 		}
+		home = false;
 		category = value;
 		query = "";
 	}
 
 	boolean showsSettingsPage() {
-		return category == Category.SETTINGS && !searching();
+		return category == Category.SETTINGS && !searching() && !home;
 	}
 
 	Module opened() {
@@ -83,6 +105,7 @@ final class MenuState {
 	void open(Module module) {
 		opened = module;
 		if (module != null) {
+			RecentModules.used(module);
 			SoundFx.menu("click");
 		}
 	}

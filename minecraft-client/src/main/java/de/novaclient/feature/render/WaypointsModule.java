@@ -6,8 +6,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -15,33 +17,53 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import de.novaclient.NovaClient;
 import de.novaclient.fx.Shape;
+import de.novaclient.fx.SoundFx;
 import de.novaclient.fx.WorldCanvas;
 import de.novaclient.fx.WorldEffect;
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
 import de.novaclient.module.ThemedColor;
 import de.novaclient.setting.BoolSetting;
+import de.novaclient.setting.ModeSetting;
+import de.novaclient.setting.NumberSetting;
+import de.novaclient.setting.TextSetting;
 import de.novaclient.ui.anim.AnimationManager;
 import de.novaclient.ui.component.Toasts;
 import de.novaclient.ui.render.Colors;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /** Places you want to find again. Kept per world or server, independent of profiles. */
 public final class WaypointsModule extends Module implements WorldEffect {
-	private record Waypoint(String name, String dimension, double x, double y, double z) {
+	private static final int[] PAINTS = {0, 0xFFFF5D6C, 0xFFFFC857, 0xFF62E39B, 0xFF4FC3FF, 0xFFB57BFF, 0xFFFF7AC8, 0xFFFFFFFF};
+
+	/** @param paint 0 follows the color of the module */
+	private record Waypoint(String name, String dimension, double x, double y, double z, int paint) {
+	}
+
+	/** Receives the places of this world, for the map. */
+	@FunctionalInterface
+	public interface MapSink {
+		void accept(double x, double z, int color);
 	}
 
 	private final BoolSetting beam = bool("beam", "Lichtstrahl", true);
 	private final BoolSetting death = bool("death", "Beim Sterben automatisch setzen", false);
+	private final BoolSetting nether = bool("nether", "Im Nether die Oberwelt-Punkte umgerechnet zeigen", true);
+	private final BoolSetting arrived = bool("arrived", "Melden, wenn du ankommst", true);
+	private final NumberSetting most = number("most", "Nur bis zu dieser Entfernung (0 = alle)", 0, 0, 20000, 100);
+	private final TextSetting title = text("title", "Name für den nächsten Punkt", "", "zum Beispiel Basis");
+	private final ModeSetting paint = mode("paint", "Farbe für den nächsten Punkt", "Wie das Modul", "Rot", "Gelb", "Grün", "Blau", "Lila", "Pink", "Weiß");
 	private final ThemedColor color = themedColor();
 	private final Map<String, List<Waypoint>> all = new HashMap<>();
+	private final Set<Waypoint> reached = new HashSet<>();
 	private boolean loaded;
 	private boolean wasDead;
 
 	public WaypointsModule() {
-		super("waypoints", "Waypoints", Category.RENDER, "Merkt sich Orte und zeigt sie dir mit Lichtstrahl und Entfernung.");
-		action("add", "Wegpunkt hier setzen", () -> add("Punkt"));
+		super("waypoints", "Waypoints", Category.RENDER, "Merkt sich Orte und zeigt sie dir mit Lichtstrahl, Entfernung und auf der Karte.");
+		action("add", "Wegpunkt hier setzen", () -> add(title.get().isBlank() ? "Punkt" : title.get().strip()));
 		action("remove", "Nächsten Wegpunkt löschen", this::removeNearest);
 		action("clear", "Alle Wegpunkte dieser Welt löschen", this::removeAll);
 	}
@@ -70,11 +92,16 @@ public final class WaypointsModule extends Module implements WorldEffect {
 			return;
 		}
 		List<Waypoint> list = here();
-		String title = name + " " + (list.size() + 1);
-		list.add(new Waypoint(title, client.level.dimension().identifier().toString(), client.player.getX(), client.player.getY(), client.player.getZ()));
+		boolean taken = list.stream().anyMatch(point -> point.name.equals(name));
+		String unique = name.equals("Punkt") || taken ? name + " " + (list.size() + 1) : name;
+		Waypoint point = new Waypoint(unique, client.level.dimension().identifier().toString(), client.player.getX(), client.player.getY(), client.player.getZ(), PAINTS[paint.index()]);
+		list.add(point);
+		// You stand on it; that is no arrival.
+		reached.add(point);
 		save();
 		setEnabled(true);
-		Toasts.success(title, "Wegpunkt gesetzt");
+		SoundFx.play("hit.marker", 0.5F, 1);
+		Toasts.success(unique, "Wegpunkt gesetzt");
 	}
 
 	private void removeNearest() {
@@ -82,7 +109,8 @@ public final class WaypointsModule extends Module implements WorldEffect {
 		if (client.player == null) {
 			return;
 		}
-		here().stream().min(Comparator.comparingDouble(point -> client.player.distanceToSqr(point.x, point.y, point.z))).ifPresent(point -> {
+		String dimension = client.level.dimension().identifier().toString();
+		here().stream().filter(point -> point.dimension.equals(dimension)).min(Comparator.comparingDouble(point -> client.player.distanceToSqr(point.x, point.y, point.z))).ifPresent(point -> {
 			here().remove(point);
 			save();
 			Toasts.success(point.name, "Wegpunkt gelöscht");
@@ -119,6 +147,7 @@ public final class WaypointsModule extends Module implements WorldEffect {
 				entry.addProperty("x", point.x);
 				entry.addProperty("y", point.y);
 				entry.addProperty("z", point.z);
+				entry.addProperty("color", point.paint);
 				list.add(entry);
 			}
 			root.add(world, list);
@@ -141,12 +170,38 @@ public final class WaypointsModule extends Module implements WorldEffect {
 				for (JsonElement element : world.getValue().getAsJsonArray()) {
 					JsonObject entry = element.getAsJsonObject();
 					points.add(new Waypoint(entry.get("name").getAsString(), entry.get("dimension").getAsString(), entry.get("x").getAsDouble(),
-							entry.get("y").getAsDouble(), entry.get("z").getAsDouble()));
+							entry.get("y").getAsDouble(), entry.get("z").getAsDouble(), entry.has("color") ? entry.get("color").getAsInt() : 0));
 				}
 				all.put(world.getKey(), points);
 			}
 		} catch (IOException | RuntimeException exception) {
 			NovaClient.LOGGER.warn("Could not read the waypoints", exception);
+		}
+	}
+
+	/** Where a point is in this dimension, or null. Eight blocks up there are one block in the Nether. */
+	private Vec3 place(Minecraft client, Waypoint point) {
+		String dimension = client.level.dimension().identifier().toString();
+		if (point.dimension.equals(dimension)) {
+			return new Vec3(point.x, point.y, point.z);
+		}
+		boolean below = client.level.dimension() == Level.NETHER && point.dimension.equals("minecraft:overworld");
+		return nether.on() && below ? new Vec3(point.x / 8, client.player.getY(), point.z / 8) : null;
+	}
+
+	private int tint(Waypoint point) {
+		return point.paint == 0 ? color.argb() : point.paint;
+	}
+
+	public void forMap(Minecraft client, MapSink sink) {
+		if (!isEnabled()) {
+			return;
+		}
+		for (Waypoint point : here()) {
+			Vec3 place = place(client, point);
+			if (place != null) {
+				sink.accept(place.x, place.z, tint(point));
+			}
 		}
 	}
 
@@ -157,25 +212,49 @@ public final class WaypointsModule extends Module implements WorldEffect {
 			add("Gestorben");
 		}
 		wasDead = dead;
+		for (Waypoint point : here()) {
+			Vec3 place = place(client, point);
+			double away = place == null ? 1000 : Math.hypot(place.x - client.player.getX(), place.z - client.player.getZ());
+			if (away < 4 && reached.add(point) && arrived.on()) {
+				Toasts.success(point.name, "Du bist angekommen");
+			} else if (away > 24) {
+				reached.remove(point);
+			}
+		}
 	}
 
 	@Override
 	public void renderEffect(WorldCanvas canvas, Minecraft client, float partialTick) {
-		String dimension = client.level.dimension().identifier().toString();
-		int tint = color.argb();
+		float time = AnimationManager.time();
 		for (Waypoint point : here()) {
-			if (!point.dimension.equals(dimension)) {
+			Vec3 place = place(client, point);
+			if (place == null) {
 				continue;
 			}
-			double away = canvas.distance(point.x, point.y, point.z);
+			double away = canvas.distance(place.x, place.y, place.z);
+			if (most.get() > 0 && away > most.get()) {
+				continue;
+			}
+			int tint = tint(point);
 			canvas.throughWalls(true);
 			if (beam.on()) {
-				canvas.beam(point.x, point.y, point.z, (float) Math.max(0.35, away * 0.008), 90, Colors.fade(tint, 0.55F), AnimationManager.time() * 0.3F);
+				float wide = (float) Math.max(0.35, away * 0.008);
+				canvas.beam(place.x, place.y, place.z, wide, 110, Colors.fade(tint, 0.55F), time * 0.3F);
+				canvas.beam(place.x, place.y, place.z, wide * 0.35F, 110, Colors.fade(Colors.mix(tint, 0xFFFFFFFF, 0.6F), 0.5F), -time * 0.5F);
 			}
-			if (away < 48) {
-				canvas.ground(Shape.RUNE, point.x, point.y + 0.05, point.z, 1.4F, 0, tint, 1, 0, 0, AnimationManager.time() * 0.6F);
+			if (away < 64) {
+				float pulse = time * 0.5F % 1;
+				canvas.ground(Shape.RUNE, place.x, place.y + 0.05, place.z, 1.5F, 0, tint, 1, 0, 0, time * 0.6F);
+				canvas.ground(Shape.SHOCKWAVE, place.x, place.y + 0.06, place.z, 2.6F, 0, Colors.fade(tint, 1 - pulse), 1, pulse * 0.9F, 0, 0);
+				// A crystal that turns above the place
+				double y = place.y + 1.25 + 0.1 * Math.sin(time * 1.8);
+				canvas.glow(place.x, y, place.z, 0.9F, Colors.fade(tint, 0.75F));
+				canvas.billboard(Shape.SOLID, place.x, y, place.z, 0.2F, (float) Math.PI / 4, tint, 0.6F, 0, 0, 0);
+				canvas.billboard(Shape.SOLID, place.x, y, place.z, 0.11F, (float) Math.PI / 4, 0xFFFFFFFF, 0.5F, 0, 0, 0);
 			}
-			canvas.label(new Vec3(point.x, point.y + 2.2, point.z), point.name, Math.round(away) + " m", tint);
+			double seconds = away / 5.6;
+			String way = away > 60 ? "  ·  " + (seconds >= 60 ? Math.round(seconds / 60) + " min" : Math.round(seconds) + " s") : "";
+			canvas.label(new Vec3(place.x, place.y + 2.3, place.z), point.name, Math.round(away) + " m" + way, tint);
 			canvas.throughWalls(false);
 		}
 	}

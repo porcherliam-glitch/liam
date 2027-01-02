@@ -46,7 +46,6 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.RespawnAnchorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.Vec3;
 
 /** Uses the modules for fighting, moving and working in the world and looks at what really happens there. */
 @SuppressWarnings("UnstableApiUsage")
@@ -173,6 +172,7 @@ class ModulesTest {
 		check(critical > normal * 1.3F, "criticals: " + normal + " damage without, " + critical + " with");
 
 		fresh();
+		set(Modules.JUMP_RESET, "hits", false);
 		on(Modules.JUMP_RESET);
 		context.waitTicks(3);
 		command("damage @p 1 minecraft:generic");

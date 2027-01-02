@@ -20,6 +20,8 @@ final class SidebarComponent extends Component {
 	private final List<CategoryComponent> categories;
 	private final Button hudEditor;
 	private final Button hudEditorSmall;
+	private final HomeEntry home;
+	private final UserCard user;
 	private final Anim markerY = new Anim(-1);
 	private final Anim marker = new Anim(0);
 
@@ -27,6 +29,8 @@ final class SidebarComponent extends Component {
 		categories = Arrays.stream(Category.values()).map(category -> new CategoryComponent(category, state)).toList();
 		hudEditor = new Button(Icon.EDIT, "HUD-Editor", Button.Style.NORMAL, screen::openHudEditor);
 		hudEditorSmall = Button.icon(Icon.EDIT, "HUD-Editor", screen::openHudEditor);
+		home = new HomeEntry(state);
+		user = new UserCard(state::openHome);
 	}
 
 	CategoryComponent category(Category category) {
@@ -51,10 +55,12 @@ final class SidebarComponent extends Component {
 		renderLogo(canvas);
 
 		float top = y + HeaderComponent.HEIGHT + 8;
-		float bottom = y + height - 48;
-		float step = Math.min(38, (bottom - top) / categories.size());
+		float bottom = y + height - 52 - UserCard.HEIGHT;
+		float step = Math.min(38, (bottom - top) / (categories.size() + 1));
 		float entry = Math.min(34, step - 2);
-		CategoryComponent chosen = null;
+		home.setBounds(x + 10, top, width - 20, entry);
+		top += step;
+		Component chosen = home.chosen() ? home : null;
 		for (int i = 0; i < categories.size(); i++) {
 			// A little gap in front of the settings.
 			float extra = i == categories.size() - 1 ? Math.max(0, Math.min(8, bottom - top - step * categories.size())) : 0;
@@ -82,7 +88,10 @@ final class SidebarComponent extends Component {
 			canvas.gradientY(x + 9, markerTop + 8, 3, entry - 16, 1.5F, Colors.fade(ThemeManager.accent(0), strength),
 					Colors.fade(ThemeManager.accent(0.7F), strength));
 		}
+		home.render(ui);
 		categories.forEach(component -> component.render(ui));
+		user.setBounds(x + 10, y + height - 48 - UserCard.HEIGHT, width - 20, UserCard.HEIGHT);
+		user.render(ui);
 
 		Button button = hudEditorButton();
 		button.setBounds(x + 10, y + height - 42, width - 20, 30);
@@ -103,6 +112,9 @@ final class SidebarComponent extends Component {
 
 	@Override
 	public boolean mousePressed(UiContext ui, double mouseX, double mouseY, int button) {
+		if (home.mousePressed(ui, mouseX, mouseY, button) || user.mousePressed(ui, mouseX, mouseY, button)) {
+			return true;
+		}
 		for (CategoryComponent category : categories) {
 			if (category.mousePressed(ui, mouseX, mouseY, button)) {
 				return true;

@@ -138,6 +138,7 @@ class MoreModulesTest extends ModulesTest {
 		command("fill 0 -60 0 0 -59 0 minecraft:air");
 		command("give @p minecraft:iron_pickaxe");
 		context.waitTicks(5);
+		set(Modules.ANTI_TRAP, "enemy", false);
 		on(Modules.ANTI_TRAP);
 		context.waitTicks(45);
 		check(block(0, -59, 1).isAir() || block(0, -59, -1).isAir() || block(1, -59, 0).isAir() || block(-1, -59, 0).isAir(), "anti trap digs out of a cage");

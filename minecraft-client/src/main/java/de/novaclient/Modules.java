@@ -77,19 +77,18 @@ import de.novaclient.feature.cosmetic.ItemPhysicsModule;
 import de.novaclient.feature.cosmetic.JumpCirclesModule;
 import de.novaclient.feature.cosmetic.KillEffectModule;
 import de.novaclient.feature.cosmetic.LineGlyphsModule;
+import de.novaclient.feature.cosmetic.LookPackModule;
 import de.novaclient.feature.cosmetic.MapArtModule;
 import de.novaclient.feature.cosmetic.OldHittingModule;
 import de.novaclient.feature.cosmetic.PetModule;
 import de.novaclient.feature.cosmetic.PlayerModelModule;
+import de.novaclient.feature.cosmetic.PowerAuraModule;
 import de.novaclient.feature.cosmetic.ProjectileTrailModule;
 import de.novaclient.feature.cosmetic.SkinModule;
-import de.novaclient.feature.cosmetic.LookPackModule;
-import de.novaclient.feature.cosmetic.PowerAuraModule;
 import de.novaclient.feature.cosmetic.SlashFxModule;
 import de.novaclient.feature.cosmetic.SlowSwingModule;
-import de.novaclient.feature.cosmetic.SwordOrbitModule;
-import de.novaclient.feature.render.HitImpactModule;
 import de.novaclient.feature.cosmetic.SwordInspectModule;
+import de.novaclient.feature.cosmetic.SwordOrbitModule;
 import de.novaclient.feature.cosmetic.SwordsModule;
 import de.novaclient.feature.cosmetic.TargetRingModule;
 import de.novaclient.feature.cosmetic.TotemModule;
@@ -138,6 +137,7 @@ import de.novaclient.feature.misc.FakeFpsModule;
 import de.novaclient.feature.misc.FakeFriendsModule;
 import de.novaclient.feature.misc.FakePlayerModule;
 import de.novaclient.feature.misc.FriendsModule;
+import de.novaclient.feature.misc.GuiThemeModule;
 import de.novaclient.feature.misc.MenuBackgroundModule;
 import de.novaclient.feature.misc.MenuDepthModule;
 import de.novaclient.feature.misc.MiniGamesModule;
@@ -200,17 +200,17 @@ import de.novaclient.feature.rage.BowRageModule;
 import de.novaclient.feature.rage.ClickTpModule;
 import de.novaclient.feature.rage.CrystalTapModule;
 import de.novaclient.feature.rage.HoleFillerModule;
-import de.novaclient.feature.rage.StunSlamModule;
-import de.novaclient.feature.rage.WebHitModule;
 import de.novaclient.feature.rage.HvhModeModule;
 import de.novaclient.feature.rage.LongJumpModule;
 import de.novaclient.feature.rage.MaceAuraModule;
 import de.novaclient.feature.rage.RageAuraModule;
 import de.novaclient.feature.rage.RageStrafeModule;
 import de.novaclient.feature.rage.SpiderModule;
+import de.novaclient.feature.rage.StunSlamModule;
 import de.novaclient.feature.rage.SurroundModule;
 import de.novaclient.feature.rage.TickShiftModule;
 import de.novaclient.feature.rage.TpAuraModule;
+import de.novaclient.feature.rage.WebHitModule;
 import de.novaclient.feature.render.BlockEspModule;
 import de.novaclient.feature.render.BlockOverlayModule;
 import de.novaclient.feature.render.CrosshairModule;
@@ -225,6 +225,7 @@ import de.novaclient.feature.render.FreelookModule;
 import de.novaclient.feature.render.FullbrightModule;
 import de.novaclient.feature.render.HeatColorModule;
 import de.novaclient.feature.render.HideArmorModule;
+import de.novaclient.feature.render.HitImpactModule;
 import de.novaclient.feature.render.HoleEspModule;
 import de.novaclient.feature.render.ItemEspModule;
 import de.novaclient.feature.render.LightEspModule;
@@ -503,6 +504,7 @@ public final class Modules {
 	public static final FakeFpsModule FAKE_FPS = new FakeFpsModule();
 	public static final NameProtectModule NAME_CHANGER = new NameProtectModule(true);
 	public static final MenuBackgroundModule MENU_BACKGROUND = new MenuBackgroundModule();
+	public static final GuiThemeModule GUI_THEME = new GuiThemeModule();
 	public static final MusicModule MUSIC = new MusicModule();
 	public static final WorldLyricsModule WORLD_LYRICS = new WorldLyricsModule();
 	public static final BassBoosterModule BASS_BOOSTER = new BassBoosterModule();
@@ -611,7 +613,7 @@ public final class Modules {
 			// Exploits
 			NO_FALL, NO_SLOW, FAST_USE, NO_BREAK_DELAY, NO_JUMP_DELAY,
 			// Misc
-			QUICK_START, FRIENDS, AUTO_GG, FAKE_PLAYER, PERFORMANCE, NAME_PROTECT, FAKE_FRIENDS, FAKE_FPS, NAME_CHANGER, MENU_BACKGROUND, MUSIC, WORLD_LYRICS, BASS_BOOSTER,
+			QUICK_START, GUI_THEME, FRIENDS, AUTO_GG, FAKE_PLAYER, PERFORMANCE, NAME_PROTECT, FAKE_FRIENDS, FAKE_FPS, NAME_CHANGER, MENU_BACKGROUND, MUSIC, WORLD_LYRICS, BASS_BOOSTER,
 			MENU_DEPTH, MINI_GAMES, DISCORD,
 			// HUD
 			INFO_BAR, ARRAY_LIST, KEYSTROKES, COORDINATES, FPS, CPS, CLOCK, SERVER_INFO, KEYBIND_LIST, POTIONS, ARMOR, TARGET_HUD, SPEED_DISPLAY, INVENTORY,
@@ -672,6 +674,7 @@ public final class Modules {
 		TRAIL.also("Trails");
 		PET.also("Crypto Pets");
 		FRIENDS.also("Freunde");
+		GUI_THEME.also("GUI Theme", "Hauptmenü", "Inventar Design", "Hotbar", "Custom GUI", "Font");
 		WIND_HOP.also("Wind Hop");
 		CRYSTAL_MACRO.also("Crystal Tap", "CrystalXIM");
 		PEARL_CATCH.also("Pearl Catch");
@@ -705,7 +708,7 @@ public final class Modules {
 	public static List<Module> active() {
 		return ALL.stream()
 				.filter(module -> module.isEnabled() && module.category() != Category.HUD && !module.worksWhileHeld() && module != FRIENDS
-						&& module != IGNORE_NPCS && module != MENU_BACKGROUND && module != MENU_DEPTH)
+						&& module != IGNORE_NPCS && module != MENU_BACKGROUND && module != MENU_DEPTH && module != GUI_THEME)
 				.toList();
 	}
 }

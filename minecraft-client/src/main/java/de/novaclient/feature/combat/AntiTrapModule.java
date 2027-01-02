@@ -6,15 +6,18 @@ import java.util.function.Predicate;
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
 import de.novaclient.setting.BoolSetting;
+import de.novaclient.setting.NumberSetting;
 import de.novaclient.util.Hotbar;
 import de.novaclient.util.Miner;
 import de.novaclient.util.Rotations;
+import de.novaclient.util.Targets;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -22,6 +25,8 @@ import net.minecraft.world.phys.Vec3;
 public final class AntiTrapModule extends Module {
 	private final BoolSetting webs;
 	private final boolean water;
+	private final BoolSetting enemy;
+	private final NumberSetting near;
 	private int wait;
 	private BlockPos flood;
 
@@ -31,6 +36,11 @@ public final class AntiTrapModule extends Module {
 				water ? "Spült Spinnweben um dich mit dem Wassereimer weg." : "Gräbt dich aus Käfigen und Spinnweben heraus.");
 		this.water = water;
 		this.webs = water ? null : bool("webs", "Auch Spinnweben", true);
+		this.enemy = water ? null : bool("enemy", "Nur wenn ein Gegner in der Nähe ist", true);
+		this.near = water ? null : number("near", "So nah (Blöcke)", 12, 3, 40, 1);
+		if (!water) {
+			near.showIf(enemy::on);
+		}
 	}
 
 	@Override
@@ -42,6 +52,9 @@ public final class AntiTrapModule extends Module {
 		if (water) {
 			flood(client, feet);
 			return;
+		}
+		if (enemy.on() && Targets.nearest(client, near.get(), true, entity -> Targets.matches(entity, true, true, false)) == null) {
+			return; // At home nobody wants holes in the wall.
 		}
 		for (BlockPos pos : List.of(feet, feet.above())) {
 			if (webs.on() && client.level.getBlockState(pos).is(Blocks.COBWEB)) {
@@ -99,6 +112,16 @@ public final class AntiTrapModule extends Module {
 			return;
 		}
 		int full = Hotbar.find(client, stack -> stack.is(Items.WATER_BUCKET));
+		if (full < 0 || client.level.dimension() == Level.NETHER) {
+			// Without water the sword has to do it.
+			for (BlockPos pos : List.of(feet, feet.above())) {
+				if (client.level.getBlockState(pos).is(Blocks.COBWEB)) {
+					dig(client, pos, stack -> stack.is(ItemTags.SWORDS) || stack.is(Items.SHEARS));
+					return;
+				}
+			}
+			return;
+		}
 		if (full >= 0 && (client.level.getBlockState(feet).is(Blocks.COBWEB) || client.level.getBlockState(feet.above()).is(Blocks.COBWEB))) {
 			// Water above the head washes everything away.
 			BlockPos above = client.level.getBlockState(feet.above()).is(Blocks.COBWEB) ? feet.above(2) : feet.above();

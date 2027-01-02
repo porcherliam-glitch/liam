@@ -45,6 +45,8 @@ abstract class KeyboardInputMixin extends ClientInput {
 		} else if (Modules.W_TAP.releasesForward() && keyPresses.forward()) {
 			apply(new Input(false, keyPresses.backward() || Modules.W_TAP.goesBack(), keyPresses.left(), keyPresses.right(), keyPresses.jump(),
 					keyPresses.shift(), false));
+		} else if (Modules.W_TAP.sneaks() && keyPresses.forward()) {
+			apply(new Input(true, keyPresses.backward(), keyPresses.left(), keyPresses.right(), keyPresses.jump(), true, false));
 		} else if (Modules.NULL_MOVE.isEnabled() && client.screen == null) {
 			int sideways = Modules.NULL_MOVE.winner(nova$key(client.options.keyLeft), nova$key(client.options.keyRight), false);
 			int ahead = Modules.NULL_MOVE.winner(nova$key(client.options.keyUp), nova$key(client.options.keyDown), true);

@@ -7,6 +7,7 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import de.novaclient.Modules;
+import de.novaclient.util.ServerClock;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.particle.ParticleEngine;
@@ -16,6 +17,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundEntityPositionSyncPacket;
 import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
@@ -72,6 +74,11 @@ abstract class ClientPacketListenerMixin {
 		if (Modules.BACKTRACK.holds(level.getEntity(packet.id()), packet.values().position(), () -> handleEntityPositionSync(packet))) {
 			info.cancel();
 		}
+	}
+
+	@Inject(method = "handleSetTime", at = @At("TAIL"))
+	private void nova$measureServer(ClientboundSetTimePacket packet, CallbackInfo info) {
+		ServerClock.onTime();
 	}
 
 	@WrapOperation(method = "handleSetEntityMotion", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;lerpMotion(Lnet/minecraft/world/phys/Vec3;)V"))

@@ -20,8 +20,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 
 /** Finds blocks of one kind in all loaded chunks. */
 public final class BlockEspModule extends Module implements WorldEffect {

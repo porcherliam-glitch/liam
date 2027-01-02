@@ -53,6 +53,10 @@ public abstract class NovaScreen extends Screen {
 
 	@Override
 	public final void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		if (minecraft.level == null) {
+			// From the main menu there is no game behind it.
+			renderPanorama(graphics, partialTick);
+		}
 		if (blursGame()) {
 			renderBlurredBackground(graphics);
 		}

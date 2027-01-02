@@ -1,5 +1,7 @@
 package de.novaclient.feature.combat;
 
+import java.util.Locale;
+
 import de.novaclient.fx.WorldCanvas;
 import de.novaclient.fx.WorldEffect;
 import de.novaclient.module.Category;
@@ -16,7 +18,9 @@ import de.novaclient.util.Work;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
@@ -37,10 +41,13 @@ public final class AutoCrystalModule extends TargetingModule implements WorldEff
 	private final NumberSetting breakDelay = number("break_delay", "Pause beim Zerstören (Ticks)", 1, 0, 10, 1);
 	private final NumberSetting finish = number("finish", "Gegner unter Leben: auch kleiner Schaden", 6, 0, 20, 1);
 	private final NumberSetting perTick = number("per_tick", "Kristalle pro Tick", 1, 1, 6, 1);
+	private final NumberSetting predict = number("predict", "Bewegung vorausberechnen (Ticks)", 2, 0, 8, 0.5);
+	private final BoolSetting rhythm = bool("rhythm", "Im Takt zünden: erst, wenn er wieder verwundbar ist", false);
 	private final BoolSetting obsidian = bool("obsidian", "Obsidian selbst setzen", false);
 	private final BoolSetting turn = bool("turn", "Für den Server hinschauen", true);
 	private final BoolSetting eating = bool("eating", "Pause beim Essen", true);
 	private final BoolSetting swap = bool("swap", "Kristall in der Hand behalten", false);
+	private final BoolSetting numbers = bool("numbers", "Schaden am Kristall anzeigen", true);
 	private final BoolSetting show = bool("show", "Nächsten Platz zeigen", true);
 	private final ThemedColor color = themedColor();
 	private BlockPos last;
@@ -48,6 +55,8 @@ public final class AutoCrystalModule extends TargetingModule implements WorldEff
 	private int placeWait;
 	private int breakWait;
 	private int obsidianWait;
+	private int sinceBlow = 100;
+	private double hurts;
 
 	public AutoCrystalModule() {
 		super("auto_crystal", "AutoCrystal", Category.COMBAT, "Setzt Endkristalle neben Gegner und sprengt sie.");
@@ -59,6 +68,7 @@ public final class AutoCrystalModule extends TargetingModule implements WorldEff
 		shown--;
 		breakWait--;
 		obsidianWait--;
+		sinceBlow++;
 		if (client.screen != null || eating.on() && client.player.isUsingItem()) {
 			return;
 		}
@@ -83,19 +93,37 @@ public final class AutoCrystalModule extends TargetingModule implements WorldEff
 		}
 	}
 
+	/** Where the opponent will stand when the crystal goes off. */
+	private double hurt(LivingEntity target, Vec3 center) {
+		Vec3 way = Targets.movement(target).scale(predict.get());
+		return Explosions.damage(target, target.getBoundingBox().move(way.x, 0, way.z), center, Explosions.CRYSTAL);
+	}
+
 	private boolean isWorthIt(Minecraft client, LivingEntity target, Vec3 center) {
 		double self = Explosions.damage(client.player, center, Explosions.CRYSTAL);
-		return Explosions.damage(target, center, Explosions.CRYSTAL) >= (target.getHealth() + target.getAbsorptionAmount() <= finish.get() ? Math.min(1.5, minDamage.get()) : minDamage.get()) && self <= maxSelf.get() && self < client.player.getHealth() + client.player.getAbsorptionAmount() - 0.5;
+		return hurt(target, center) >= (target.getHealth() + target.getAbsorptionAmount() <= finish.get() ? Math.min(1.5, minDamage.get()) : minDamage.get()) && self <= maxSelf.get() && self < client.player.getHealth() + client.player.getAbsorptionAmount() - 0.5;
 	}
 
 	private boolean blowUp(Minecraft client, LivingEntity target) {
 		int blown = 0;
+		if (rhythm.on() && sinceBlow < 10 && target.hurtTime > 1) {
+			return false;
+		}
+		if (client.player.hasEffect(MobEffects.WEAKNESS) && !client.player.getMainHandItem().has(DataComponents.WEAPON)) {
+			// A weak bare hand cannot break a crystal.
+			int sword = Hotbar.find(client, stack -> stack.has(DataComponents.WEAPON));
+			if (sword >= 0) {
+				Hotbar.select(client, sword);
+				return true;
+			}
+		}
 		for (Entity entity : client.level.entitiesForRendering()) {
 			if (entity instanceof EndCrystal crystal && crystal.isAlive() && Targets.reachDistance(client.player, crystal) <= range.get()
 					&& isWorthIt(client, target, crystal.position())) {
 				look(client, crystal.getBoundingBox().getCenter());
 				client.gameMode.attack(client.player, crystal);
 				client.player.swing(InteractionHand.MAIN_HAND);
+				sinceBlow = 0;
 				if (++blown >= perTick.asInt()) {
 					return true;
 				}
@@ -118,7 +146,7 @@ public final class AutoCrystalModule extends TargetingModule implements WorldEff
 				continue;
 			}
 			Vec3 crystal = Vec3.atBottomCenterOf(pos.above());
-			double damage = Explosions.damage(target, crystal, Explosions.CRYSTAL);
+			double damage = hurt(target, crystal);
 			if (damage > bestDamage && isWorthIt(client, target, crystal)) {
 				best = pos.immutable();
 				bestDamage = damage;
@@ -132,6 +160,7 @@ public final class AutoCrystalModule extends TargetingModule implements WorldEff
 			return true;
 		}
 		last = best;
+		hurts = bestDamage;
 		shown = 12;
 		look(client, Vec3.atCenterOf(best).add(0, 0.5, 0));
 		if (swap.on() && !offhand) {
@@ -187,6 +216,10 @@ public final class AutoCrystalModule extends TargetingModule implements WorldEff
 		if (show.on() && last != null && shown > 0) {
 			float fade = Math.min(1, (shown - partialTick) / 8);
 			canvas.box(new AABB(last).inflate(0.004), Colors.fade(color.argb(), fade), 0.16F * fade, 0.02F);
+			if (numbers.on() && shown > 3) {
+				canvas.throughWalls(true);
+				canvas.label(Vec3.atCenterOf(last).add(0, 1.15, 0), String.format(Locale.GERMAN, "%.1f", hurts), null, color.argb());
+			}
 		}
 	}
 

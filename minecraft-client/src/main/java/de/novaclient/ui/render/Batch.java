@@ -21,9 +21,11 @@ final class Batch implements GuiElementRenderState {
 	private float maxX;
 	private float maxY;
 	private ScreenRectangle bounds;
+	private ScreenRectangle scissor;
 
-	void reset() {
+	void reset(ScreenRectangle area) {
 		vertices = 0;
+		scissor = area;
 		minX = minY = Float.MAX_VALUE;
 		maxX = maxY = -Float.MAX_VALUE;
 	}
@@ -62,6 +64,9 @@ final class Batch implements GuiElementRenderState {
 		int left = (int) Math.floor(minX);
 		int top = (int) Math.floor(minY);
 		bounds = new ScreenRectangle(left, top, (int) Math.ceil(maxX) - left, (int) Math.ceil(maxY) - top);
+		if (scissor != null) {
+			bounds = scissor.intersection(bounds);
+		}
 	}
 
 	@Override
@@ -90,7 +95,7 @@ final class Batch implements GuiElementRenderState {
 
 	@Override
 	public ScreenRectangle scissorArea() {
-		return null;
+		return scissor;
 	}
 
 	@Override

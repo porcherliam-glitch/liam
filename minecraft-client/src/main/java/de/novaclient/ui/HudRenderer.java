@@ -1,9 +1,15 @@
 package de.novaclient.ui;
 
+import java.util.IdentityHashMap;
+import java.util.Map;
+
 import com.mojang.blaze3d.platform.Window;
 import de.novaclient.Modules;
 import de.novaclient.NovaClient;
+import de.novaclient.mixin.BossHealthOverlayAccessor;
 import de.novaclient.module.HudModule;
+import de.novaclient.ui.anim.Anim;
+import de.novaclient.ui.clickgui.Preview;
 import de.novaclient.ui.component.NovaScreen;
 import de.novaclient.ui.component.Toasts;
 import de.novaclient.ui.hudeditor.HudEditorScreen;
@@ -18,13 +24,15 @@ import net.minecraft.client.gui.GuiGraphics;
 /** Draws all enabled displays, messages and the closing animation of the menu during the game. */
 public final class HudRenderer implements HudElement {
 	private final Canvas canvas = new Canvas();
+	private final Map<HudModule, Anim> presence = new IdentityHashMap<>();
+	private final Anim bossRoom = new Anim(0);
 
 	@Override
 	public void render(GuiGraphics graphics, DeltaTracker delta) {
 		Minecraft client = Minecraft.getInstance();
 		Window window = client.getWindow();
 		// The editor draws the displays itself; F3 needs the space.
-		if (client.player != null && !(client.screen instanceof HudEditorScreen) && !client.getDebugOverlay().showDebugScreen()) {
+		if (client.player != null && !(client.screen instanceof HudEditorScreen) && !Preview.isOn() && !client.getDebugOverlay().showDebugScreen()) {
 			canvas.begin(graphics, 1);
 			for (HudModule module : Modules.hud()) {
 				if (module.isEnabled()) {
@@ -47,14 +55,25 @@ public final class HudRenderer implements HudElement {
 		long start = System.nanoTime();
 		try {
 			float width = module.width(client, false);
+			Anim appear = presence.computeIfAbsent(module, key -> new Anim(0));
 			if (width <= 0) {
+				appear.set(0);
 				return;
 			}
+			float visible = Anim.easeOut(appear.to(1, Anim.NORMAL));
 			float height = module.height(client, false);
 			float scale = module.pixelsPerUnit();
 			canvas.save();
-			canvas.translate(Math.round(module.x(screenWidth, width * scale)), Math.round(module.y(screenHeight, height * scale)));
+			// The bars of bosses belong to the top edge; displays there make room.
+			boolean above = module.relativeY() < 0.25 && Math.abs(module.relativeX() - 0.5) < 0.22;
+			int bars = above ? ((BossHealthOverlayAccessor) client.gui.getBossOverlay()).nova$events().size() : 0;
+			bossRoom.glide(Math.min(bars, 4) * 19 * client.getWindow().getGuiScale(), Anim.SLOW);
+			canvas.translate(Math.round(module.x(screenWidth, width * scale)), Math.round(module.y(screenHeight, height * scale) + (above ? bossRoom.get() : 0)));
 			canvas.scale(scale, 0, 0);
+			if (visible < 1) {
+				canvas.opacity(visible);
+				canvas.scale(0.9F + 0.1F * visible, width / 2, height / 2);
+			}
 			module.draw(canvas, client, width, height, false);
 			canvas.restore();
 			CostMeter.draw(module, System.nanoTime() - start);

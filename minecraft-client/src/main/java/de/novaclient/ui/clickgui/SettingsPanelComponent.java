@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import de.novaclient.NovaClient;
+import de.novaclient.config.ClientSettings;
 import de.novaclient.fx.SoundFx;
 import de.novaclient.module.HudModule;
 import de.novaclient.module.Module;
@@ -11,6 +12,7 @@ import de.novaclient.setting.Setting;
 import de.novaclient.ui.anim.Anim;
 import de.novaclient.ui.component.Button;
 import de.novaclient.ui.component.Component;
+import de.novaclient.ui.component.Glow;
 import de.novaclient.ui.component.KeyNavigator;
 import de.novaclient.ui.component.KeyTarget;
 import de.novaclient.ui.component.Scroller;
@@ -19,6 +21,7 @@ import de.novaclient.ui.component.UiContext;
 import de.novaclient.ui.render.Canvas;
 import de.novaclient.ui.render.Colors;
 import de.novaclient.ui.render.Icon;
+import de.novaclient.ui.render.ModuleIcons;
 import de.novaclient.ui.render.UiFont;
 import de.novaclient.ui.setting.KeyRow;
 import de.novaclient.ui.setting.SettingsGroup;
@@ -42,9 +45,11 @@ final class SettingsPanelComponent extends Component {
 	private final Button close;
 	private final Button reset;
 	private final Button move;
+	private final Button preview;
 	private final Scroller scroller = new Scroller();
 	private final KeyNavigator navigator = new KeyNavigator();
 	private final Anim content = new Anim(0);
+	private final Anim on = new Anim(0);
 	private float contentTop;
 
 	SettingsPanelComponent(ClickGuiScreen screen, Module module) {
@@ -55,6 +60,7 @@ final class SettingsPanelComponent extends Component {
 		this.search = module.settings().size() >= SEARCH_FROM ? new SearchComponent("Einstellung suchen", settings::filter) : null;
 		this.toggle = new ToggleSwitch(module::isEnabled, this::toggle);
 		this.close = Button.icon(Icon.CLOSE, "Einstellungen schließen", screen::closeModule);
+		this.preview = screen.canPreview(module) ? Button.icon("scan-eye", "Live ansehen: deine Figur von außen", screen::togglePreview) : null;
 		this.reset = new Button(Icon.RESET, "Zurücksetzen", Button.Style.NORMAL, () -> {
 			module.resetSettings();
 			NovaClient.config().changed();
@@ -98,22 +104,33 @@ final class SettingsPanelComponent extends Component {
 	@Override
 	public void render(UiContext ui) {
 		Canvas canvas = ui.canvas();
-		canvas.rect(x, y, 0.6F, height, 0, ThemeManager.LINE);
-		canvas.rect(x, y, width, height, 0, Colors.fade(ThemeManager.raised(), 0.55F));
+		if (!Preview.isOn()) {
+			canvas.rect(x, y, 0.6F, height, 0, ThemeManager.LINE);
+			canvas.rect(x, y, width, height, 0, Colors.fade(ThemeManager.raised(), 0.55F));
+		}
 		float appear = Anim.easeOut(content.to(1, Anim.NORMAL));
 		canvas.save();
 		canvas.opacity(appear);
 		canvas.translate((1 - appear) * 14, 0);
 
-		canvas.rect(x + PADDING, y + 16, 34, 34, 11, Colors.fade(ThemeManager.accent(0), 0.2F));
-		canvas.outline(x + PADDING, y + 16, 34, 34, 11, canvas.hairline(), Colors.fade(ThemeManager.accent(0), 0.45F));
-		canvas.icon(module.category().icon(), x + PADDING + 17, y + 33, 18, Colors.mix(ThemeManager.accent(0), 0xFFFFFFFF, 0.3F));
+		int own = ClientSettings.INSTANCE.colorful() ? module.category().color() : Colors.mix(ThemeManager.accent(0), 0xFFFFFFFF, 0.3F);
+		canvas.gradientY(x + (Preview.isOn() ? 1 : 0.6F), y + 1, width - 2, 84, Preview.isOn() ? ThemeManager.radius() : 0, Colors.fade(own, 0.16F), Colors.fade(own, 0));
+		float lit = on.to(module.isEnabled(), Anim.NORMAL);
+		canvas.shadow(x + PADDING + 5, y + 22, 24, 24, 9, 13, Colors.fade(lit > 0.5F ? ThemeManager.accent(0) : own, 0.25F + 0.35F * lit));
+		canvas.rect(x + PADDING, y + 16, 34, 34, 11, Colors.fade(own, 0.16F * (1 - lit)));
+		canvas.outline(x + PADDING, y + 16, 34, 34, 11, canvas.hairline(), Colors.fade(own, 0.45F * (1 - lit)));
+		canvas.gradientDiagonal(x + PADDING, y + 16, 34, 34, 11, Colors.fade(ThemeManager.accent(0), lit), Colors.fade(ThemeManager.accent(1), lit));
+		canvas.icon(ModuleIcons.of(module), x + PADDING + 17, y + 33, 18, Colors.mix(own, ThemeManager.onAccent(), lit));
 		float textX = x + PADDING + 44;
-		float space = width - 2 * PADDING - 44 - 32;
+		float space = width - 2 * PADDING - 44 - (preview == null ? 32 : 62);
 		canvas.textCentered(UiFont.SEMIBOLD, 14, UiFont.SEMIBOLD.fit(module.name(), 14, space), textX, y + 26.5F, ThemeManager.TEXT);
 		canvas.textCentered(UiFont.MEDIUM, 10, module.category().title(), textX, y + 42, ThemeManager.MUTED);
 		close.placeRight(x + width - 12, y + 20, 26);
 		close.render(ui);
+		if (preview != null) {
+			preview.active(Preview.isOn()).placeRight(x + width - 42, y + 20, 26);
+			preview.render(ui);
+		}
 
 		float line = y + 66;
 		for (String text : UiFont.MEDIUM.wrap(module.description(), 10.5F, width - 2 * PADDING, 3)) {
@@ -136,11 +153,16 @@ final class SettingsPanelComponent extends Component {
 		boolean mouse = ui.limitMouse(x, contentTop, width, viewHeight);
 
 		float line = contentTop + 2 - offset;
-		boolean on = module.isEnabled();
-		canvas.rect(x + PADDING, line, inner, 42, 11, on ? Colors.fade(ThemeManager.primary(), 0.13F) : ThemeManager.SURFACE);
-		canvas.outline(x + PADDING, line, inner, 42, 11, canvas.hairline(), on ? Colors.fade(ThemeManager.primary(), 0.4F) : ThemeManager.LINE);
-		canvas.circle(x + PADDING + 16, line + 21, 3, on ? ThemeManager.SUCCESS : ThemeManager.FAINT);
-		canvas.textCentered(UiFont.SEMIBOLD, 11.5F, on ? "Eingeschaltet" : "Ausgeschaltet", x + PADDING + 27, line + 21, ThemeManager.TEXT);
+		boolean running = module.isEnabled();
+		canvas.rect(x + PADDING, line, inner, 42, 11, ThemeManager.SURFACE);
+		canvas.gradientX(x + PADDING, line, inner, 42, 11, Colors.fade(ThemeManager.accent(0), 0.24F * on.get()), Colors.fade(ThemeManager.accent(1), 0.08F * on.get()));
+		canvas.outline(x + PADDING, line, inner, 42, 11, canvas.hairline(), Colors.mix(ThemeManager.LINE, Colors.fade(ThemeManager.primary(), 0.5F), on.get()));
+		Glow.mouse(ui, x + PADDING, line, inner, 42, 11);
+		if (running) {
+			canvas.shadow(x + PADDING + 13, line + 18, 6, 6, 3, 6, Colors.fade(ThemeManager.SUCCESS, 0.8F));
+		}
+		canvas.circle(x + PADDING + 16, line + 21, 3, running ? ThemeManager.SUCCESS : ThemeManager.FAINT);
+		canvas.textCentered(UiFont.SEMIBOLD, 11.5F, running ? "Eingeschaltet" : "Ausgeschaltet", x + PADDING + 27, line + 21, ThemeManager.TEXT);
 		toggle.place(x + width - PADDING - 12, line + 21);
 		toggle.render(ui);
 		line += 52;
@@ -185,6 +207,9 @@ final class SettingsPanelComponent extends Component {
 		navigator.clear();
 		if (!contains(mouseX, mouseY)) {
 			return false;
+		}
+		if (preview != null && preview.mousePressed(ui, mouseX, mouseY, button)) {
+			return true;
 		}
 		if (close.mousePressed(ui, mouseX, mouseY, button) || reset.mousePressed(ui, mouseX, mouseY, button)
 				|| move != null && move.mousePressed(ui, mouseX, mouseY, button)) {

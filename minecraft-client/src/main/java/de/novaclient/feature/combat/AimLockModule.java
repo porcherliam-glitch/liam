@@ -23,9 +23,12 @@ public final class AimLockModule extends TargetingModule implements WorldEffect 
 	private final NumberSetting speed = number("speed", "Kamera-Tempo", 60, 5, 100, 5);
 	private final ModeSetting point = mode("point", "Zielen auf", AimPoint.NAMES);
 	private final NumberSetting lead = number("lead", "Vorhalten (Ticks)", 0, 0, 20, 1);
+	private final BoolSetting walls = bool("walls", "Auch hinter Wänden festhalten", false);
+	private final BoolSetting release = bool("release", "Loslassen, wenn du die Maus stark bewegst", true);
 	private final BoolSetting mark = bool("mark", "Ziel markieren", true);
 	private final ThemedColor color = themedColor();
 	private LivingEntity locked;
+	private int pause;
 
 	public AimLockModule() {
 		super("aim_lock", "Aim Lock", Category.COMBAT, "Hält dein Fadenkreuz fest und ruckelfrei auf einem Gegner.");
@@ -42,12 +45,21 @@ public final class AimLockModule extends TargetingModule implements WorldEffect 
 		if (client.screen != null) {
 			return;
 		}
-		if (locked != null && (!locked.isAlive() || locked.isRemoved() || Targets.reachDistance(client.player, locked) > range.get() + 2)) {
+		pause--;
+		if (release.on() && locked != null && Aim.hand() > 620) {
+			locked = null;
+			forget();
+			pause = 12;
+		}
+		if (pause > 0) {
+			return;
+		}
+		if (locked != null && (!walls.on() && !client.player.hasLineOfSight(locked) && client.player.tickCount % 10 == 0 || !locked.isAlive() || locked.isRemoved() || Targets.reachDistance(client.player, locked) > range.get() + 2)) {
 			locked = null;
 			forget();
 		}
 		if (locked == null) {
-			LivingEntity next = pick(client, range.get(), false);
+			LivingEntity next = pick(client, range.get(), walls.on());
 			if (next == null || Aim.angleTo(client.player, next.getBoundingBox().getCenter()) > angle.get()) {
 				forget();
 				return;
@@ -64,6 +76,8 @@ public final class AimLockModule extends TargetingModule implements WorldEffect 
 			Vec3 at = locked.getPosition(partialTick).add(0, locked.getBbHeight() * 0.55, 0);
 			canvas.throughWalls(true);
 			canvas.billboard(Shape.BRACKETS, at.x, at.y, at.z, locked.getBbHeight() * 0.45F + 0.2F, AnimationManager.time() * 0.7F, color.argb(), 0.2F, 0, 0, 0);
+			Vec3 above = locked.getPosition(partialTick).add(0, locked.getBbHeight() + 0.55, 0);
+			canvas.label(above, locked.getName().getString(), Math.round(locked.getHealth()) + " Leben  ·  " + Math.round(Targets.reachDistance(client.player, locked)) + " m", color.argb());
 		}
 	}
 }

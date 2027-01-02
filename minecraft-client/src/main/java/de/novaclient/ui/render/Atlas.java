@@ -6,6 +6,7 @@ import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
@@ -16,6 +17,7 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
+import de.novaclient.Modules;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 
@@ -30,6 +32,9 @@ final class Atlas {
 	private static final Map<UiFont, UiFont.Metrics> FONTS = new EnumMap<>(UiFont.class);
 	/** x, y and size in the texture. */
 	private static final Map<Icon, float[]> ICONS = new EnumMap<>(Icon.class);
+	private static final Map<String, float[]> NAMED = new HashMap<>();
+	/** Which icon belongs to which field in {@link Modules}. */
+	private static final Map<String, String> MODULES = new HashMap<>();
 	private static TextureSetup texture;
 
 	static {
@@ -47,10 +52,15 @@ final class Atlas {
 			FONTS.put(font, readFont(json.getAsJsonObject("fonts").getAsJsonObject(font.name().toLowerCase(Locale.ROOT))));
 		}
 		JsonObject icons = json.getAsJsonObject("icons");
-		for (Icon icon : Icon.values()) {
-			JsonArray cell = icons.getAsJsonArray(icon.name().toLowerCase(Locale.ROOT));
-			ICONS.put(icon, new float[] {cell.get(0).getAsFloat(), cell.get(1).getAsFloat(), cell.get(2).getAsFloat()});
+		for (String name : icons.keySet()) {
+			JsonArray cell = icons.getAsJsonArray(name);
+			NAMED.put(name, new float[] {cell.get(0).getAsFloat(), cell.get(1).getAsFloat(), cell.get(2).getAsFloat()});
 		}
+		for (Icon icon : Icon.values()) {
+			ICONS.put(icon, NAMED.get(icon.name().toLowerCase(Locale.ROOT)));
+		}
+		JsonObject modules = json.getAsJsonObject("modules");
+		modules.keySet().forEach(field -> MODULES.put(field, modules.get(field).getAsString()));
 	}
 
 	private Atlas() {
@@ -79,6 +89,14 @@ final class Atlas {
 
 	static float[] icon(Icon icon) {
 		return ICONS.get(icon);
+	}
+
+	static float[] icon(String name) {
+		return NAMED.getOrDefault(name, NAMED.get("misc"));
+	}
+
+	static String ofModule(String field) {
+		return MODULES.getOrDefault(field, "misc");
 	}
 
 	/** Uploads the texture on first use. */

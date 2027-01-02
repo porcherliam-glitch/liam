@@ -1,6 +1,7 @@
 package de.novaclient.mixin;
 
 import de.novaclient.Modules;
+import de.novaclient.ui.clickgui.Preview;
 import net.minecraft.client.Camera;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
@@ -32,7 +33,16 @@ abstract class CameraMixin {
 
 	@Inject(method = "setup", at = @At("TAIL"))
 	private void nova$moveCamera(Level level, Entity entity, boolean thirdPerson, boolean mirrored, float partialTick, CallbackInfo info) {
-		if (Modules.FREECAM.isEnabled()) {
+		if (Preview.isOn()) {
+			Preview.frame();
+			detached = true;
+			setRotation(Preview.yaw(), Preview.pitch());
+			setPosition(entity.getPosition(partialTick).add(0, entity.getBbHeight() * 0.55, 0));
+			float back = getMaxZoom(Preview.distance());
+			move(-back, 0.0F, 0.0F);
+			// The settings are on the right, so the figure stands a little to the left.
+			move(0.0F, 0.0F, back * 0.26F);
+		} else if (Modules.FREECAM.isEnabled()) {
 			// "detached" makes the game draw your own character.
 			detached = true;
 			setRotation(entity.getViewYRot(partialTick), entity.getViewXRot(partialTick));

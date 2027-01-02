@@ -3,7 +3,6 @@ package de.novaclient.feature.combat;
 import de.novaclient.module.Category;
 import de.novaclient.setting.NumberSetting;
 import de.novaclient.util.Hotbar;
-import de.novaclient.util.Targets;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.tags.ItemTags;
@@ -16,6 +15,7 @@ import net.minecraft.world.item.Items;
 public final class TotemHitModule extends TargetingModule {
 	private final NumberSetting range = number("range", "Schwert nehmen ab Entfernung", 4.5, 3, 8, 0.5);
 	private final NumberSetting hold = number("hold", "Nach dem Treffer Totem halten (Ticks)", 4, 1, 20, 1);
+	private final NumberSetting low = number("low", "Unter Leben immer Totem halten", 0, 0, 19, 1);
 	private int totemTicks;
 
 	public TotemHitModule() {
@@ -36,7 +36,7 @@ public final class TotemHitModule extends TargetingModule {
 			return;
 		}
 		totemTicks--;
-		boolean fight = totemTicks <= 0 && pick(client, range.get(), false) != null;
+		boolean fight = totemTicks <= 0 && client.player.getHealth() + client.player.getAbsorptionAmount() > low.get() && pick(client, range.get(), false) != null;
 		if (!fight) {
 			if (client.player.getMainHandItem().has(DataComponents.WEAPON)) {
 				Hotbar.select(client, totem);

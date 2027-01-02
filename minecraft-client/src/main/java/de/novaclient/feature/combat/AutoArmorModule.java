@@ -4,6 +4,7 @@ import de.novaclient.fx.Combat;
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
 import de.novaclient.setting.BoolSetting;
+import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
 import de.novaclient.util.Items;
 import net.minecraft.client.Minecraft;
@@ -16,12 +17,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.world.level.Level;
 
 public final class AutoArmorModule extends Module {
 	private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
 	private final NumberSetting delay = number("delay", "Pause (Ticks)", 4, 1, 20, 1);
 	private final BoolSetting elytra = bool("elytra", "Elytra anbehalten", true);
+	private final ModeSetting against = mode("against", "Schutz vor allem gegen", "Alles", "Explosionen", "Pfeile", "Feuer");
+	private final BoolSetting gold = bool("gold", "Im Nether Goldstiefel tragen (Piglins greifen nicht an)", false);
 	private final BoolSetting curse = bool("curse", "Keine Rüstung mit Fluch der Bindung", true);
 	private final BoolSetting spare = bool("spare", "Fast kaputte Rüstung ausziehen", false);
 	private final NumberSetting calm = number("calm", "Nicht im Kampf (Pause in Ticks)", 0, 0, 100, 5);
@@ -56,17 +60,18 @@ public final class AutoArmorModule extends Module {
 					bestScore = value;
 				}
 			}
-			if (best < 0) {
+			if (best < 0 || isBound(worn)) {
 				continue;
 			}
-			// Armor slots 5-8 of the inventory screen: take the old piece off first.
-			if (!worn.isEmpty()) {
-				if (inventory.getFreeSlot() < 0) {
-					continue;
-				}
-				Items.click(client, 5 + i, 0, ClickType.QUICK_MOVE);
+			// Straight from one place to the other, so that you never stand there without armor.
+			if (best < 9) {
+				Items.click(client, 5 + i, best, ClickType.SWAP);
 			} else {
-				Items.click(client, Items.menuSlot(best), 0, ClickType.QUICK_MOVE);
+				Items.click(client, Items.menuSlot(best), 0, ClickType.PICKUP);
+				Items.click(client, 5 + i, 0, ClickType.PICKUP);
+				if (!worn.isEmpty()) {
+					Items.click(client, Items.menuSlot(best), 0, ClickType.PICKUP);
+				}
 			}
 			cooldown = delay.asInt();
 			return;
@@ -85,10 +90,20 @@ public final class AutoArmorModule extends Module {
 			if (entry.getKey().is(Enchantments.BINDING_CURSE) && curse.on()) {
 				return 0;
 			}
-			enchanted += entry.getKey().is(Enchantments.PROTECTION) ? entry.getIntValue() * 0.8 : entry.getIntValue() * 0.05;
+			boolean special = against.index() == 1 && entry.getKey().is(Enchantments.BLAST_PROTECTION) || against.index() == 2 && entry.getKey().is(Enchantments.PROJECTILE_PROTECTION)
+					|| against.index() == 3 && entry.getKey().is(Enchantments.FIRE_PROTECTION);
+			enchanted += entry.getIntValue() * (special ? 1.5 : entry.getKey().is(Enchantments.PROTECTION) ? 0.8 : 0.05);
 		}
 		boolean broken = spare.on() && stack.isDamageableItem() && stack.getMaxDamage() - stack.getDamageValue() < 15;
 		double value = modifiers.compute(Attributes.ARMOR, 0, slot) + 0.1 * modifiers.compute(Attributes.ARMOR_TOUGHNESS, 0, slot) + enchanted;
+		if (gold.on() && slot == EquipmentSlot.FEET && Minecraft.getInstance().level.dimension() == Level.NETHER && stack.is(net.minecraft.world.item.Items.GOLDEN_BOOTS)) {
+			value += 100;
+		}
 		return broken ? value * 0.01 : value;
+	}
+
+	/** A cursed piece cannot be taken off. */
+	private static boolean isBound(ItemStack stack) {
+		return stack.getEnchantments().entrySet().stream().anyMatch(entry -> entry.getKey().is(Enchantments.BINDING_CURSE));
 	}
 }

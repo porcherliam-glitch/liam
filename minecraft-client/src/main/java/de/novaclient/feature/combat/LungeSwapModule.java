@@ -16,6 +16,8 @@ import net.minecraft.world.entity.LivingEntity;
 /** Dashes forward with a spear and takes the old weapon again. */
 public final class LungeSwapModule extends OneShotModule {
 	private final BoolSetting aim = bool("aim", "Auf den nächsten Gegner zielen (Kamera bleibt)", false);
+	private final NumberSetting range = number("range", "Reichweite beim Zielen", 12, 3, 24, 1);
+	private final BoolSetting jump = bool("jump", "Vorher springen (weiter)", false);
 	private final BoolSetting returns = bool("returns", "Danach altes Item in die Hand", true);
 	private final NumberSetting hold = number("hold", "Speer danach halten (Ticks)", 2, 1, 20, 1);
 	private int back;
@@ -23,6 +25,7 @@ public final class LungeSwapModule extends OneShotModule {
 
 	public LungeSwapModule() {
 		super("lunge_swap", "Lunge Swap", Category.COMBAT, "Eigene Taste: springt mit dem Speer nach vorne und wechselt zurück.");
+		range.showIf(aim::on);
 	}
 
 	@Override
@@ -41,10 +44,15 @@ public final class LungeSwapModule extends OneShotModule {
 			// The spear must be fully charged first.
 			return true;
 		}
+		if (!thrust && jump.on() && client.player.onGround()) {
+			client.player.jumpFromGround();
+			pause(2);
+			return true;
+		}
 		if (!thrust) {
 			thrust = true;
 			var weapon = client.player.getMainHandItem().get(DataComponents.PIERCING_WEAPON);
-			LivingEntity target = aim.on() ? Targets.nearest(client, 12, false, entity -> Targets.matches(entity, true, true, false)) : null;
+			LivingEntity target = aim.on() ? Targets.nearest(client, range.get(), false, entity -> Targets.matches(entity, true, true, false)) : null;
 			if (target != null) {
 				float[] rotation = Rotations.to(client.player, target.getBoundingBox().getCenter());
 				Rotations.send(client.player, rotation[0], rotation[1]);
