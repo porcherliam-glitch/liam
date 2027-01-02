@@ -52,7 +52,6 @@ import de.novaclient.feature.combat.InventoryTotemModule;
 import de.novaclient.feature.combat.JumpResetModule;
 import de.novaclient.feature.combat.KbDisplacementModule;
 import de.novaclient.feature.combat.LungeSwapModule;
-import de.novaclient.feature.combat.MaceExploitModule;
 import de.novaclient.feature.combat.MaceSwapModule;
 import de.novaclient.feature.combat.ObsidianOptimizerModule;
 import de.novaclient.feature.combat.ReachModule;
@@ -60,7 +59,6 @@ import de.novaclient.feature.combat.RodSwapModule;
 import de.novaclient.feature.combat.SafeAnchorModule;
 import de.novaclient.feature.combat.ShieldBreakerModule;
 import de.novaclient.feature.combat.SilentAimModule;
-import de.novaclient.feature.combat.SpinBotModule;
 import de.novaclient.feature.combat.TotemHitModule;
 import de.novaclient.feature.combat.TriggerBotModule;
 import de.novaclient.feature.combat.WTapModule;
@@ -85,6 +83,11 @@ import de.novaclient.feature.cosmetic.PetModule;
 import de.novaclient.feature.cosmetic.PlayerModelModule;
 import de.novaclient.feature.cosmetic.ProjectileTrailModule;
 import de.novaclient.feature.cosmetic.SkinModule;
+import de.novaclient.feature.cosmetic.PowerAuraModule;
+import de.novaclient.feature.cosmetic.SlashFxModule;
+import de.novaclient.feature.cosmetic.SlowSwingModule;
+import de.novaclient.feature.cosmetic.SwordOrbitModule;
+import de.novaclient.feature.render.HitImpactModule;
 import de.novaclient.feature.cosmetic.SwordInspectModule;
 import de.novaclient.feature.cosmetic.SwordsModule;
 import de.novaclient.feature.cosmetic.TargetRingModule;
@@ -188,6 +191,24 @@ import de.novaclient.feature.player.NukerModule;
 import de.novaclient.feature.player.RefillModule;
 import de.novaclient.feature.player.RelogModule;
 import de.novaclient.feature.player.SpeedMineModule;
+import de.novaclient.feature.rage.AntiAimModule;
+import de.novaclient.feature.rage.BedAuraModule;
+import de.novaclient.feature.rage.BlinkModule;
+import de.novaclient.feature.rage.BowRageModule;
+import de.novaclient.feature.rage.ClickTpModule;
+import de.novaclient.feature.rage.CrystalTapModule;
+import de.novaclient.feature.rage.HoleFillerModule;
+import de.novaclient.feature.rage.StunSlamModule;
+import de.novaclient.feature.rage.WebHitModule;
+import de.novaclient.feature.rage.HvhModeModule;
+import de.novaclient.feature.rage.LongJumpModule;
+import de.novaclient.feature.rage.MaceAuraModule;
+import de.novaclient.feature.rage.RageAuraModule;
+import de.novaclient.feature.rage.RageStrafeModule;
+import de.novaclient.feature.rage.SpiderModule;
+import de.novaclient.feature.rage.SurroundModule;
+import de.novaclient.feature.rage.TickShiftModule;
+import de.novaclient.feature.rage.TpAuraModule;
 import de.novaclient.feature.render.BlockEspModule;
 import de.novaclient.feature.render.BlockOverlayModule;
 import de.novaclient.feature.render.CrosshairModule;
@@ -284,13 +305,13 @@ public final class Modules {
 	public static final FakeLagModule FAKE_LAG = new FakeLagModule();
 	public static final CustomRotationsModule CUSTOM_ROTATIONS = new CustomRotationsModule();
 	public static final ElytraMaceModule ELYTRA_MACE = new ElytraMaceModule();
-	public static final MaceExploitModule MACE_EXPLOIT = new MaceExploitModule();
+	public static final MaceAuraModule MACE_EXPLOIT = new MaceAuraModule();
 	public static final LungeSwapModule LUNGE_SWAP = new LungeSwapModule();
 	public static final RodSwapModule ROD_SWAP = new RodSwapModule();
 	public static final KbDisplacementModule KB_DISPLACEMENT = new KbDisplacementModule();
 	public static final HitSelectModule HIT_SELECT = new HitSelectModule();
 	public static final IgnoreNpcsModule IGNORE_NPCS = new IgnoreNpcsModule();
-	public static final SpinBotModule SPIN_BOT = new SpinBotModule();
+	public static final AntiAimModule SPIN_BOT = new AntiAimModule();
 	public static final TotemHitModule TOTEM_HIT = new TotemHitModule();
 	public static final InventoryTotemModule INVENTORY_TOTEM = new InventoryTotemModule();
 	public static final AutoBowModule TRIDENT_ASSIST = new AutoBowModule(true);
@@ -299,6 +320,23 @@ public final class Modules {
 
 	// Movement
 	public static final AutoSprintModule AUTO_SPRINT = new AutoSprintModule();
+	public static final HvhModeModule HVH_MODE = new HvhModeModule();
+	public static final RageAuraModule RAGE_AURA = new RageAuraModule();
+	public static final RageStrafeModule RAGE_STRAFE = new RageStrafeModule();
+	public static final TpAuraModule TP_AURA = new TpAuraModule();
+	public static final StunSlamModule STUN_SLAM = new StunSlamModule();
+	public static final CrystalTapModule D_TAP = new CrystalTapModule(2);
+	public static final CrystalTapModule TRIPLE_TAP = new CrystalTapModule(3);
+	public static final WebHitModule WEB_HIT = new WebHitModule();
+	public static final BowRageModule BOW_RAGE = new BowRageModule();
+	public static final BedAuraModule BED_AURA = new BedAuraModule();
+	public static final SurroundModule SURROUND = new SurroundModule();
+	public static final HoleFillerModule HOLE_FILLER = new HoleFillerModule();
+	public static final BlinkModule BLINK = new BlinkModule();
+	public static final TickShiftModule TICK_SHIFT = new TickShiftModule();
+	public static final LongJumpModule LONG_JUMP = new LongJumpModule();
+	public static final SpiderModule SPIDER = new SpiderModule();
+	public static final ClickTpModule CLICK_TP = new ClickTpModule();
 	public static final FlyModule FLY = new FlyModule();
 	public static final SpeedBoostModule SPEED = new SpeedBoostModule();
 	public static final StepModule STEP = new StepModule();
@@ -499,6 +537,11 @@ public final class Modules {
 	public static final JumpCirclesModule JUMP_CIRCLES = new JumpCirclesModule();
 	public static final TrailModule TRAIL = new TrailModule();
 	public static final HitParticlesModule HIT_PARTICLES = new HitParticlesModule();
+	public static final SlashFxModule SLASH_FX = new SlashFxModule();
+	public static final PowerAuraModule POWER_AURA = new PowerAuraModule();
+	public static final SwordOrbitModule SWORD_ORBIT = new SwordOrbitModule();
+	public static final HitImpactModule HIT_IMPACT = new HitImpactModule();
+	public static final SlowSwingModule SLOW_SWING = new SlowSwingModule();
 	public static final ViewModelModule VIEW_MODEL = new ViewModelModule();
 	public static final WingsModule WINGS = new WingsModule();
 	public static final CapeModule CAPE = new CapeModule();
@@ -535,11 +578,14 @@ public final class Modules {
 			// Combat
 			AURA, TRIGGER_BOT, AIM_ASSIST, AUTO_CLICKER, AUTO_TOTEM, AUTO_ARMOR, AUTO_WEAPON, SHIELD_BREAKER, W_TAP, AIM_LOCK, AUTO_CRYSTAL, ANCHOR_MACRO,
 			CRYSTAL_OPTIMIZER, CRITICALS, REACH, ANTI_KNOCKBACK, JUMP_RESET, AUTO_BOW, AUTO_SHIELD, AUTO_GAP, AUTO_POT, AUTO_XP, AUTO_TRAP, MACE_SWAP,
-			HOVER_TOTEM, SILENT_AIM, AUTO_ANCHOR, SAFE_ANCHOR, CRYSTAL_MACRO, AUTO_HIT_CRYSTAL, OBSIDIAN_OPTIMIZER, AUTO_CART, CART_REFILL, AUTO_WEB, ANTI_TRAP,
-			ANTI_WEB, BACKTRACK, FAKE_LAG, CUSTOM_ROTATIONS, ELYTRA_MACE, MACE_EXPLOIT, LUNGE_SWAP, ROD_SWAP, KB_DISPLACEMENT, HIT_SELECT, IGNORE_NPCS,
-			SPIN_BOT, TOTEM_HIT, INVENTORY_TOTEM, TRIDENT_ASSIST, AUTO_HOTBAR, AGGRO_PEARL,
+			HOVER_TOTEM, AUTO_ANCHOR, SAFE_ANCHOR, CRYSTAL_MACRO, AUTO_HIT_CRYSTAL, OBSIDIAN_OPTIMIZER, AUTO_CART, CART_REFILL, AUTO_WEB, ANTI_TRAP,
+			ANTI_WEB, CUSTOM_ROTATIONS, ELYTRA_MACE, LUNGE_SWAP, ROD_SWAP, KB_DISPLACEMENT, HIT_SELECT, IGNORE_NPCS,
+			TOTEM_HIT, INVENTORY_TOTEM, TRIDENT_ASSIST, AUTO_HOTBAR, AGGRO_PEARL,
+			// Rage
+			HVH_MODE, RAGE_AURA, RAGE_STRAFE, SILENT_AIM, SPIN_BOT, TP_AURA, MACE_EXPLOIT, STUN_SLAM, D_TAP, TRIPLE_TAP, WEB_HIT, BOW_RAGE, BED_AURA, SURROUND, HOLE_FILLER, BACKTRACK, FAKE_LAG, BLINK, TICK_SHIFT, TIMER,
+			HIT_BOXES, LONG_JUMP, SPIDER, CLICK_TP,
 			// Movement
-			AUTO_SPRINT, FLY, SPEED, STEP, INVENTORY_MOVE, ELYTRA_BOOST, PARKOUR, JESUS, BOAT_FLY, ENTITY_SPEED, TIMER, AIR_STUCK, NULL_MOVE, AUTO_MLG,
+			AUTO_SPRINT, FLY, SPEED, STEP, INVENTORY_MOVE, ELYTRA_BOOST, PARKOUR, JESUS, BOAT_FLY, ENTITY_SPEED, AIR_STUCK, NULL_MOVE, AUTO_MLG,
 			TARGET_STRAFE, ELYTRA_HELPER, ELYTRA_SWAP, WIND_HOP, PEARL_CATCH, CLUTCH, ELYTRA_MOTION, TRIDENT_BOOST, PERFECT_WIND,
 			// Player
 			AUTO_EAT, AUTO_TOOL, AUTO_RESPAWN, AUTO_RECONNECT, AUTO_DISCONNECT, AUTO_FARM, AUTO_FISH, NUKER, AUTO_TUNNEL, INV_CLEANER, REFILL, AIR_PLACE,
@@ -547,7 +593,7 @@ public final class Modules {
 			RELOG,
 			// Render
 			ESP, ITEM_ESP, TRACERS, TRAJECTORIES, FULLBRIGHT, ZOOM, FREECAM, FREELOOK, REMOVALS, CROSSHAIR, BLOCK_OVERLAY, DEATH_POINT, NAMETAGS, PICTURE,
-			MOTION_BLUR, SHADER_LIGHT, BLOCK_ESP, WAYPOINTS, LOGOUT_SPOTS, SOUND_ESP, TNT_TIMER, LIGHT_ESP, HOLE_ESP, CUSTOM_FOV, STRETCHED_RES, SMOOTH_CAMERA,
+			HIT_IMPACT, MOTION_BLUR, SHADER_LIGHT, BLOCK_ESP, WAYPOINTS, LOGOUT_SPOTS, SOUND_ESP, TNT_TIMER, LIGHT_ESP, HOLE_ESP, CUSTOM_FOV, STRETCHED_RES, SMOOTH_CAMERA,
 			CUSTOM_CHAT, HIDE_ARMOR, PEARL_PREDICTION, FIREWORK_SPOTS, CUSTOM_FLAME, NO_FLAME, HEAT_COLOR, SKIN_PROTECT, NO_EXPLOSIONS, NO_BLOCK_ROTATION,
 			// World
 			SKY, WORLD_PARTICLES, FOG, STORAGE_ESP, XRAY, SCAFFOLD, CHEST_STEALER, NO_WEATHER, TIME_CHANGER, WET_GROUND, SNOW_GROUND, DARK_GROUND, WORLD_COLOR,
@@ -559,7 +605,7 @@ public final class Modules {
 			SWORD_PVP, CRYSTAL_PVP, MACE_PVP, UHC_PVP, SMP_PVP, AUTO_MINE, AREA_MINER, ORE_MINER, TRAVEL, TREE_FARMER, AUTO_BUILDER, ELYTRA_PILOT, VILLAGER_TRADER, ITEM_BUYER, AUCTION_FLIPPER, AUTO_SELL,
 			ORDER_DROPPER, BONE_DROPPER, SPAWNER_PROTECT, BASE_ALERT, AUTO_TPA, AUTO_PROMO,
 			// Exploits
-			NO_FALL, NO_SLOW, HIT_BOXES, FAST_USE, NO_BREAK_DELAY, NO_JUMP_DELAY,
+			NO_FALL, NO_SLOW, FAST_USE, NO_BREAK_DELAY, NO_JUMP_DELAY,
 			// Misc
 			FRIENDS, AUTO_GG, FAKE_PLAYER, PERFORMANCE, NAME_PROTECT, FAKE_FRIENDS, FAKE_FPS, NAME_CHANGER, MENU_BACKGROUND, MUSIC, WORLD_LYRICS, BASS_BOOSTER,
 			MENU_DEPTH, MINI_GAMES, DISCORD,
@@ -567,8 +613,8 @@ public final class Modules {
 			INFO_BAR, ARRAY_LIST, KEYSTROKES, COORDINATES, FPS, CPS, CLOCK, SERVER_INFO, KEYBIND_LIST, POTIONS, ARMOR, TARGET_HUD, SPEED_DISPLAY, INVENTORY,
 			SUPPLY, NEARBY, ARROWS, REGION_MAP, STAFF_LIST, BOT_STATUS, LAG_FINDER, CLICK_PULSE, ISLAND,
 			// Cosmetics
-			SWORDS, WEAPON_TRAIL, CRYSTAL_LOOK, PROJECTILE_TRAIL, ITEM_PHYSICS, CHINA_HAT, WINGS, CAPE, PET, HIT_PARTICLES, HIT_SOUNDS, DAMAGE_NUMBERS,
-			KILL_EFFECT, TARGET_RING, TOTEM, JUMP_CIRCLES, TRAIL, HAND_GLOW, VIEW_MODEL, SELF_VISUALS, WAVING_FOLIAGE, EMOTES, IDLE_EMOTE, WALK_STYLE,
+			SWORDS, SLASH_FX, SWORD_ORBIT, POWER_AURA, WEAPON_TRAIL, CRYSTAL_LOOK, PROJECTILE_TRAIL, ITEM_PHYSICS, CHINA_HAT, WINGS, CAPE, PET, HIT_PARTICLES, HIT_SOUNDS, DAMAGE_NUMBERS,
+			KILL_EFFECT, TARGET_RING, TOTEM, JUMP_CIRCLES, TRAIL, HAND_GLOW, SLOW_SWING, VIEW_MODEL, SELF_VISUALS, WAVING_FOLIAGE, EMOTES, IDLE_EMOTE, WALK_STYLE,
 			PLAYER_MODEL, KORBLOX, SKIN_CHANGER, FLAME_HANDS, ECHO_HAND, OLD_HITTING, SWORD_INSPECT, LINE_GLYPHS, CELESTIAL_WEATHER, MAP_ART);
 
 	private static final List<HudModule> HUD = ALL.stream()
@@ -584,6 +630,15 @@ public final class Modules {
 
 	static {
 		AURA.also("Kill Aura", "KillAura");
+		SPIN_BOT.also("Spin Bot", "Spinbot", "AntiAim", "Jitter");
+		MACE_EXPLOIT.also("MaceExploit", "Mace Exploit");
+		D_TAP.also("Double Tap", "DTap", "Deetap");
+		TRIPLE_TAP.also("Tripple Tap", "3 Tap");
+		WEB_HIT.also("Cobweb Hit", "Durch Spinnweben schlagen", "NoWeb Hit");
+		SLOW_SWING.also("Slow Swing", "Slow Animations", "Hit Animation");
+		HVH_MODE.also("Hack vs Hack", "Rage Mode");
+		RAGE_AURA.also("Multi Aura", "Silent Kill Aura");
+		RAGE_STRAFE.also("Target Strafe", "Strafe", "Behind");
 		AUTO_TOTEM.also("Offhand Totem");
 		ESP.also("Entity ESP", "PlayerESP", "Chams", "Glow");
 		TARGET_RING.also("Target ESP", "Target Ring", "Circle ESP", "Ghost ESP");

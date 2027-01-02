@@ -14,7 +14,7 @@ public final class TimerModule extends Module {
 	private final ModeSetting when = mode("when", "Wann", "Immer", "Nur beim Laufen", "Nur im Kampf");
 
 	public TimerModule() {
-		super("timer", "Timer", Category.MOVEMENT, "Das Spiel läuft für dich schneller oder langsamer.");
+		super("timer", "Timer", Category.RAGE, "Das Spiel läuft für dich schneller oder langsamer.");
 	}
 
 	@Override

@@ -240,7 +240,7 @@ class ModulesTest {
 	/** Pushes the player as a hit does and measures how far it goes. */
 	private double pushed() {
 		test.home();
-		world.getServer().runOnServer(server -> {
+		test.host().runOnServer(server -> {
 			ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
 			player.setDeltaMovement(1.2, 0.4, 0);
 			player.hurtMarked = true;
@@ -578,7 +578,7 @@ class ModulesTest {
 
 	/** Lets a fish bite now instead of waiting for half a minute. */
 	private void bite() {
-		world.getServer().runOnServer(server -> {
+		test.host().runOnServer(server -> {
 			try {
 				Field field = FishingHook.class.getDeclaredField("DATA_BITING");
 				field.setAccessible(true);
@@ -826,7 +826,7 @@ class ModulesTest {
 	}
 
 	protected float huskHealth() {
-		return world.getServer().computeOnServer(server -> {
+		return test.host().computeOnServer(server -> {
 			for (Entity entity : server.overworld().getAllEntities()) {
 				if (entity instanceof Husk husk) {
 					return husk.getHealth();
@@ -837,11 +837,11 @@ class ModulesTest {
 	}
 
 	protected float health() {
-		return world.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().stream().map(LivingEntity::getHealth).findFirst().orElse(0.0F));
+		return test.host().computeOnServer(server -> server.getPlayerList().getPlayers().stream().map(LivingEntity::getHealth).findFirst().orElse(0.0F));
 	}
 
 	protected int server(Function<net.minecraft.server.level.ServerLevel, Integer> question) {
-		return world.getServer().computeOnServer(server -> question.apply(server.overworld()));
+		return test.host().computeOnServer(server -> question.apply(server.overworld()));
 	}
 
 	protected static int count(net.minecraft.server.level.ServerLevel level, Class<?> type) {
@@ -853,7 +853,7 @@ class ModulesTest {
 	}
 
 	protected BlockState block(int x, int y, int z) {
-		return world.getServer().computeOnServer(server -> server.overworld().getBlockState(new BlockPos(x, y, z)));
+		return test.host().computeOnServer(server -> server.overworld().getBlockState(new BlockPos(x, y, z)));
 	}
 
 	protected double y() {

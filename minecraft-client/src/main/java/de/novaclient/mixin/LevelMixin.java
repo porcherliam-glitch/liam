@@ -13,11 +13,11 @@ abstract class LevelMixin {
 		if (!((Level) (Object) this).isClientSide()) {
 			return level;
 		}
-		return Modules.NO_WEATHER.isEnabled() ? 0 : Modules.WEATHER_CHANGER.rain(level);
+		return Modules.NO_WEATHER.rain() ? 0 : Modules.WEATHER_CHANGER.rain(level);
 	}
 
 	@ModifyReturnValue(method = "getThunderLevel", at = @At("RETURN"))
 	private float nova$thunder(float level) {
-		return ((Level) (Object) this).isClientSide() ? Modules.WEATHER_CHANGER.thunder(level) : level;
+		return !((Level) (Object) this).isClientSide() ? level : Modules.NO_WEATHER.thunder() ? 0 : Modules.WEATHER_CHANGER.thunder(level);
 	}
 }

@@ -162,6 +162,9 @@ public final class Fx {
 
 	/** After world and hand, before the HUD. */
 	public static void drawScreen() {
+		if (Modules.HIT_IMPACT.isEnabled() && Modules.HIT_IMPACT.isActive()) {
+			guard(Modules.HIT_IMPACT, Modules.HIT_IMPACT::draw);
+		}
 		if (Modules.PICTURE.isEnabled()) {
 			guard(Modules.PICTURE, Modules.PICTURE::draw);
 		}

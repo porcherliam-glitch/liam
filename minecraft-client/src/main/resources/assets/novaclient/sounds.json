@@ -1,4 +1,74 @@
 {
+  "hit.slash": {
+    "sounds": [
+      "novaclient:hit/slash"
+    ]
+  },
+  "hit.clang": {
+    "sounds": [
+      "novaclient:hit/clang"
+    ]
+  },
+  "hit.zap": {
+    "sounds": [
+      "novaclient:hit/zap"
+    ]
+  },
+  "hit.ice": {
+    "sounds": [
+      "novaclient:hit/ice"
+    ]
+  },
+  "hit.heavy": {
+    "sounds": [
+      "novaclient:hit/heavy"
+    ]
+  },
+  "hit.sub": {
+    "sounds": [
+      "novaclient:hit/sub"
+    ]
+  },
+  "hit.snare": {
+    "sounds": [
+      "novaclient:hit/snare"
+    ]
+  },
+  "hit.marker": {
+    "sounds": [
+      "novaclient:hit/marker"
+    ]
+  },
+  "hit.synth": {
+    "sounds": [
+      "novaclient:hit/synth"
+    ]
+  },
+  "hit.katana": {
+    "sounds": [
+      "novaclient:hit/katana"
+    ]
+  },
+  "kills.gong": {
+    "sounds": [
+      "novaclient:kills/gong"
+    ]
+  },
+  "kills.boom": {
+    "sounds": [
+      "novaclient:kills/boom"
+    ]
+  },
+  "kills.level": {
+    "sounds": [
+      "novaclient:kills/level"
+    ]
+  },
+  "kills.soul": {
+    "sounds": [
+      "novaclient:kills/soul"
+    ]
+  },
   "hit.click": {
     "sounds": [
       "novaclient:hit/click"
@@ -87,14 +157,6 @@
   "menu.tick": {
     "sounds": [
       "novaclient:menu/tick"
-    ]
-  },
-  "music": {
-    "sounds": [
-      {
-        "name": "novaclient:hit/click",
-        "stream": true
-      }
     ]
   }
 }

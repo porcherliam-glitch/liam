@@ -17,6 +17,9 @@ public final class AimAssistModule extends TargetingModule {
 	private final ModeSetting when = mode("when", "Wann", "Beim Angreifen", "Immer", "Mit Waffe in der Hand");
 	private final ModeSetting point = mode("point", "Zielen auf", "Nächster Punkt", "Körper", "Kopf", "Beine");
 	private final BoolSetting stop = bool("stop", "Aus, sobald das Fadenkreuz trifft", true);
+	private final NumberSetting predict = number("predict", "Bewegung vorausberechnen (Ticks)", 0, 0, 5, 0.5);
+	private final BoolSetting digging = bool("digging", "Nicht beim Abbauen von Blöcken", true);
+	private final BoolSetting using = bool("using", "Nicht beim Essen und Blocken", true);
 
 	public AimAssistModule() {
 		super("aim_assist", "Aim Assist", Category.COMBAT, "Zieht dein Fadenkreuz sanft und ruckelfrei zum Gegner.");
@@ -29,14 +32,14 @@ public final class AimAssistModule extends TargetingModule {
 			case 2 -> client.player.getMainHandItem().has(DataComponents.WEAPON);
 			default -> true;
 		};
-		if (client.screen != null || !wanted) {
+		if (client.screen != null || !wanted || digging.on() && client.gameMode.isDestroying() || using.on() && client.player.isUsingItem()) {
 			return;
 		}
 		LivingEntity target = pick(client, range.get(), false);
 		if (target == null || stop.on() && client.hitResult instanceof EntityHitResult hit && hit.getEntity() == target) {
 			return;
 		}
-		Aim.Point place = AimPoint.of(target, new int[] {2, 0, 1, 3}[point.index()], 0);
+		Aim.Point place = AimPoint.of(target, new int[] {2, 0, 1, 3}[point.index()], predict.get());
 		if (Aim.angleTo(client.player, place.at(1)) <= angle.get()) {
 			Aim.at(Aim.FIGHT, place, speed.asFloat());
 		}

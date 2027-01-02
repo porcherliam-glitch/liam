@@ -5,6 +5,7 @@ import de.novaclient.ui.render.Icon;
 /** The twelve sections of the menu. */
 public enum Category {
 	COMBAT("Combat", Icon.COMBAT, "Kämpfen, zielen, ausrüsten"),
+	RAGE("Rage", Icon.RAGE, "HvH: alles, was im Kampf Client gegen Client zählt - fällt sofort auf"),
 	MOVEMENT("Movement", Icon.MOVEMENT, "Laufen, fliegen, klettern"),
 	PLAYER("Player", Icon.PLAYER, "Hilfen für deine Figur"),
 	RENDER("Render", Icon.RENDER, "Was du siehst und wie"),

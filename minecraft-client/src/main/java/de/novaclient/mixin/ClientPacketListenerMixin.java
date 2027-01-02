@@ -76,13 +76,13 @@ abstract class ClientPacketListenerMixin {
 
 	@WrapOperation(method = "handleSetEntityMotion", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;lerpMotion(Lnet/minecraft/world/phys/Vec3;)V"))
 	private void nova$knockback(Entity entity, Vec3 motion, Operation<Void> original) {
-		original.call(entity, entity instanceof LocalPlayer ? Modules.ANTI_KNOCKBACK.change(motion, entity.getDeltaMovement()) : motion);
+		original.call(entity, entity instanceof LocalPlayer ? Modules.ANTI_KNOCKBACK.change(motion, entity.getDeltaMovement(), false) : motion);
 	}
 
 	// Explosions add their push instead of replacing the movement.
 	@ModifyExpressionValue(method = "handleExplosion", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/network/protocol/game/ClientboundExplodePacket;playerKnockback()Ljava/util/Optional;"))
 	private Optional<Vec3> nova$explosionKnockback(Optional<Vec3> push) {
-		return push.map(vector -> Modules.ANTI_KNOCKBACK.change(vector, Vec3.ZERO));
+		return push.map(vector -> Modules.ANTI_KNOCKBACK.change(vector, Vec3.ZERO, true));
 	}
 }

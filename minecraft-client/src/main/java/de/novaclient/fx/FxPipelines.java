@@ -23,6 +23,18 @@ final class FxPipelines {
 	static final RenderPipeline MODEL_GLASS = model("model_glass", false);
 
 	private static final RenderPipeline[] SKIES = new RenderPipeline[SkyStyle.values().length];
+	/** A panorama that goes all around. */
+	static final RenderPipeline SKY_PICTURE = RenderPipeline.builder()
+			.withLocation(NovaClient.id("pipeline/fx_sky_picture"))
+			.withVertexShader(NovaClient.id("core/fx_sky"))
+			.withFragmentShader(NovaClient.id("core/fx_sky_picture"))
+			.withSampler("Sampler0")
+			.withUniform("NovaFx", UniformType.UNIFORM_BUFFER)
+			.withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)
+			.withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+			.withDepthWrite(false)
+			.withoutBlend()
+			.build();
 	static final RenderPipeline COPY = screen("copy", 1, null);
 	static final RenderPipeline BLUR = screen("blur", 1, null);
 	static final RenderPipeline GLOW = screen("glow", 2, BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA);
@@ -31,6 +43,7 @@ final class FxPipelines {
 	static final RenderPipeline BRIGHT = screen("bright", 1, null);
 	static final RenderPipeline GRADE = screen("grade", 2, null);
 
+	static final RenderPipeline IMPACT = screen("impact", 1, null);
 	static final RenderPipeline GROUND = screen("ground", 3, null);
 	static final RenderPipeline DEPTH = screen("depth", 1, null);
 	static final RenderPipeline ECHO = screen("echo", 3, null);

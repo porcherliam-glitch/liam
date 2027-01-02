@@ -31,7 +31,7 @@ final class RealCombatTest extends RealWorldTest {
 
 	/** Health of the creature nearest to a place next to the start, 0 if none is there. */
 	private float healthAt(double dx, double dz) {
-		return world.getServer().computeOnServer(server -> {
+		return test.host().computeOnServer(server -> {
 			float health = 0;
 			double best = 1.5;
 			for (Entity entity : server.overworld().getAllEntities()) {

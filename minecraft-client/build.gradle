@@ -48,7 +48,7 @@ fabricApi {
 // Run only a part of the test: -PnovaTest=interface (or features, sky, worn, fights, looks)
 loom.runs.named('clientGameTest') {
     property 'nova.test', project.findProperty('novaTest') ?: 'all'
-    if ((project.findProperty('novaTest') ?: '').startsWith('real')) {
+    if ((project.findProperty('novaTest') ?: '') ==~ /real.*|rage.*|extras|anticheat|allowed/) {
         // Making a landscape takes longer than the test tool likes to wait for packets.
         property 'fabric.client.gametest.disableNetworkSynchronizer', 'true'
     }

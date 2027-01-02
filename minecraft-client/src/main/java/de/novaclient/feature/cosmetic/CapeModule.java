@@ -11,14 +11,14 @@ import net.minecraft.world.entity.player.PlayerSkin;
 
 /** A cape that only you see. The skin mixin asks this module. */
 public final class CapeModule extends Module {
-	private static final String[] FILES = {"nova", "galaxy", "aurora", "dragon", "blossom", "ocean", "ember"};
+	private static final String[] FILES = {"nova", "galaxy", "aurora", "dragon", "blossom", "ocean", "ember", "fuji", "circuit", "glacier", "royal", "storm", "skull", "holo", "toxic", "phoenix"};
 
-	private final ModeSetting design = mode("design", "Motiv", "Nova", "Galaxie", "Polarlicht", "Drachenschuppen", "Kirschblüte", "Ozean", "Glut");
+	private final ModeSetting design = mode("design", "Motiv", "Nova", "Galaxie", "Polarlicht", "Drachenschuppen", "Kirschblüte", "Ozean", "Glut", "Fuji", "Platine", "Gletscher", "König", "Gewitter", "Totenkopf", "Hologramm", "Gift", "Phönix");
 	private final BoolSetting elytra = bool("elytra", "Auch auf der Elytra", true);
 	private final ClientAsset.Texture[] textures = new ClientAsset.Texture[FILES.length];
 
 	public CapeModule() {
-		super("cape", "Capes", Category.COSMETICS, "Sieben eigene Umhänge (nur für dich sichtbar).");
+		super("cape", "Capes", Category.COSMETICS, "Sechzehn eigene HD-Umhänge (nur für dich sichtbar).");
 		for (int i = 0; i < FILES.length; i++) {
 			Identifier path = NovaClient.id("textures/cape/" + FILES[i] + ".png");
 			textures[i] = new ClientAsset.ResourceTexture(path, path);

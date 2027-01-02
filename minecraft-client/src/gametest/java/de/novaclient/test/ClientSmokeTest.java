@@ -17,6 +17,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.TestInput;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -32,6 +33,7 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 	private final List<String> failures = new ArrayList<>();
 	private ClientGameTestContext context;
 	private TestSingleplayerContext world;
+	private TestServerContext dedicated;
 	private TestInput input;
 
 	@Override
@@ -63,6 +65,23 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 			NovaClient.LOGGER.info("SMOKE TEST PASSED");
 			return;
 		}
+		if (part.equals("anticheat") || part.equals("allowed")) {
+			AnticheatTest test = new AnticheatTest(this, context);
+			if (part.equals("allowed")) {
+				test.runAllowed();
+				if (!failures.isEmpty()) {
+					throw new AssertionError("Failed checks: " + failures);
+				}
+			} else {
+				test.run();
+			}
+			NovaClient.LOGGER.info("SMOKE TEST PASSED");
+			return;
+		}
+		if (part.startsWith("rage")) {
+			rage(part);
+			return;
+		}
 		if (part.startsWith("real")) {
 			real(part);
 			return;
@@ -90,6 +109,9 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 			if (all || part.equals("sky")) {
 				effects.files();
 				effects.skies();
+			}
+			if (all || part.startsWith("wow")) {
+				new EffectsTest(this, context).wow(all ? "wow" : part);
 			}
 			if (all || part.equals("worn")) {
 				effects.worn();
@@ -222,6 +244,29 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 		NovaClient.LOGGER.info("SMOKE TEST PASSED");
 	}
 
+	/** The rage modules on a server of its own, which checks every movement. */
+	private void rage(String part) {
+		try (TestDedicatedServerContext server = context.worldBuilder().createServer()) {
+			dedicated = server;
+			try (TestServerConnection connection = server.connect()) {
+				connection.getClientWorld().waitForChunksRender();
+				command("gamerule advance_time false");
+				command("gamerule spawn_mobs false");
+				command("gamerule mob_drops false");
+				command("time set noon");
+				context.waitTicks(20);
+				new RageTest(this, context, null).run(part);
+				context.runOnClient(c -> Modules.all().forEach(Module::restoreDefaults));
+				context.waitTicks(20);
+			}
+		}
+		dedicated = null;
+		if (!failures.isEmpty()) {
+			throw new AssertionError("Failed checks: " + failures);
+		}
+		NovaClient.LOGGER.info("SMOKE TEST PASSED");
+	}
+
 	/** On a real server: leaving and coming back, which a world of your own cannot show. */
 	private void server() {
 		try (TestDedicatedServerContext server = context.worldBuilder().createServer()) {
@@ -268,7 +313,7 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 		set(Modules.AURA, true);
 		context.waitTicks(30);
 		set(Modules.AURA, false);
-		float health = world.getServer().computeOnServer(server -> {
+		float health = host().computeOnServer(server -> {
 			for (var entity : server.overworld().getAllEntities()) {
 				if (entity instanceof Husk husk) {
 					return husk.getHealth();
@@ -461,7 +506,7 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 		set(Modules.TRIGGER_BOT, true);
 		context.waitTicks(30);
 		set(Modules.TRIGGER_BOT, false);
-		check(world.getServer().computeOnServer(server -> {
+		check(host().computeOnServer(server -> {
 			for (var entity : server.overworld().getAllEntities()) {
 				if (entity instanceof Husk husk) {
 					return husk.getHealth() < 20;
@@ -594,12 +639,17 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 		context.waitTicks(5);
 	}
 
+	/** The server of the own world, or the separate one. */
+	TestServerContext host() {
+		return dedicated != null ? dedicated : world.getServer();
+	}
+
 	void command(String command) {
-		world.getServer().runCommand(command);
+		host().runCommand(command);
 	}
 
 	private float serverHealth() {
-		return world.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().stream()
+		return host().computeOnServer(server -> server.getPlayerList().getPlayers().stream()
 				.map(LivingEntity::getHealth).findFirst().orElse(0.0F));
 	}
 

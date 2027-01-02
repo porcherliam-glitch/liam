@@ -460,6 +460,112 @@ final class EffectsTest {
 		test.command("fill -3 -61 4 0 -61 6 minecraft:grass_block");
 	}
 
+	private void hit(boolean critical) {
+		context.runOnClient(c -> {
+			for (var entity : c.level.entitiesForRendering()) {
+				if (entity instanceof net.minecraft.world.entity.LivingEntity living && entity != c.player && entity.distanceTo(c.player) < 8) {
+					Modules.SLASH_FX.onHit(living, critical);
+					Modules.SWORD_ORBIT.onHit(living);
+					Modules.POWER_AURA.onHit();
+					Modules.HIT_IMPACT.onHit(critical);
+				}
+			}
+		});
+	}
+
+	/** The big effects of a fight, the new capes and the sharp skies. */
+	void wow(String part) {
+		prepare();
+		test.command("fill -20 -60 -20 20 -50 20 minecraft:air");
+		if (part.equals("wow") || part.contains("slash")) {
+			test.command("summon minecraft:husk 0.5 -60 3.7 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[180f,0f]}");
+			test.command("item replace entity @p hotbar.0 with minecraft:netherite_sword");
+			test.command("time set 13500");
+			context.waitTicks(10);
+			look(0, 8);
+			context.runOnClient(c -> Modules.SLASH_FX.setEnabled(true));
+			number(Modules.SLASH_FX, "length", 400);
+			for (String element : List.of("Licht", "Feuer", "Blitz", "Eis", "Schatten")) {
+				mode(Modules.SLASH_FX, "element", element);
+				mode(Modules.SLASH_FX, "form", element.equals("Feuer") ? "Kreuz" : element.equals("Eis") ? "Drei Klauen" : element.equals("Schatten") ? "Wirbel" : "Ein Schnitt");
+				hit(true);
+				context.waitTicks(8);
+				shot("fx-slash-" + element);
+				context.waitTicks(80);
+			}
+			works(Modules.SLASH_FX, "every element of the slashes");
+			context.runOnClient(c -> Modules.SLASH_FX.setEnabled(false));
+			context.runOnClient(c -> Modules.HIT_IMPACT.setEnabled(true));
+			number(Modules.HIT_IMPACT, "length", 300);
+			number(Modules.HIT_IMPACT, "strength", 150);
+			for (String style : List.of("Wucht", "Anime", "Schnitt durchs Bild", "Farben")) {
+				mode(Modules.HIT_IMPACT, "style", style);
+				hit(true);
+				context.waitTicks(3);
+				shot("fx-impact-" + style.replace(' ', '_'));
+				context.waitTicks(40);
+			}
+			works(Modules.HIT_IMPACT, "every style of the impact");
+			context.runOnClient(c -> Modules.HIT_IMPACT.setEnabled(false));
+			context.runOnClient(c -> Modules.SWORD_ORBIT.setEnabled(true));
+			context.runOnClient(c -> ((de.novaclient.setting.BoolSetting) Modules.SWORD_ORBIT.settings().stream().filter(s -> s.id().equals("all")).findFirst().orElseThrow()).set(true));
+			hit(true);
+			context.waitTicks(4);
+			shot("fx-orbit-attack");
+			context.runOnClient(c -> Modules.SWORD_ORBIT.setEnabled(false));
+			test.command("kill @e[type=minecraft:husk]");
+		}
+		if (part.equals("wow") || part.contains("aura")) {
+			context.runOnClient(c -> c.options.fov().set(50));
+			test.command("time set 13500");
+			camera(CameraType.THIRD_PERSON_BACK);
+			look(0, 8);
+			context.waitTicks(20);
+			context.runOnClient(c -> Modules.POWER_AURA.setEnabled(true));
+			for (String style : List.of("Energie", "Feuer", "Blitze", "Schatten")) {
+				mode(Modules.POWER_AURA, "style", style);
+				context.waitTicks(25);
+				shot("fx-aura-" + style);
+			}
+			works(Modules.POWER_AURA, "every power aura");
+			context.runOnClient(c -> Modules.POWER_AURA.setEnabled(false));
+			context.runOnClient(c -> Modules.SWORD_ORBIT.setEnabled(true));
+			for (String form : List.of("Fächer hinter dem Rücken", "Kreisen um dich", "Krone über dem Kopf", "Schwebende Reihe")) {
+				mode(Modules.SWORD_ORBIT, "form", form);
+				context.waitTicks(10);
+				shot("fx-orbit-" + form.replaceAll("[^A-Za-z]", "_"));
+			}
+			works(Modules.SWORD_ORBIT, "every formation of the swords");
+			context.runOnClient(c -> Modules.SWORD_ORBIT.setEnabled(false));
+			test.command("time set noon");
+			context.runOnClient(c -> Modules.CAPE.setEnabled(true));
+			for (String cape : List.of("Fuji", "Platine", "Gletscher", "König", "Gewitter", "Totenkopf", "Hologramm", "Gift", "Phönix")) {
+				mode(Modules.CAPE, "design", cape);
+				context.waitTicks(25);
+				shot("fx-newcape-" + cape.replaceAll("[^A-Za-z]", "_"));
+			}
+			works(Modules.CAPE, "every new cape");
+			context.runOnClient(c -> Modules.CAPE.setEnabled(false));
+			camera(CameraType.FIRST_PERSON);
+		}
+		if (part.equals("wow") || part.contains("skies")) {
+			context.runOnClient(c -> c.options.fov().set(85));
+			context.runOnClient(c -> Modules.SKY.setEnabled(true));
+			for (de.novaclient.fx.SkyStyle style : de.novaclient.fx.SkyStyle.values()) {
+				if (style.picture() == null) {
+					continue;
+				}
+				mode(Modules.SKY, "style", style.title());
+				look(20, -18);
+				context.waitFor(c -> de.novaclient.fx.SkyPictures.isReady(style), 1200);
+				context.waitTicks(20);
+				shot("fx-hdsky-" + style.picture());
+			}
+			works(Modules.SKY, "every sharp sky");
+			context.runOnClient(c -> Modules.SKY.setEnabled(false));
+		}
+	}
+
 	/** Your own figure and what surrounds it. */
 	void figure() {
 		prepare();

@@ -729,6 +729,15 @@ class MoreModulesTest extends ModulesTest {
 		on(Modules.ISLAND);
 		on(Modules.WORLD_LYRICS);
 		look(0, -10);
+		for (de.novaclient.fx.MusicPlayer.Included included : de.novaclient.fx.MusicPlayer.Included.values()) {
+			set(Modules.MUSIC, "song", included.title());
+			on(Modules.MUSIC);
+			context.waitTicks(30);
+			check(client(c -> de.novaclient.fx.MusicPlayer.isPlaying() && de.novaclient.fx.MusicPlayer.title().equals(included.title())), "the song \"" + included.title() + "\" plays");
+		}
+		off(Modules.MUSIC);
+		set(Modules.MUSIC, "song", "Alle nacheinander");
+		set(Modules.MUSIC, "source", "Nur deine eigenen");
 		on(Modules.MUSIC);
 		context.waitTicks(14);
 		shot("fx-music");
@@ -786,7 +795,7 @@ class MoreModulesTest extends ModulesTest {
 	}
 
 	private double huskZ() {
-		return world.getServer().computeOnServer(server -> {
+		return test.host().computeOnServer(server -> {
 			for (Entity entity : server.overworld().getAllEntities()) {
 				if (entity instanceof Husk husk) {
 					return husk.getZ();
@@ -797,11 +806,11 @@ class MoreModulesTest extends ModulesTest {
 	}
 
 	private Vec3 serverPosition() {
-		return world.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().position());
+		return test.host().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().position());
 	}
 
 	private float serverYaw() {
-		return world.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().getYRot());
+		return test.host().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().getYRot());
 	}
 
 	/** Another player, who only exists on this side. */

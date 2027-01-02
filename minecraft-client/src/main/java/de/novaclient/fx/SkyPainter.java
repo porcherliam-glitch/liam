@@ -1,6 +1,7 @@
 package de.novaclient.fx;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.textures.GpuTextureView;
 import de.novaclient.Modules;
 import de.novaclient.ui.anim.AnimationManager;
 import de.novaclient.ui.render.Colors;
@@ -15,6 +16,7 @@ public final class SkyPainter {
 	private static final Matrix4f TO_SCREEN = new Matrix4f();
 	private static final Matrix4f SCREEN = new Matrix4f();
 	private static float turned;
+	private static float turn;
 	private static float slope = 0.7F;
 
 	private SkyPainter() {
@@ -43,10 +45,28 @@ public final class SkyPainter {
 
 	/**
 	 * @param detail how fine the clouds are, from 2 to 5
+	 * @param tint how much a picture takes on the accent color, from 0 to 1
 	 * @param half draws in half the resolution, which needs only a quarter of the power
 	 */
-	public static void draw(SkyStyle style, int top, int horizon, int accent, float speed, float brightness, int detail, float stars, boolean half) {
+	public static void draw(SkyStyle style, int top, int horizon, int accent, float speed, float brightness, int detail, float stars, boolean half, float tint) {
 		RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+		if (style.picture() != null) {
+			GpuTextureView picture = SkyPictures.get(style);
+			if (picture != null) {
+				// It turns once in about forty minutes.
+				turn = (turn + AnimationManager.delta() * speed * 0.0004F) % 1;
+				Passes.draw(FxPipelines.SKY_PICTURE, main, new FxUniforms()
+						.matrix(TO_WORLD)
+						.color(top, AnimationManager.time())
+						.color(horizon, brightness)
+						.color(accent, detail)
+						.vec4(style.isBright() ? 0 : stars, style.isBright() ? 0 : turn, tint, 0).upload(), picture);
+				return;
+			}
+			// Until the picture is there, plain colors
+			style = SkyStyle.GRADIENT;
+			stars = 0;
+		}
 		FxUniforms uniforms = new FxUniforms()
 				.matrix(TO_WORLD)
 				.color(top, AnimationManager.time() * speed)
@@ -63,7 +83,10 @@ public final class SkyPainter {
 	}
 
 	/** What the shader makes of a color at the horizon. */
-	public static int atHorizon(int color, float brightness) {
+	public static int atHorizon(SkyStyle style, int color, float brightness) {
+		if (style.picture() != null) {
+			return Colors.mix(0xFF000000, color, Math.min(1, brightness));
+		}
 		int result = 0xFF;
 		for (int shift = 16; shift >= 0; shift -= 8) {
 			float value = (color >> shift & 0xFF) / 255F * brightness;
@@ -85,7 +108,7 @@ public final class SkyPainter {
 		int dark = ThemeManager.background();
 		try {
 			draw(Modules.MENU_BACKGROUND.style(), Colors.mix(dark, ThemeManager.primary(), 0.05F), Colors.mix(dark, ThemeManager.primary(), 0.22F),
-					ThemeManager.primary(), 1, 1, 4, 1, true);
+					ThemeManager.primary(), 1, 1, 4, 1, true, 0);
 			return true;
 		} catch (RuntimeException exception) {
 			Fx.failed("title background", exception);

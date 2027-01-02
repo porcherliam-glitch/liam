@@ -29,7 +29,7 @@ public final class BacktrackModule extends Module implements WorldEffect {
 	private Vec3 real;
 
 	public BacktrackModule() {
-		super("backtrack", "Backtrack", Category.COMBAT, "Du siehst und triffst Gegner dort, wo sie kurz vorher waren.");
+		super("backtrack", "Backtrack", Category.RAGE, "Du siehst und triffst Gegner dort, wo sie kurz vorher waren.");
 	}
 
 	/** Called for every movement packet. Returns true if it must wait. */

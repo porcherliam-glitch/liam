@@ -48,6 +48,10 @@ public final class ZoomModule extends Module {
 		}
 	}
 
+	public boolean isZooming() {
+		return zooming;
+	}
+
 	/** Called by the mouse mixin. Returns true if the wheel was used. */
 	public boolean onScroll(double amount) {
 		if (!zooming || !wheel.on() || amount == 0) {

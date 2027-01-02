@@ -21,12 +21,17 @@ abstract class ItemInHandRendererMixin {
 	// The fourth number is how far the hand is lowered.
 	@ModifyVariable(method = "renderArmWithItem", at = @At("HEAD"), argsOnly = true, ordinal = 3)
 	private float nova$steadyHand(float lowered, @Local(argsOnly = true) AbstractClientPlayer player) {
-		return Modules.VIEW_MODEL.lowered(lowered, player);
+		return Modules.SLOW_SWING.isSwinging() ? 0 : Modules.VIEW_MODEL.lowered(lowered, player);
 	}
 
 	@Inject(method = "swingArm", at = @At("HEAD"), cancellable = true)
 	private void nova$swing(float progress, PoseStack pose, int side, HumanoidArm arm, CallbackInfo info) {
-		if (Modules.VIEW_MODEL.swing(pose, progress, side)) {
+		if (Modules.SLOW_SWING.replaces()) {
+			if (Modules.SLOW_SWING.isSwinging()) {
+				Modules.SLOW_SWING.apply(pose, side);
+			}
+			info.cancel();
+		} else if (Modules.VIEW_MODEL.swing(pose, progress, side)) {
 			info.cancel();
 		}
 	}

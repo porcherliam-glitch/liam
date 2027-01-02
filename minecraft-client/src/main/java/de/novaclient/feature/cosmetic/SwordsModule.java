@@ -20,10 +20,12 @@ import net.minecraft.world.item.ItemStack;
 /** Swords with a model of their own. */
 public final class SwordsModule extends Module {
 	private static final Model3d[] MODELS = {Model3d.NOVA_BLADE, Model3d.KATANA, Model3d.DRAGON_SWORD, Model3d.ICE_SWORD, Model3d.LASER_SWORD, Model3d.ROYAL_SWORD,
-			Model3d.SCYTHE, Model3d.BLOSSOM_SWORD};
+			Model3d.SCYTHE, Model3d.BLOSSOM_SWORD, Model3d.DEMON_SWORD, Model3d.BUSTER_SWORD, Model3d.ANGEL_SWORD, Model3d.STORM_BLADE, Model3d.WAR_AXE, Model3d.TWIN_BLADE};
 
-	private final ModeSetting design = mode("design", "Schwert", "Nova-Klinge", "Katana", "Drachenschwert", "Eisklinge", "Laserschwert", "Königsschwert", "Seelensense",
-			"Kirschblüte");
+	private static final String[] NAMES = {"Nova-Klinge", "Katana", "Drachenschwert", "Eisklinge", "Laserschwert", "Königsschwert", "Seelensense", "Kirschblüte",
+			"Dämonenschwert", "Riesenschwert", "Engelsschwert", "Blitzklinge", "Streitaxt", "Doppelklinge"};
+
+	private final ModeSetting design = mode("design", "Schwert", NAMES);
 	private final NumberSetting size = number("size", "Größe (%)", 100, 60, 160, 5);
 	private final ThemedColor color = themedColor();
 	private final BoolSetting axes = bool("axes", "Auch für Äxte", false);
@@ -32,7 +34,16 @@ public final class SwordsModule extends Module {
 	private final Identifier[] icons = Arrays.stream(MODELS).map(model -> NovaClient.id(model.name().toLowerCase(Locale.ROOT))).toArray(Identifier[]::new);
 
 	public SwordsModule() {
-		super("swords", "Sword Models", Category.COSMETICS, "Acht 3D-Schwerter: Katana, Laserschwert, Drachenschwert, Sense und mehr.");
+		super("swords", "Sword Models", Category.COSMETICS, "Vierzehn 3D-Waffen: Katana, Laserschwert, Dämonenschwert, Engelsschwert, Streitaxt, Sense und mehr.");
+	}
+
+	/** Names of all swords, for other modules that use them. */
+	public static String[] names() {
+		return NAMES.clone();
+	}
+
+	public static Model3d model(int index) {
+		return MODELS[index];
 	}
 
 	public float size() {

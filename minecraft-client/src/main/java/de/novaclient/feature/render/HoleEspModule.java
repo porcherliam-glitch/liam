@@ -46,7 +46,7 @@ public final class HoleEspModule extends Module implements WorldEffect {
 	}
 
 	/** True for bedrock only, false for a hole with obsidian, null for none. */
-	private static Boolean isHole(ClientLevel level, BlockPos pos) {
+	public static Boolean isHole(ClientLevel level, BlockPos pos) {
 		if (!level.isEmptyBlock(pos)) {
 			return null;
 		}

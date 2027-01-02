@@ -13,6 +13,7 @@ public final class StepModule extends Module {
 
 	private final NumberSetting height = number("height", "Höhe", 1.0, 1.0, 5, 0.5);
 	private final BoolSetting sneaking = bool("sneaking", "Nicht beim Schleichen", true);
+	private final BoolSetting jumping = bool("jumping", "Nur solange du die Leertaste hältst", false);
 	private final BoolSetting sprinting = bool("sprinting", "Nur beim Sprinten", false);
 
 	public StepModule() {
@@ -21,7 +22,7 @@ public final class StepModule extends Module {
 
 	@Override
 	public void onTick(Minecraft client) {
-		set(client, sneaking.on() && client.player.isShiftKeyDown() || sprinting.on() && !client.player.isSprinting() ? NORMAL : height.get());
+		set(client, sneaking.on() && client.player.isShiftKeyDown() || jumping.on() && !client.options.keyJump.isDown() || sprinting.on() && !client.player.isSprinting() ? NORMAL : height.get());
 	}
 
 	@Override

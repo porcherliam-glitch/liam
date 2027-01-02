@@ -25,7 +25,8 @@ ICONS = {
     'planet': (('planet', 'planet_ring'), 0.42, 0.2, 0.38, 0.86, 0x3FC8B8, 1.3),
 }
 # Swords stand on their grip and lie diagonally in the picture.
-SWORDS = ('katana', 'royal_sword', 'nova_blade', 'dragon_sword', 'ice_sword', 'laser_sword', 'scythe', 'blossom_sword')
+SWORDS = ('katana', 'royal_sword', 'nova_blade', 'dragon_sword', 'ice_sword', 'laser_sword', 'scythe', 'blossom_sword',
+          'demon_sword', 'buster_sword', 'angel_sword', 'storm_blade', 'war_axe', 'twin_blade')
 
 context = moderngl.create_standalone_context(libgl='libGL.so.1', libx11='libX11.so.6')
 shaders = ROOT / 'shaders' / 'core'
@@ -66,6 +67,9 @@ for name in SWORDS:
 # The blade of the scythe would reach out of the picture on the other side.
 ICONS['scythe'] = (('scythe',), 0.0, math.pi, math.pi / 4, 1.56, 0x9565FF, 1.3)
 
+# Thicker than the others, or reaching below the hand
+ICONS['twin_blade'] = (('twin_blade',), 0.0, 0.0, -math.pi / 4, 1.16, 0x9565FF, 1.3)
+
 for icon, (models, rx, ry, rz, scale, color, time) in ICONS.items():
     sword = icon in SWORDS
     file = icon if sword else 'totem_' + icon
@@ -84,7 +88,7 @@ for icon, (models, rx, ry, rz, scale, color, time) in ICONS.items():
     view[2, 3] = -4.7
     size = np.diag([scale, scale, scale, 1])
     if sword:
-        size[1, 3] = -scale * 0.72
+        size[1, 3] = -scale * (0.215 if icon == 'twin_blade' else 0.72)
     rgb = [(color >> shift & 255) / 255 for shift in (16, 8, 0)]
     free = place.T.copy()
     free[3] = (0, 0, 0, 1)

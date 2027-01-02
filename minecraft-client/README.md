@@ -1,6 +1,6 @@
 # NOVA Client (Minecraft Java 1.21.11)
 
-Ein eigener Client als **Fabric-Mod**: 264 Module, eine eigene Oberfläche, viele visuelle Effekte, ein HUD-Editor und Profile.
+Ein eigener Client als **Fabric-Mod**: 286 Module, eine eigene Oberfläche, viele visuelle Effekte, ein HUD-Editor und Profile.
 
 ## Installieren (Windows)
 
@@ -64,27 +64,72 @@ Alle Effekte siehst nur du. Farben folgen dem Theme, oder du wählst eigene.
 
 | Modul | Was es macht |
 |---|---|
-| **Sword Models** | 8 Schwerter als 3D-Modell: Nova-Klinge, Katana, Drachenschwert, Eisklinge, Laserschwert, Königsschwert, Seelensense, Kirschblüte |
+| **Slow Hit Animation** | Langsame, schwere Schläge in 8 Stilen: weiter Bogen, von oben herab, Stich, Wirbel, Überschlag, Block und Schlag wie in der 1.7 und mehr. Dauer und Größe sind einstellbar, dein echtes Schlagtempo bleibt gleich. |
+| **Slash FX** | Leuchtende Schnitte durch die Luft bei jedem Treffer: Licht, Feuer, Blitz, Eis oder Schatten, dazu Risse im Boden bei kritischen Treffern |
+| **Hit Impact** | Treffer mit Wucht: Zoom-Stoß, Farbsplitter, Speed-Linien oder ein Schnitt durchs Bild |
+| **Power Aura** | Flammende Energie-Aura um dich oder deinen Gegner: Energie, Feuer, Blitze oder Schatten |
+| **Sword Orbit** | Bis zu 12 schwebende 3D-Schwerter, die beim Treffer auf den Gegner losfliegen |
+| **Sword Models** | 14 Waffen als 3D-Modell: Nova-Klinge, Katana, Drachenschwert, Eisklinge, Laserschwert, Königsschwert, Seelensense, Kirschblüte, Dämonenschwert, Riesenschwert, Engelsschwert, Blitzklinge, Streitaxt, Doppelklinge |
 | **Astral Weapon Trails** | Leuchtspur beim Zuschlagen: Lichtbogen, Feuer, Regenbogen oder feine Linie |
 | **Old Hitting, Sword Inspect** | Schwert blocken wie in der 1.8 und das Schwert von allen Seiten ansehen |
 | **Flame Hands, EchoHand, Hand Chams** | Brennende Hände, leuchtende Nachbilder, leuchtende Hand mit Muster |
 | **Wet / Snow / Dark Ground** | Pfützen, in denen sich alles spiegelt, Schnee oder ein Neon-Raster auf dem Boden |
 | **Realistic Water, Waving Foliage** | Wasser mit Wellen und Spiegelungen, Pflanzen bewegen sich im Wind |
 | **Shader Light** | Schatten in Ecken und Sonnenstrahlen |
-| **CustomSky, Menu Background** | 8 Himmel: Nebel, Polarlicht, Galaxie, Retro-Sonne, Schwarzes Loch, Gewitter, Traumwolken, Farbverlauf |
+| **CustomSky, Menu Background** | 6 gemalte Himmel in 6K (Sternennebel, Milchstraße, Abendrot, Ringplanet, Nordlicht, Sommertag) und 8 bewegte: Nebel, Polarlicht, Galaxie, Retro-Sonne, Schwarzes Loch, Gewitter, Traumwolken, Farbverlauf |
 | **Celestial Weather, Line Glyphs, Ambient Particles** | Sternschnuppen, leuchtende Zeichen in der Luft, Schnee, Glühwürmchen und mehr |
 | **Crystal View** | Endkristalle als Edelstein, Planet, Stern oder Herz mit Ringen |
 | **Pearl Particles, Item Physic** | Leuchtspur hinter Perlen und Pfeilen, Items liegen flach am Boden |
 | **Emotes, Idle Emote, Walk Style** | Winken, tanzen, Dab und mehr, eigene Pausen-Bewegungen und Gangarten |
 | **Player Model, Headless Korblox, Skin Changer** | Andere Körperform, Outfit ohne Kopf, 9 Skins oder deine eigene Skin-Datei |
-| **China Hat, Wings, Pets, Capes** | Hüte, Flügel, Begleiter (auch eine Krypto-Münze) und 7 Umhänge |
-| **HitFX, KillFX, Damage Markers, TargetAura, Hit Sounds** | Treffer, Schaden, besiegte Gegner und dein Ziel werden schön angezeigt |
+| **China Hat, Wings, Pets, Capes** | Hüte, Flügel, Begleiter (auch eine Krypto-Münze) und 16 HD-Umhänge |
+| **HitFX, KillFX, Damage Markers, TargetAura** | Treffer, Schaden, besiegte Gegner und dein Ziel werden schön angezeigt |
+| **Hit Sounds** | 20 Töne für Treffer und 5 für Kills |
 | **Totem Skins** | 6 eigene Totems mit eigenem Effekt beim Auslösen |
-| **Island Lyrics, WorldLyrics, Music Player** | Deine Lieder (.ogg) mit Songtext (.lrc) als Insel oben oder groß in der Welt |
+| **Music Player** | 6 eigene Lieder sind dabei, deine eigenen (.ogg) spielt er auch |
+| **Island Lyrics, WorldLyrics** | Songtext (.lrc) als Insel oben oder groß in der Welt |
 
 Hüte, Flügel, Umhang, Emotes und Skins siehst du in der Außenansicht (Taste F5).
 
 **Zu wenig FPS?** Im Modul „CustomSky“ die Qualität auf „Niedrig“ stellen, dann „Shader Light“, „Realistic Water“, „Shader Look“ und „Motion Blur“ ausschalten. Das Modul „Performance“ schaltet außerdem teure Details vom Spiel ab.
+
+## Rage (HvH)
+
+Die Kategorie **Rage** ist für Kämpfe Client gegen Client auf Servern, die das erlauben. Alles hier fällt sofort auf.
+
+| Modul | Was es macht |
+|---|---|
+| **HvH Modus** | Eine Taste für alles: schaltet die gewählten Module zusammen an und danach wieder aus. Was schon an war, bleibt an. |
+| **Rage Aura** | Silent Kill Aura: trifft ringsum und durch Wände, bis 6 Blöcke weit, deine Kamera bewegt sich nicht. Ein Ziel, reihum oder alle auf einmal. |
+| **Rage Strafe** | Rast um den Gegner herum: im Kreis, immer hinter ihn, unberechenbar oder rein und raus |
+| **Anti-Aim** | Andere sehen dich wild gedreht: Spin, Zittern, rückwärts, zufällig |
+| **TP Aura** | Trifft Gegner bis 18 Blöcke weit weg: kurz hin, zuschlagen, wieder zurück |
+| **Mace Aura, Auto Stun Slam** | Streitkolben-Treffer vom Boden aus; im Fallen bricht die Axt den Schild und der Streitkolben schlägt ein |
+| **Auto D-Tap, Auto Triple Tap** | Zwei oder drei Endkristalle genau im Takt, damit jeder vollen Schaden macht |
+| **Web Hit** | Schlägt durch Spinnweben, Gras und Blumen hindurch |
+| **Bow Rage, Bed Aura** | Pfeile in Serie mit Silent Aim; Betten als Bomben im Nether und im End |
+| **Surround, Hole Filler** | Obsidian um dich herum; sichere Löcher neben Gegnern zumachen |
+| **Blink, Fake Lag, Backtrack, Tick Shift, Timer** | Täuschen und Tempo |
+| **Long Jump, Spider, Click TP, HitBoxes, Silent Aim** | Weite Sprünge, Wände hoch, dorthin teleportieren, wo du hinschaust, größere Trefferflächen, Treffer knapp daneben zählen |
+
+### Auf deinem eigenen Server erlauben
+
+Ein Anticheat meldet diese Module sofort, das ist seine Aufgabe. Auf deinem eigenen Server kannst du Spieler davon ausnehmen. Beim Anticheat **Grim** heißt das Recht `grim.exempt`, mit dem Plugin LuckPerms geht das so (in der Server-Konsole):
+
+```
+lp user DEIN_NAME permission set grim.exempt true
+```
+
+Danach einmal neu verbinden. Ohne LuckPerms gilt es für alle Spieler, wenn du das in die Datei `permissions.yml` im Server-Ordner schreibst und den Server neu startest:
+
+```yaml
+hvh.erlaubt:
+  default: true
+  children:
+    grim.exempt: true
+```
+
+Auf fremden Servern sind Cheat-Module fast immer verboten. Dort wirst du damit gebannt.
 
 ## Bots
 
@@ -132,17 +177,18 @@ AutoCart, Auto Hit Crystal, Lunge Swap, Rod Swap, Auto Aggro Pearl, Auto Pearl C
 
 | Kategorie | Module |
 |---|---|
-| Combat | Kill Aura, TriggerBot, Aim Assist, AutoClicker, AutoTotem, AutoArmor, AutoWeapon, Shield Breaker, W Tap, Aim Lock, AutoCrystal, Anchor Macro, Crystal Optimizer, Criticals, Reach, AntiKnockback, Jump Reset, Auto Bow, Auto Shield, AutoGap, AutoPot, Auto XP, AutoTrap, Mace, HoverTotem, Silent Aim, AutoAnchor, Safe Anchor, Crystal Macro, Auto Hit Crystal, Obsidian Optimizer, AutoCart, Cart Refill, AutoWeb, AntiTrap, Anti Web, Backtrack, Fake Lag, Custom Rotations, Elytra Mace, MaceExploit, Lunge Swap, Rod Swap, KB Displacement, Hit Select, Ignore NPCs, Spin Bot, Totem Hit, Auto Inventory Totem, Trident Assist, Auto Hotbar, Auto Aggro Pearl |
-| Movement | Auto Sprint, Fly, Speed, Step, InventoryMove, ElytraFly, Auto Parkour, Jesus, Boat Fly, EntitySpeed, Timer, AirStuck, Null Move, Auto MLG, Target Strafe, ElytraHelper, Auto Elytra Swap, Wind Charge Hop, Auto Pearl Catch, Clutch, ElytraMotion, Trident Boost, Perfect Wind Charge |
+| Combat | Kill Aura, TriggerBot, Aim Assist, AutoClicker, AutoTotem, AutoArmor, AutoWeapon, Shield Breaker, W Tap, Aim Lock, AutoCrystal, Anchor Macro, Crystal Optimizer, Criticals, Reach, AntiKnockback, Jump Reset, Auto Bow, Auto Shield, AutoGap, AutoPot, Auto XP, AutoTrap, Mace, HoverTotem, AutoAnchor, Safe Anchor, Crystal Macro, Auto Hit Crystal, Obsidian Optimizer, AutoCart, Cart Refill, AutoWeb, AntiTrap, Anti Web, Custom Rotations, Elytra Mace, Lunge Swap, Rod Swap, KB Displacement, Hit Select, Ignore NPCs, Totem Hit, Auto Inventory Totem, Trident Assist, Auto Hotbar, Auto Aggro Pearl |
+| Rage | HvH Modus, Rage Aura, Rage Strafe, Silent Aim, Anti-Aim, TP Aura, Mace Aura, Auto Stun Slam, Auto D-Tap, Auto Triple Tap, Web Hit, Bow Rage, Bed Aura, Surround, Hole Filler, Backtrack, Fake Lag, Blink, Tick Shift, Timer, HitBoxes, Long Jump, Spider, Click TP |
+| Movement | Auto Sprint, Fly, Speed, Step, InventoryMove, ElytraFly, Auto Parkour, Jesus, Boat Fly, EntitySpeed, AirStuck, Null Move, Auto MLG, Target Strafe, ElytraHelper, Auto Elytra Swap, Wind Charge Hop, Auto Pearl Catch, Clutch, ElytraMotion, Trident Boost, Perfect Wind Charge |
 | Player | AutoEat, AutoTool, AutoRespawn, AutoReconnect, AutoDisconnect, Auto Farm, Auto Fish, Nuker, Auto Tunnel, InvCleaner, Refill, Air Place, Home Macro, Speed Mine, Bedwars Breaker, IgnoreEntity, Click Action, Auto Crafting, Auto Drain, Auto Snatch, Build Recorder, Printer, Anti Ghost, Relog |
-| Render | ESP, ItemESP, Tracers, Trajectories, Fullbright, Zoom, Freecam, Freelook, Removals, CustomCrosshair, Block Overlay, Todespunkt, Nametags, Shader Look, Motion Blur, Shader Light, BlockESP, Waypoints, Logout Spots, Sound ESP, TNT Timer, Light Debug, Holes ESP, Custom FOV, Stretched Res, SmoothCamera, Custom Chat, Hide Armour, Pearl Prediction, Firework Spots, Custom Flame, No Flame, Heat Color, SkinProtect, No Explosions, No Block Rotation |
+| Render | ESP, ItemESP, Tracers, Trajectories, Fullbright, Zoom, Freecam, Freelook, Removals, CustomCrosshair, Block Overlay, Todespunkt, Nametags, Shader Look, Hit Impact, Motion Blur, Shader Light, BlockESP, Waypoints, Logout Spots, Sound ESP, TNT Timer, Light Debug, Holes ESP, Custom FOV, Stretched Res, SmoothCamera, Custom Chat, Hide Armour, Pearl Prediction, Firework Spots, Custom Flame, No Flame, Heat Color, SkinProtect, No Explosions, No Block Rotation |
 | World | CustomSky, Ambient Particles, Fog, StorageESP, XRay, Scaffold, ChestStealer, NoWeather, TimeChanger, Wet Ground, Snow Ground, Dark Ground, WorldColor, Water Color, Realistic Water, WeatherChanger, WeatherNotifier |
 | Finder | Base Finder, Netherite Finder, SpawnerFinder, Amethyst Finder, Anchor Hunter, SusChunkFinder, Motion Scanner, Player Scanner, Deep Player Finder, TraderFinder, Elytra Finder, LootESP |
 | Bots | Sword PvP, Crystal PvP, Mace PvP, UHC PvP, SMP PvP, Auto Walker, AutoMine, Auto Area Miner, Auto Ore Miner, Tree Farmer, Auto Builder, Auto Elytra Pilot, Villager Trader, SpecialItemBuyer, AutoAuctionFlipper, Auto Sell, Order Dropper, Bone Dropper, SpawnerProtect, Base Alert, Auto TPA, Auto Promo |
-| Exploits | NoFall, NoSlowdown, HitBoxes, Fast Use, No Break Delay, No Jump Delay |
+| Exploits | NoFall, NoSlowdown, Fast Use, No Break Delay, No Jump Delay |
 | Misc | MCFriend, Auto GG, Fake Player, Performance, Name Protect, Fake Friends, Fake FPS, Name Changer, Menu Background, Music Player, WorldLyrics, Bass Booster, 3D UI, Minispiele, Discord Activity |
 | HUD | Bot-Status, Lag Finder, Info-Leiste, Aktive Module, Tastenanzeige, Koordinaten, FPS, CPS, Uhr, Server-Info, Tastenliste, Effekte, Rüstung, TargetHUD, Tempo, Inventar, Totem Counter, Spieler in der Nähe, Pfeile zu Spielern, Region Map, Staff List, Click Pulse, Island Lyrics |
-| Cosmetics | Sword Models, Astral Weapon Trails, Crystal View, Pearl Particles, Item Physic, China Hat, Wings, Capes, Pets, HitFX, Hit Sounds, Damage Markers, KillFX, TargetAura, Totem Skins, JumpFX, Player Trail, Hand Chams, ViewModel, SelfVisuals, Waving Foliage, Emotes, Idle Emote, Walk Style, Player Model, Headless Korblox, Skin Changer, Flame Hands, EchoHand, Old Hitting, Sword Inspect, Line Glyphs, Celestial Weather, Maparts |
+| Cosmetics | Sword Models, Slash FX, Sword Orbit, Power Aura, Slow Hit Animation, Astral Weapon Trails, Crystal View, Pearl Particles, Item Physic, China Hat, Wings, Capes, Pets, HitFX, Hit Sounds, Damage Markers, KillFX, TargetAura, Totem Skins, JumpFX, Player Trail, Hand Chams, ViewModel, SelfVisuals, Waving Foliage, Emotes, Idle Emote, Walk Style, Player Model, Headless Korblox, Skin Changer, Flame Hands, EchoHand, Old Hitting, Sword Inspect, Line Glyphs, Celestial Weather, Maparts |
 
 Die Suche findet Module auch unter anderen bekannten Namen, zum Beispiel „Fastbreak“ für Speed Mine.
 
@@ -159,7 +205,7 @@ Die Suche findet Module auch unter anderen bekannten Namen, zum Beispiel „Fast
 
 ## Wichtig zu wissen
 
-- **Sperre möglich:** Combat-, Movement-, Exploit-, Finder- und Bot-Module sowie XRay gelten auf fast allen Servern als Cheats. Dort kannst du dafür gesperrt werden. In der eigenen Welt oder auf einem Server, der es erlaubt, ist das kein Problem.
+- **Sperre möglich:** Combat-, Rage-, Movement-, Exploit-, Finder- und Bot-Module sowie XRay gelten auf fast allen Servern als Cheats. Dort kannst du dafür gesperrt werden. In der eigenen Welt oder auf einem Server, der es erlaubt, ist das kein Problem.
 - **Kein Verstecken:** Der Client versucht nicht, sich vor Anti-Cheat oder Screenshare-Kontrollen zu verbergen.
 - **Spielregeln beachten:** Bots und Auto-Module (Farmen, Verkaufen, Werben) sind auf vielen Servern eigens verboten.
 - **Grafik-Mods:** XRay, Waving Foliage und die Boden-Effekte brauchen die normale Grafik von Minecraft. Mit Sodium oder Iris ist der Client nicht getestet.
@@ -187,11 +233,11 @@ gradlew runClientGameTest  -> automatischer Test im Spiel
 | `ui/component`, `ui/setting` | Bausteine: Knöpfe, Schalter, Regler, Dropdown, Farbwähler, Dialoge |
 | `ui/clickgui`, `ui/hudeditor` | Das Menü und der HUD-Editor |
 | `mixin` | Die Eingriffe ins Spiel |
-| `tools/…` | Erzeugt Schrift und Symbole (`ui-atlas`), 3D-Modelle, Item- und Kartenbilder (`models`), Töne (`sounds`) und Umhänge (`capes`) neu |
+| `tools/…` | Erzeugt Schrift und Symbole (`ui-atlas`), 3D-Modelle, Item- und Kartenbilder (`models`), Töne (`sounds`), Umhänge (`capes`), Himmel (`skies`) und Musik (`music`) neu |
 
 Neues Modul: Klasse im passenden Ordner anlegen und in `Modules.java` zweimal eintragen (Feld und Liste). Karte, Einstellungen, Taste, Suche und Speichern kommen von selbst.
 
 ## Lizenzen
 
-- Logo, Symbole, Oberfläche, 3D-Modelle, Umhänge, Himmel und Töne sind eigene Arbeiten. Aus anderen Clients ist nichts kopiert.
+- Logo, Symbole, Oberfläche, 3D-Modelle, Umhänge, Himmel, Musik und Töne sind eigene Arbeiten. Aus anderen Clients ist nichts kopiert.
 - Schrift: **Geist** von Vercel, SIL Open Font License 1.1 (Text liegt in der Mod unter `assets/novaclient/textures/ui/GEIST-FONT-LICENSE.txt`).

@@ -50,4 +50,16 @@ public final class ScreenLook {
 				.color(tint, 1);
 		Passes.draw(FxPipelines.GRADE, main, uniforms.upload(), now.getColorTextureView(), shine.getColorTextureView());
 	}
+
+	/** @param seed changes the pattern of the lines */
+	public static void impact(float aberration, float rush, float flash, float zoom, float split, float lines, float seed, int tint) {
+		RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+		RenderTarget now = Passes.target("picture", main.width, main.height);
+		Passes.copy(main, now);
+		FxUniforms uniforms = new FxUniforms()
+				.vec4(aberration, rush, flash, zoom)
+				.vec4(split, lines, seed, (float) main.width / main.height)
+				.color(tint, 1);
+		Passes.draw(FxPipelines.IMPACT, main, uniforms.upload(), now.getColorTextureView());
+	}
 }

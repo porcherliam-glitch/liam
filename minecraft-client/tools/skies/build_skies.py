@@ -1,6 +1,6 @@
 """Paints the large sky pictures (panoramas that go all around). Everything is calculated, no photos are used.
 
-Usage: python build_skies.py [names...] [--width 4096]      (needs numpy and Pillow)
+Usage: python build_skies.py [names...] [--width 6144]      (needs numpy and Pillow)
 """
 import pathlib
 import sys
@@ -116,13 +116,15 @@ def draw_stars(picture, stars, width, height, veil=None, power=1.0):
     stretch = 1 / np.maximum(np.cos(lat), 0.05)
     for i in np.argsort(light):
         b = light[i] * power
-        r = 2 if b < 0.35 else 5 if b < 1.1 else 22
+        k = width / 4096
+        r = round((2 if b < 0.35 else 5 if b < 1.1 else 22) * max(k, 0.5)) + 1
         rx = int(min(width // 4, r * stretch[i])) + 1
         x0, y0 = int(px[i]), int(py[i])
         ys = np.arange(max(0, y0 - r), min(height, y0 + r + 1))
         xs = np.arange(x0 - rx, x0 + rx + 1)
         dx = (xs - px[i]) / stretch[i]
         dy = (ys - py[i])[:, None]
+        dx, dy = dx / k, dy / k
         d2 = dx[None, :] ** 2 + dy ** 2
         size = 0.55 + 0.35 * min(b, 1.5)
         glow = np.exp(-d2 / (2 * size * size)) * min(1.6, 0.25 + b * 1.6)
@@ -310,34 +312,78 @@ def north(p):
     return light, np.where(mirrored, stars * 0.25, stars)
 
 
+def heaps():
+    """Summer clouds as heaps of balls: (distance, [(longitude, height, radius, depth)]), the far ones first."""
+    random = np.random.default_rng(11)
+    clouds = []
+    for far, count, low, high, wide, tall in ((1.0, 15, 0.015, 0.05, 0.30, 0.10), (0.6, 9, 0.05, 0.13, 0.42, 0.20), (0.15, 6, 0.10, 0.26, 0.52, 0.34)):
+        for k in range(count):
+            middle = (k + random.uniform(-0.32, 0.32)) / count * 2 * np.pi - np.pi + far * 0.7
+            foot, width, height = random.uniform(low, high), wide * random.uniform(0.55, 1.15), tall * random.uniform(0.55, 1.1)
+            towers = [(random.uniform(-0.6, 0.6), random.uniform(0.5, 1.0), random.uniform(0.22, 0.42)) for _ in range(4)] + [(0, 0.45, 0.9)]
+            balls = []
+            for n in range(150):
+                x = random.uniform(-1, 1)
+                roof = max(size * np.exp(-((x - at) / spread) ** 2) for at, size, spread in towers) * (1 - x ** 4)
+                up = random.random() ** 0.75
+                radius = height * (0.10 + 0.20 * random.random() ** 2) * (1.15 - 0.45 * up) * (0.55 + 0.45 * (1 - x * x))
+                balls.append((middle + x * width, foot + max(0.0, roof * height * up - radius * 0.3), radius, random.uniform(-0.3, 0.3) * height))
+            clouds.append((far, foot, height, balls))
+    return clouds
+
+
+HEAPS = heaps()
+
+
 def summer(p):
-    """A bright day with towering white clouds."""
+    """A bright day with white clouds that pile up."""
     sun = unit(0.55, 0.62, -0.6)
     y = np.clip(p[1], 0, 1)
-    light = ramp(y ** 0.8, (0, rgb('cfeaff')), (0.18, rgb('8cc8f8')), (0.5, rgb('3f8fe6')), (1, rgb('1a56b8')))
+    light = ramp(y ** 0.8, (0, rgb('d6eeff')), (0.14, rgb('9fd2fb')), (0.45, rgb('4697ea')), (1, rgb('1a56b8')))
     toward = dot(p, sun)
-    y = p[1]
-    light = light + (np.exp(-(1 - toward) * 14) * 0.35 + np.exp(-(1 - toward) * 900) * 8)[..., None] * rgb('fff6dd')
-    flat = np.sqrt(p[0] ** 2 + p[2] ** 2) + 1e-6
-    ax, az = p[0] / flat, p[2] / flat
-    for k, (foot, tall, scale, far) in enumerate(((0.10, 0.46, 1.1, 0.35), (0.04, 0.36, 1.7, 0.15), (-0.02, 0.22, 2.6, 0.0))):
-        seed = 5.0 + 7 * k
-        where = (ax * 1.0, (y - foot) * 1.3, az * 1.0)
-        big = fbm((ax, az, np.full_like(ax, seed)), scale, 4, 0.5, seed)
-        top = foot + tall * np.clip(big * 1.9 + 0.22, 0, 1)
-        puffs = fbm(where, scale * 3.4, 8, 0.56, seed + 1, True) * 0.5 + fbm(where, scale * 9, 6, 0.6, seed + 2) * 0.35
-        body = (top - y) / 0.16 + puffs * 1.5
-        cover = soft(0.0, 0.22, body) * soft(foot - 0.10, foot + 0.02, y + puffs * 0.03)
-        ahead = tuple(where[i] + 0.035 * (sun[0], sun[1] * 1.6, sun[2])[i] for i in range(3))
-        puffs2 = fbm(ahead, scale * 3.4, 6, 0.56, seed + 1, True) * 0.5 + fbm(ahead, scale * 9, 4, 0.6, seed + 2) * 0.35
-        lit = np.clip(0.62 + (puffs - puffs2) * 2.6 + (y - foot) / tall * 0.35, 0, 1)
-        tone = ramp(lit, (0, rgb('7f9cc8')), (0.45, rgb('c3d6ee')), (0.8, rgb('ffffff')), (1, rgb('fffaf0')))
-        light = mix(light, mix(tone, rgb('a9d4fa'), np.full_like(y, far)), cover * 0.98)
-    wisps = cloud_deck(p, 0.25, 0.8, 33.0, -0.14) * soft(0.15, 0.5, p[1])
-    light = mix(light, rgb('ffffff'), np.clip(wisps * 1.3, 0, 0.5))
-    below = soft(0.02, -0.10, p[1])
-    light = mix(light, ramp(np.clip(-p[1], 0, 1), (0, rgb('d8ecfb')), (0.4, rgb('9cc6ec')), (1, rgb('5d97d6'))), below)
-    return light, np.zeros_like(y)
+    light = light + (np.exp(-(1 - toward) * 14) * 0.30 + np.exp(-(1 - toward) * 1500) * 7)[..., None] * rgb('fff6dd')
+    lat, lon = np.arcsin(np.clip(p[1], -1, 1)), np.arctan2(p[0], -p[2])
+    wisps = cloud_deck(p, 0.25, 0.8, 33.0, -0.10) * soft(0.20, 0.55, p[1])
+    light = mix(light, rgb('ffffff'), np.clip(wisps * 1.2, 0, 0.45))
+    if lat.max() > -0.05 and lat.min() < 0.75:
+        push = [fbm(p, 9, 6, 0.55, 71.0 + k) for k in range(2)]
+        fine = fbm(p, 42, 5, 0.6, 77.0)
+        across, upwards = lon[0], lat[:, 0]
+        for far, foot, height, balls in HEAPS:
+            depth, shade = np.full(lat.shape, -9, np.float32), np.zeros(lat.shape, np.float32)
+            cover = np.zeros(lat.shape, np.float32)
+            for middle, up, radius, lift in balls:
+                reach = radius * 1.5
+                rows = np.nonzero(np.abs(upwards - up) < reach)[0]
+                if not len(rows):
+                    continue
+                away = (across - middle + np.pi) % (2 * np.pi) - np.pi
+                columns = np.nonzero(np.abs(away) < reach * 1.15)[0]
+                spot = np.ix_(rows, columns)
+                dx = away[columns][None, :] + push[0][spot] * radius * 0.95
+                dy = (upwards[rows] - up)[:, None] + push[1][spot] * radius * 0.95
+                d = np.sqrt(dx * dx + dy * dy) / radius + fine[spot] * 0.30
+                here = soft(1.0, 0.80, d)
+                front = np.sqrt(np.clip(1 - d * d, 0, 1))
+                z = front * radius + lift
+                # The side of the ball that looks to the sun is bright.
+                side = np.sin(((np.arctan2(sun[0], -sun[2]) - middle) + np.pi) % (2 * np.pi) - np.pi)
+                tone = np.clip(0.52 + 0.34 * dy / radius + 0.24 * side * dx / radius + 0.16 * front + fine[spot] * 0.30, 0, 1)
+                new = z > depth[spot]
+                share = here * np.where(new, 1.0, np.clip(1 - cover[spot], 0, 1))
+                shade[spot] = shade[spot] * (1 - share) + tone * share
+                depth[spot] = np.where(new & (here > 0.5), z, depth[spot])
+                cover[spot] = np.maximum(cover[spot], here)
+            if cover.max() <= 0:
+                continue
+            high = np.clip((lat - foot) / height, 0, 1)
+            value = np.clip(shade * 1.18 - 0.26 + 0.34 * high, 0, 1)
+            tone = ramp(value, (0, rgb('6f8cbb')), (0.35, rgb('9db7db')), (0.62, rgb('e0ecfa')), (0.84, rgb('ffffff')), (1, rgb('fffdf6') * 1.5))
+            base = soft(foot - height * 0.10, foot + height * 0.03, lat + push[1] * height * 0.10)
+            light = mix(light, mix(tone, rgb('bfe0fb'), np.full(lat.shape, far * 0.55)), cover * base)
+    below = soft(0.03, -0.08, p[1])
+    light = mix(light, ramp(np.clip(-p[1], 0, 1), (0, rgb('dcf0fd')), (0.4, rgb('9cc6ec')), (1, rgb('5d97d6'))), below)
+    return light, np.zeros(p[1].shape)
 
 
 PICTURES = {
@@ -366,7 +412,7 @@ def build(name, width):
             veil[top:top + light.shape[0]] = seen
     if PICTURES[name][1]:
         seed, count, band, power = PICTURES[name][1]
-        draw_stars(picture, star_list(seed, int(count * (width / 4096) ** 1.2), band), width, height, veil, power)
+        draw_stars(picture, star_list(seed, int(count * (width / 4096) ** 0.7), band), width, height, veil, power)
     # Like a camera: bright places do not burn out at once.
     picture = np.clip(picture, 0, None)
     picture = picture * (2.51 * picture + 0.03) / (picture * (2.43 * picture + 0.59) + 0.14)
@@ -374,13 +420,13 @@ def build(name, width):
     # A little grain against visible steps in dark areas
     grain = np.random.default_rng(1).uniform(-0.5, 0.5, picture.shape[:2])[..., None]
     OUT.mkdir(parents=True, exist_ok=True)
-    target = OUT / (name + '.png')
-    Image.fromarray(np.clip(np.round(picture + grain), 0, 255).astype(np.uint8)).save(target, optimize=False, compress_level=9)
+    target = OUT / (name + '.jpg')
+    Image.fromarray(np.clip(np.round(picture + grain), 0, 255).astype(np.uint8)).save(target, quality=95, subsampling=0, optimize=True)
     print(f'{name}: {width} x {height}, {target.stat().st_size / 1e6:.1f} MB', flush=True)
 
 
 if __name__ == '__main__':
     words = sys.argv[1:]
-    size = int(words[words.index('--width') + 1]) if '--width' in words else 4096
+    size = int(words[words.index('--width') + 1]) if '--width' in words else 6144
     for key in [word for word in words if word in PICTURES] or PICTURES:
         build(key, size)

@@ -2,6 +2,9 @@ package de.novaclient.feature.movement;
 
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
+import de.novaclient.setting.BoolSetting;
+import de.novaclient.setting.ModeSetting;
+import de.novaclient.setting.NumberSetting;
 import de.novaclient.ui.component.Toasts;
 import de.novaclient.util.Hotbar;
 import net.minecraft.client.Minecraft;
@@ -9,6 +12,9 @@ import net.minecraft.world.item.Items;
 
 /** Jumps with a wind charge under the feet. */
 public final class WindHopModule extends Module {
+	private final ModeSetting way = mode("way", "Richtung", "Hoch", "Weit nach vorne", "Nach hinten weg");
+	private final BoolSetting jump = bool("jump", "Vorher springen", true);
+	private final NumberSetting wait = number("wait", "Kugel nach (Ticks)", 2, 1, 6, 1);
 	private int ticks;
 
 	public WindHopModule() {
@@ -33,11 +39,11 @@ public final class WindHopModule extends Module {
 			setEnabled(false);
 			return;
 		}
-		if (ticks == 0 && client.player.onGround()) {
+		if (jump.on() && ticks == 0 && client.player.onGround()) {
 			client.player.jumpFromGround();
 		}
-		if (++ticks == 2) {
-			Hotbar.useLooking(client, slot, client.player.getYRot(), 90);
+		if (++ticks >= wait.asInt()) {
+			Hotbar.useLooking(client, slot, client.player.getYRot() + (way.index() == 1 ? 180 : 0), way.index() == 0 ? 90 : 62);
 			setEnabled(false);
 		}
 	}

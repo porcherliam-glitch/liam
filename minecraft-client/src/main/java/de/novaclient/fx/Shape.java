@@ -24,5 +24,11 @@ public enum Shape {
 	/** Ring with a blurred inner side; param = radius. */
 	SHOCKWAVE,
 	/** Four corners around a target. */
-	BRACKETS
+	BRACKETS,
+	/** Cut through the air; param = how far it is from 0 to 1, aux = 0 light, 1 fire, 2 lightning, 3 ice, 4 shadow. */
+	SLASH,
+	/** Flames of energy around a body; aux = 0 energy, 1 fire, 2 lightning, 3 shadow. */
+	AURA,
+	/** Glowing cracks in the ground; param = how far they have grown from 0 to 1. */
+	CRACKS
 }

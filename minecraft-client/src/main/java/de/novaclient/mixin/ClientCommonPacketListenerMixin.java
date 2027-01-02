@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class ClientCommonPacketListenerMixin {
 	@Inject(method = "send", at = @At("HEAD"), cancellable = true)
 	private void nova$holdBack(Packet<?> packet, CallbackInfo info) {
-		if (Modules.FAKE_LAG.holds(packet)) {
+		if (Modules.BLINK.holds(packet) || Modules.FAKE_LAG.holds(packet)) {
 			info.cancel();
 		}
 	}

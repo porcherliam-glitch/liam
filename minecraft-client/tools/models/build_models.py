@@ -1438,9 +1438,266 @@ def blossom_sword():
     return model
 
 
+def tube_of(model, points, radii, color, tint, material, sides=9):
+    """A tube through some points; the radius runs along with it."""
+    line = smooth_line(points, 24)
+    radii = np.interp(np.linspace(0, 1, 24), np.linspace(0, 1, len(radii)), radii)
+    points, normals, faces, uv = tube(line, radii, sides)
+    model.add(points, normals, faces, color, tint, material, uv)
+
+
+def slab(model, outline, thick, color, tint, material, bevel=0.14, edge_color=None, center=None):
+    """A flat plate with a ground edge; the outline runs around it and must be seen whole from the center."""
+    outline = np.asarray(outline, float)
+    center = outline.mean(0) if center is None else np.asarray(center, float)
+    count = len(outline)
+    inner = outline + (center - outline) * bevel
+    for front in (1, -1):
+        z = thick * front * 0.5
+        ring = np.arange(count)
+        after = np.roll(ring, -1)
+        rim = np.concatenate([np.column_stack([outline, np.zeros(count)]), np.column_stack([inner, np.full(count, z)])])
+        faces = np.concatenate([np.stack([ring, after, after + count], 1), np.stack([ring, after + count, ring + count], 1)])
+        points = rim[faces].reshape(-1, 3)
+        normals = np.cross(points[1::3] - points[0::3], points[2::3] - points[0::3])
+        normals *= np.sign(normals[:, 2] * front)[:, None] + (normals[:, 2:3] == 0)
+        across = np.where(faces.ravel() < count, 0.0, 0.5)
+        uv = np.stack([across, (points[:, 1] - outline[:, 1].min()) / max(np.ptp(outline[:, 1]), 1e-6)], 1)
+        model.add(points, np.repeat(normals, 3, 0), np.arange(len(points)).reshape(-1, 3), edge_color if edge_color is not None else color, tint, BLADE, uv)
+        middle = np.concatenate([np.column_stack([inner, np.full(count, z)]), [[center[0], center[1], z]]])
+        faces = np.stack([ring, after, np.full(count, count)], 1)
+        uv = np.concatenate([np.full((count, 1), 0.55), (inner[:, 1:2] - outline[:, 1].min()) / max(np.ptp(outline[:, 1]), 1e-6)], 1)
+        uv = np.concatenate([uv, [[1.0, (center[1] - outline[:, 1].min()) / max(np.ptp(outline[:, 1]), 1e-6)]]])
+        model.add(middle, np.tile([0.0, 0.0, front], (count + 1, 1)), faces, color, tint, material, uv)
+
+
+def demon_sword():
+    """A black blade full of thorns, with embers under the surface and an eye that never closes."""
+    model = Model()
+    black, bone = (0.11, 0.08, 0.10), (0.60, 0.56, 0.58)
+    t = np.linspace(0, 1, 120)
+    shape = np.where(t < 0.80, 1 - 0.10 * t, (1 - 0.08) * (1 - np.clip((t - 0.80) / 0.20, 0, 1) ** 1.4))
+    thorn = lambda shift: 0.052 * np.clip(1 - np.mod(t * 5.0 + shift, 1) * 1.9, 0, 1) ** 1.5 * smoothstep(0.03, 0.10, t) * smoothstep(0.86, 0.74, t)
+    line = np.stack([0.020 * np.sin(t * np.pi * 2), 0.43 + 1.08 * t], 1)
+    blade(model, line, 0.076 * shape + thorn(0.0) + 0.001, 0.076 * shape + thorn(0.5) + 0.001, 0.044 * (1 - 0.5 * t), 0.40, black, 0.10, LAVA, bone, BLADE)
+    points, normals, faces, uv = tube(np.stack([t[::4] * 0, 0.42 + 1.12 * t[::4], t[::4] * 0], 1), 0.165 * np.sin(np.pi * np.clip(t[::4], 0.03, 0.97)) ** 0.6, 16)
+    model.add(points * (1, 1, 0.5), normals, faces, (1, 1, 1), 1, AURA, uv)
+    # Guard: two big horns and smaller ones below
+    for side in (-1, 1):
+        tube_of(model, [(side * 0.03, 0.375, 0), (side * 0.15, 0.335, 0), (side * 0.255, 0.400, 0), (side * 0.275, 0.540, 0)], (0.042, 0.038, 0.024, 0.002), (0.26, 0.20, 0.22), 0.06, SCALES, 12)
+        tube_of(model, [(side * 0.03, 0.350, 0), (side * 0.10, 0.285, 0), (side * 0.165, 0.290, 0)], (0.026, 0.018, 0.002), bone, 0, METAL)
+        for lean, high in ((0.060, 0.17), (0.105, 0.12)):
+            tube_of(model, [(side * lean, 0.385, 0), (side * (lean + 0.012), 0.385 + high * 0.6, 0.012), (side * (lean - 0.006), 0.385 + high, 0)], (0.018, 0.013, 0.001), bone, 0, METAL, 8)
+    turned(model, [(0.0, 0.305), (0.045, 0.312), (0.078, 0.360), (0.070, 0.415), (0.040, 0.450), (0.0, 0.456)], (0.20, 0.14, 0.17), 0.10, METAL, 0.72, 49, 22)
+    for front in (1, -1):
+        points, normals, faces, uv = ball((0, 0.378, front * 0.040), (0.046, 0.036, 0.024), 26, 15)
+        model.add(points, normals, faces, (1, 1, 1), 1, DRAGON_EYE, np.stack([points[:, 0] / 0.046, (points[:, 1] - 0.378) / 0.036], 1))
+        for lid, bow in ((1, 0.040), (-1, -0.036)):
+            tube_of(model, [(-0.058, 0.378, front * 0.036), (0, 0.378 + bow, front * 0.056), (0.058, 0.378, front * 0.036)], (0.004, 0.014, 0.004), (0.20, 0.14, 0.17), 0.05, METAL)
+    grip(model, 0.060, 0.320, 0.0375, (0.24, 0.13, 0.15), 0.20, SCALES)
+    for i in range(6):
+        a = i * TAU / 6
+        out = np.array((np.cos(a), 0, np.sin(a)))
+        tube_of(model, [out * 0.030 + (0, 0.070, 0), out * 0.062 + (0, 0.030, 0), out * 0.045 + (0, -0.035, 0), out * 0.004 + (0, -0.075, 0)], (0.014, 0.014, 0.010, 0.001), bone, 0, METAL, 8)
+    gem_ball(model, (0, 0.006, 0), 0.040, (1, 1, 1), 1, 7)
+    return model
+
+
+def buster_sword():
+    """A blade as wide as a door, with runes of light and a bandaged handle."""
+    model = Model()
+    iron, dark = (0.66, 0.70, 0.78), (0.16, 0.16, 0.20)
+    outline = [(-0.125, 0.42), (-0.135, 0.52), (-0.135, 1.34), (-0.130, 1.40), (0.135, 1.56), (0.145, 1.48), (0.145, 0.52), (0.135, 0.42)]
+    dense = []
+    for a, b in zip(outline, outline[1:] + outline[:1]):
+        dense += [tuple(np.asarray(a) + (np.asarray(b) - a) * k) for k in np.linspace(0, 1, 7)[:-1]]
+    slab(model, dense, 0.046, iron, 0, BLADE, 0.16, (0.92, 0.95, 1.0), (0.0, 0.96))
+    # A dark plate on both sides with bolts, and letters of light
+    for front in (1, -1):
+        z = front * 0.027
+        for x, y0, y1, width in ((0.0, 0.46, 0.66, 0.070), (0.0, 1.14, 1.22, 0.055)):
+            corners = [(x - width, y0, z), (x + width, y0, z), (x + width, y1, z), (x - width, y1, z)]
+            model.add(corners, [(0, 0, front)] * 4, [(0, 1, 2), (0, 2, 3)], dark, 0.15, METAL, np.array([(0, 0), (1, 0), (1, 1), (0, 1)], float))
+            for bx in (-0.8, 0.8):
+                for by in (0.12, 0.88):
+                    points, normals, faces, uv = ball((x + bx * width, y0 + (y1 - y0) * by, z), (0.0095, 0.0095, 0.007), 12, 8)
+                    model.add(points, normals, faces, GOLD, 0, METAL, uv)
+        signs = [[(-0.03, 0.72), (0.03, 0.76), (-0.03, 0.80)], [(0.03, 0.84), (-0.03, 0.84), (0.0, 0.90), (0.03, 0.84)], [(-0.03, 0.94), (0.0, 1.00), (0.03, 0.94)], [(0.0, 0.97), (0.0, 1.07)], [(-0.03, 1.04), (0.03, 1.04)]]
+        for sign in signs:
+            line = np.array([np.asarray(a) + (np.asarray(b) - a) * k for a, b in zip(sign, sign[1:]) for k in np.linspace(0, 1, 6)])
+            points, normals, faces, uv = tube(np.column_stack([line, np.full(len(line), front * 0.026)]), np.full(len(line), 0.0062), 8)
+            model.add(points, normals, faces, (1, 1, 1), 1, LIGHT, uv)
+    # Guard: a heavy bar with caps
+    for side in (-1, 1):
+        points, normals, faces, uv = tube(np.array([(side * x, 0.385, 0) for x in np.linspace(0, 0.20, 8)]), np.full(8, 0.034), 6)
+        model.add(points * (1, 1, 1), normals, faces, dark, 0.15, METAL, uv)
+        points, normals, faces, uv = ball((side * 0.205, 0.385, 0), (0.030, 0.045, 0.045), 20, 13)
+        model.add(points, normals, faces, GOLD, 0, METAL, uv)
+    turned(model, [(0.0, 0.330), (0.050, 0.336), (0.062, 0.360), (0.062, 0.412), (0.050, 0.436), (0.0, 0.440)], dark, 0.15, METAL, 0.8, 49, 18)
+    for front in (1, -1):
+        gem_ball(model, (0, 0.386, front * 0.046), 0.030, (1, 1, 1), 1)
+    grip(model, 0.030, 0.340, 0.0400, (0.93, 0.90, 0.86), 0, WRAP)
+    # Loose ends of the bandage
+    for shift, far in ((0.01, 0.13), (-0.012, 0.09)):
+        line = smooth_line([(0.038, 0.060, shift), (0.075, 0.020, shift * 2), (0.070 + far * 0.3, -0.060, shift * 3), (0.060 + far, -0.150, shift * 5)], 22)
+        left, right = line + (0, 0, 0.014), line - (0, 0, 0.014)
+        for hint in (1, -1):
+            strip(model, left, right, np.array((hint, hint * 0.3, 0.0)), (0.93, 0.90, 0.86), 0, ROPE, 0.0, 1.0)
+    turned(model, [(0.0, -0.030), (0.034, -0.026), (0.050, -0.004), (0.048, 0.024), (0.036, 0.036)], GOLD, 0, METAL, 0.9, 6)
+    return model
+
+
+def angel_sword():
+    """A bright blade between two wings, with a ring of light around it."""
+    model = Model()
+    t = np.linspace(0, 1, 60)
+    # Slim at the guard, wider in the upper third, a long tip
+    half = (0.044 + 0.026 * np.exp(-((t - 0.62) / 0.20) ** 2)) * np.sqrt(np.clip(1 - np.clip((t - 0.66) / 0.34, 0, 1) ** 1.7, 0, 1))
+    blade(model, np.stack([t * 0, 0.45 + 1.06 * t], 1), half + 0.0005, half + 0.0005, 0.030 * (1 - 0.5 * t), 0.44, (0.97, 0.97, 1.0), 0.06, BLADE, (1.0, 0.95, 0.82), None, 2)
+    for front in (1, -1):
+        points, normals, faces, uv = tube(np.stack([t * 0, 0.46 + 0.80 * t, np.full(60, front * 0.0125)], 1), 0.0075 * np.sin(np.pi * np.clip(t, 0.02, 0.98)) ** 0.5, 8)
+        model.add(points, normals, faces, (1, 1, 1), 1, LIGHT, uv)
+    points, normals, faces, uv = tube(np.stack([t * 0, 0.42 + 1.14 * t, t * 0], 1), 0.135 * np.sin(np.pi * np.clip(t, 0.03, 0.97)) ** 0.6, 16)
+    model.add(points * (1, 1, 0.5), normals, faces, (1, 1, 1), 1, AURA, uv)
+    # Wings as the guard
+    wing = feather_wing()
+    for part, side in ((wing, 1), (wing.mirrored(), -1)):
+        for points, normals, faces, color, tint, material, uv, extra in part.parts:
+            points = points * (0.245, 0.245, 0.14)
+            spin = lambda v: rotate(v, 2, side * 0.18)
+            model.add(spin(points) + (side * 0.020, 0.375, 0), spin(normals), faces, np.clip(color * 1.05, 0, 1), tint * 0.25, material, uv, extra)
+    # Halo around the blade
+    points, normals, faces, uv = torus(0.120, 0.0085, 0, 73, 10)
+    turn = lambda v: rotate(rotate(v, 0, 0.30), 2, 0.12)
+    model.add(turn(points) + (0, 0.620, 0), turn(normals), faces, (1.0, 0.94, 0.70), 0.45, LIGHT, uv)
+    turned(model, [(0.0, 0.318), (0.036, 0.324), (0.058, 0.352), (0.060, 0.392), (0.044, 0.436), (0.022, 0.470), (0.0, 0.474)], GOLD, 0, METAL, 0.72, 49, 26)
+    for front in (1, -1):
+        gem_ball(model, (0, 0.376, front * 0.038), 0.034, (1, 1, 1), 1)
+        points, normals, faces, uv = torus(0.038, 0.0062, 0, 33, 9)
+        flat = lambda v: rotate(v, 0, np.pi / 2)
+        model.add(flat(points) + (0, 0.376, front * 0.040), flat(normals), faces, GOLD, 0, METAL, uv)
+    grip(model, 0.070, 0.325, 0.0320, (0.98, 0.97, 0.95), 0.10, VELVET)
+    spiral = np.linspace(0, 1, 120)
+    a = spiral * TAU * 5
+    points, normals, faces, uv = tube(np.stack([np.cos(a) * 0.0345, 0.078 + spiral * 0.235, np.sin(a) * 0.0345 * 0.72], 1), np.full(120, 0.0042), 6)
+    model.add(points, normals, faces, GOLD, 0, METAL, uv)
+    turned(model, [(0.0, 0.010), (0.026, 0.014), (0.040, 0.036), (0.036, 0.062), (0.030, 0.076)], GOLD, 0, METAL, 0.85, 41, 18)
+    points, normals, faces, uv = ball((0, -0.012, 0), 0.034, 24, 16)
+    model.add(points, normals, faces, (1.0, 0.97, 0.94), 0, PEARL, uv)
+    return model
+
+
+def storm_blade():
+    """A bolt of lightning held by broken plates."""
+    model = Model()
+    bolt = [(0.0, 0.42), (-0.055, 0.66), (0.030, 0.68), (-0.030, 0.96), (0.062, 0.97), (0.0, 1.22), (0.060, 1.24), (0.045, 1.54)]
+    # The bolt itself is a zigzag with sharp corners: every piece has its own straight line
+    for a, b in zip(bolt, bolt[1:]):
+        line = np.linspace(np.asarray(a), np.asarray(b), 8)
+        share = (line[:, 1] - 0.42) / 1.12
+        points, normals, faces, uv = tube(np.column_stack([line, line[:, 0] * 0]), 0.030 * (1 - 0.70 * share), 10)
+        model.add(points, normals, faces, (1, 1, 1), 1, PLASMA, uv)
+    rng = np.random.default_rng(21)
+    for i in range(7):
+        y = 0.52 + i * 0.14
+        x = np.interp(y, [q[1] for q in bolt], [q[0] for q in bolt])
+        side = 1 if i % 2 else -1
+        line = [(x, y)]
+        for k in range(3):
+            line.append((line[-1][0] + side * rng.uniform(0.018, 0.045), line[-1][1] + rng.uniform(0.01, 0.055)))
+        line = np.array([np.asarray(a) + (np.asarray(b) - a) * k for a, b in zip(line, line[1:]) for k in np.linspace(0, 1, 5)])
+        points, normals, faces, uv = tube(np.column_stack([line, np.linspace(0, rng.uniform(-0.05, 0.05), len(line))]), np.linspace(0.0085, 0.0010, len(line)), 7)
+        model.add(points, normals, faces, (1, 1, 1), 1, LIGHT, uv)
+    t = np.linspace(0, 1, 30)
+    points, normals, faces, uv = tube(np.stack([0.02 * np.sin(t * 9), 0.40 + 1.18 * t, t * 0], 1), 0.155 * np.sin(np.pi * np.clip(t, 0.03, 0.97)) ** 0.6, 16)
+    model.add(points * (1, 1, 0.55), normals, faces, (1, 1, 1), 1, AURA, uv)
+    # Plates of dark metal float on both sides of it
+    steel = (0.30, 0.34, 0.44)
+    for side in (-1, 1):
+        for y, height, far, width in ((0.50, 0.24, 0.088, 0.034), (0.78, 0.22, 0.086, 0.031), (1.04, 0.18, 0.082, 0.026), (1.25, 0.13, 0.078, 0.020)):
+            x = side * far
+            slab(model, [(x - side * width * 0.7, y), (x + side * width * 0.8, y + height * 0.22), (x + side * width, y + height * 0.62), (x - side * width * 0.1, y + height), (x - side * width * 0.9, y + height * 0.60)],
+                 0.028, steel, 0.12, METAL, 0.24, (0.72, 0.78, 0.90))
+    # Guard: a claw that holds the bolt
+    for side in (-1, 1):
+        tube_of(model, [(side * 0.02, 0.350, 0), (side * 0.11, 0.330, 0), (side * 0.175, 0.385, 0), (side * 0.150, 0.480, 0)], (0.030, 0.027, 0.019, 0.002), steel, 0.12, METAL, 10)
+        tube_of(model, [(side * 0.02, 0.345, 0), (side * 0.13, 0.270, 0), (side * 0.215, 0.290, 0)], (0.022, 0.016, 0.001), steel, 0.12, METAL, 9)
+    for front in (1, -1):
+        tube_of(model, [(0, 0.350, front * 0.02), (0, 0.370, front * 0.070), (0, 0.450, front * 0.055)], (0.022, 0.018, 0.001), steel, 0.12, METAL, 9)
+    turned(model, [(0.0, 0.308), (0.040, 0.314), (0.060, 0.345), (0.055, 0.384), (0.032, 0.408), (0.0, 0.412)], steel, 0.12, METAL, 0.8, 49, 20)
+    for y in (0.325, 0.398):
+        points, normals, faces, uv = torus(0.050 if y < 0.35 else 0.042, 0.0048, y, 41, 8)
+        model.add(points * (1, 1, 0.8), normals, faces, (1, 1, 1), 1, LIGHT, uv)
+    grip(model, 0.060, 0.320, 0.0330, (0.15, 0.17, 0.24), 0.15, CANDY)
+    for y in np.linspace(0.085, 0.295, 6):
+        points, normals, faces, uv = torus(0.0345, 0.0062, y, 33, 8)
+        model.add(points * (1, 1, 0.76), normals, faces, steel, 0.12, METAL, uv)
+    turned(model, [(0.024, 0.066), (0.040, 0.050), (0.040, 0.030), (0.020, 0.014), (0.0, 0.010)], steel, 0.12, METAL, 0.85, 41, 14)
+    gem_ball(model, (0, -0.014, 0), 0.034, (1, 1, 1), 1, 6)
+    return model
+
+
+def war_axe():
+    """A double axe with burning edges."""
+    model = Model()
+    line = smooth_line([(0.0, -0.06, 0), (0.008, 0.40, 0), (-0.006, 0.85, 0), (0.0, 1.40, 0)], 46)
+    points, normals, faces, uv = tube(line, 0.0285 * (1 + 0.07 * np.sin(np.linspace(0, 8 * np.pi, 46))), 14)
+    model.add(points, normals, faces, (0.34, 0.22, 0.16), 0, CANDY, uv)
+    metal, edge = (0.28, 0.27, 0.33), (0.90, 0.93, 1.0)
+    for side in (-1, 1):
+        # One half of the head: narrow at the shaft, a wide bow outside
+        a = np.linspace(-1.0, 1.0, 26)
+        bow = np.stack([side * (0.110 + 0.235 * np.cos(a * 0.92)), 1.16 + 0.315 * np.sin(a * 1.15)], 1)
+        top = np.array([(side * 0.150, 1.300), (side * 0.085, 1.235), (side * 0.030, 1.225)])
+        low = np.array([(side * 0.030, 1.085), (side * 0.085, 1.075), (side * 0.150, 1.015)])
+        slab(model, np.concatenate([bow, top, low]), 0.058, metal, 0.10, METAL, 0.17, edge, (side * 0.155, 1.16))
+        for front in (1, -1):
+            inner = np.stack([side * (0.085 + 0.190 * np.cos(a * 0.92)), 1.16 + 0.235 * np.sin(a * 1.15), np.full(26, front * 0.030)], 1)
+            points, normals, faces, uv = tube(inner, 0.0062 * np.ones(26), 7)
+            model.add(points, normals, faces, (1, 1, 1), 1, LIGHT, uv)
+            gem_ball(model, (side * 0.125, 1.16, front * 0.026), 0.024, (1, 1, 1), 1)
+            for k in (-1, 1):
+                tube_of(model, [(side * 0.150, 1.16 + k * 0.030, front * 0.030), (side * 0.200, 1.16 + k * 0.075, front * 0.030), (side * 0.185, 1.16 + k * 0.130, front * 0.029)], (0.007, 0.006, 0.001), GOLD, 0, METAL, 7)
+    turned(model, [(0.0, 1.030), (0.040, 1.036), (0.052, 1.070), (0.046, 1.160), (0.052, 1.250), (0.040, 1.284), (0.0, 1.290)], metal, 0.10, METAL, 1, 49, 24)
+    for y in (1.055, 1.265, 0.475, 0.075):
+        points, normals, faces, uv = torus(0.050 if y > 1 else 0.034, 0.0085, y, 41, 9)
+        model.add(points, normals, faces, GOLD, 0, METAL, uv)
+    tube_of(model, [(0, 1.27, 0), (0, 1.42, 0), (0, 1.56, 0)], (0.032, 0.022, 0.001), edge, 0, METAL, 6)
+    grip(model, 0.090, 0.460, 0.0350, (0.40, 0.16, 0.14), 0.15, WRAP, 16, 1.0)
+    turned(model, [(0.0, -0.105), (0.020, -0.095), (0.042, -0.065), (0.040, -0.030), (0.028, -0.014)], metal, 0.10, METAL, 1, 41, 16)
+    gem_ball(model, (0, -0.110, 0), 0.026, (1, 1, 1), 1)
+    return model
+
+
+def twin_blade():
+    """Two curved blades on one handle."""
+    model = Model()
+    t = np.linspace(0, 1, 50)
+    tip = np.clip((t - 0.90) / 0.10, 0, 1)
+    edge, back = 0.056 * (1 - 0.15 * t + 0.30 * t ** 3) * (1 - tip ** 1.6), 0.028 * (1 - 0.2 * t) * (1 - tip ** 2.4 * 0.95)
+    for way in (1, -1):
+        part = Model()
+        blade(part, np.stack([0.190 * t ** 2, 0.345 + 0.80 * t], 1), back + 0.001, edge + 0.001, 0.024 * (1 - 0.4 * t), 0.46, (0.20, 0.20, 0.26), 0.10, LAVA, STEEL, BLADE, 1)
+        turned(part, [(0.0, 0.265), (0.040, 0.272), (0.056, 0.300), (0.050, 0.345), (0.030, 0.372), (0.0, 0.376)], GOLD, 0, METAL, 0.66, 49, 20)
+        for front in (1, -1):
+            gem_ball(part, (0, 0.316, front * 0.032), 0.028, (1, 1, 1), 1)
+        for side in (-1, 1):
+            tube_of(part, [(side * 0.03, 0.305, 0), (side * 0.095, 0.300, 0), (side * 0.140, 0.345 + 0.03 * side, 0), (side * 0.130, 0.420, 0)], (0.020, 0.018, 0.012, 0.001), GOLD, 0, METAL, 9)
+        spin = (lambda v: v) if way == 1 else (lambda v: v * (-1, -1, 1))
+        for points, normals, faces, color, tint, material, uv, extra in part.parts:
+            # The middle of the handle is where the hand holds it.
+            model.add(spin(points) + (0, 0.215, 0), spin(normals), faces, color, tint, material, uv, extra)
+    grip(model, -0.060, 0.490, 0.0340, (0.15, 0.14, 0.19), 0.20, WRAP)
+    for y in (0.085, 0.345):
+        points, normals, faces, uv = torus(0.0385, 0.0060, y, 37, 8)
+        model.add(points * (1, 1, 0.76), normals, faces, (1, 1, 1), 1, LIGHT, uv)
+    return model
+
+
 MODELS = {shape.__name__: shape for shape in (heart, star, crystal, snowflake, petal, bubble, cube, ghost, flame, planet, planet_ring, feather_wing, dragon_wing,
                                              crown, horns, cat_ears, halo, straw_hat, wizard_hat,
-                                             katana, royal_sword, nova_blade, dragon_sword, ice_sword, laser_sword, scythe, blossom_sword, orbit_ring, coin, fire)}
+                                             katana, royal_sword, nova_blade, dragon_sword, ice_sword, laser_sword, scythe, blossom_sword,
+                                             demon_sword, buster_sword, angel_sword, storm_blade, war_axe, twin_blade, orbit_ring, coin, fire)}
 MODELS['heart_small'] = lambda: heart(29, 6)
 MODELS['star_small'] = lambda: star(3, 6)
 MODELS['bubble_small'] = lambda: bubble(17, 10)

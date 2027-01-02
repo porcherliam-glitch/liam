@@ -36,6 +36,7 @@ public final class AutoCrystalModule extends TargetingModule implements WorldEff
 	private final NumberSetting placeDelay = number("place_delay", "Pause beim Setzen (Ticks)", 1, 0, 10, 1);
 	private final NumberSetting breakDelay = number("break_delay", "Pause beim Zerstören (Ticks)", 1, 0, 10, 1);
 	private final NumberSetting finish = number("finish", "Gegner unter Leben: auch kleiner Schaden", 6, 0, 20, 1);
+	private final NumberSetting perTick = number("per_tick", "Kristalle pro Tick", 1, 1, 6, 1);
 	private final BoolSetting obsidian = bool("obsidian", "Obsidian selbst setzen", false);
 	private final BoolSetting turn = bool("turn", "Für den Server hinschauen", true);
 	private final BoolSetting eating = bool("eating", "Pause beim Essen", true);
@@ -46,6 +47,7 @@ public final class AutoCrystalModule extends TargetingModule implements WorldEff
 	private int shown;
 	private int placeWait;
 	private int breakWait;
+	private int obsidianWait;
 
 	public AutoCrystalModule() {
 		super("auto_crystal", "AutoCrystal", Category.COMBAT, "Setzt Endkristalle neben Gegner und sprengt sie.");
@@ -56,6 +58,7 @@ public final class AutoCrystalModule extends TargetingModule implements WorldEff
 		placeWait--;
 		shown--;
 		breakWait--;
+		obsidianWait--;
 		if (client.screen != null || eating.on() && client.player.isUsingItem()) {
 			return;
 		}
@@ -65,10 +68,18 @@ public final class AutoCrystalModule extends TargetingModule implements WorldEff
 		}
 		if (breakWait <= 0 && blowUp(client, target)) {
 			breakWait = breakDelay.asInt();
-			return;
+			if (perTick.asInt() == 1) {
+				return;
+			}
 		}
-		if (placeWait <= 0 && place(client, target)) {
-			placeWait = placeDelay.asInt();
+		if (placeWait <= 0) {
+			boolean placed = false;
+			for (int i = 0; i < perTick.asInt() && place(client, target); i++) {
+				placed = true;
+			}
+			if (placed) {
+				placeWait = placeDelay.asInt();
+			}
 		}
 	}
 
@@ -78,16 +89,19 @@ public final class AutoCrystalModule extends TargetingModule implements WorldEff
 	}
 
 	private boolean blowUp(Minecraft client, LivingEntity target) {
+		int blown = 0;
 		for (Entity entity : client.level.entitiesForRendering()) {
 			if (entity instanceof EndCrystal crystal && crystal.isAlive() && Targets.reachDistance(client.player, crystal) <= range.get()
 					&& isWorthIt(client, target, crystal.position())) {
 				look(client, crystal.getBoundingBox().getCenter());
 				client.gameMode.attack(client.player, crystal);
 				client.player.swing(InteractionHand.MAIN_HAND);
-				return true;
+				if (++blown >= perTick.asInt()) {
+					return true;
+				}
 			}
 		}
-		return false;
+		return blown > 0;
 	}
 
 	private boolean place(Minecraft client, LivingEntity target) {
@@ -100,7 +114,7 @@ public final class AutoCrystalModule extends TargetingModule implements WorldEff
 		double bestDamage = 0;
 		BlockPos center = target.blockPosition();
 		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-4, -3, -4), center.offset(4, 2, 4))) {
-			if (!canPlace(client, pos) || client.player.getEyePosition().distanceTo(Vec3.atCenterOf(pos)) > range.get()) {
+			if (pos.equals(last) && shown == 12 || !canPlace(client, pos) || client.player.getEyePosition().distanceTo(Vec3.atCenterOf(pos)) > range.get()) {
 				continue;
 			}
 			Vec3 crystal = Vec3.atBottomCenterOf(pos.above());
@@ -111,7 +125,11 @@ public final class AutoCrystalModule extends TargetingModule implements WorldEff
 			}
 		}
 		if (best == null) {
-			return obsidian.on() && placeObsidian(client, target);
+			if (!obsidian.on() || obsidianWait > 0 || !placeObsidian(client, target)) {
+				return false;
+			}
+			obsidianWait = 12;
+			return true;
 		}
 		last = best;
 		shown = 12;

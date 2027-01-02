@@ -10,6 +10,6 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class DeltaTrackerTimerMixin {
 	@ModifyExpressionValue(method = "advanceGameTime", at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/floats/FloatUnaryOperator;apply(F)F"))
 	private float nova$timer(float millisPerTick) {
-		return millisPerTick / Modules.TIMER.factor();
+		return millisPerTick / (Modules.TIMER.factor() * Modules.TICK_SHIFT.factor());
 	}
 }

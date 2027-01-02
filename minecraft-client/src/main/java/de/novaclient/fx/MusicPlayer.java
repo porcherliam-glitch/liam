@@ -1,6 +1,7 @@
 package de.novaclient.fx;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -9,6 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -24,17 +26,40 @@ import net.minecraft.client.sounds.SoundBufferLibrary;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 
-/** Plays songs (.ogg) out of a folder and knows the lines of their texts (.lrc with the same name). */
+/** Plays the songs of the client and songs (.ogg) out of a folder, and knows the lines of their texts (.lrc with the same name). */
 public final class MusicPlayer {
 	private static final Pattern TIME = Pattern.compile("\\[(\\d+):(\\d+(?:\\.\\d+)?)]");
 
+	/** The songs that come with the client. */
+	public enum Included {
+		NEON_DRIVE("Neon Drive"), NIGHT_RAIN("Night Rain"), STARDUST("Stardust"), PHANTOM("Phantom"), MORNING_FOREST("Morning Forest"), LAST_BOSS("Last Boss");
+
+		private final String title;
+
+		Included(String title) {
+			this.title = title;
+		}
+
+		public String title() {
+			return title;
+		}
+	}
+
+	/** @param file null for a song of the client */
+	private record Track(String title, Path file, Included included) {
+		private InputStream open() throws IOException {
+			return file != null ? Files.newInputStream(file)
+					: Minecraft.getInstance().getResourceManager().open(NovaClient.id("music/" + included.name().toLowerCase(Locale.ROOT) + ".ogg"));
+		}
+	}
+
 	/** The game asks the sound for its data, which comes from the file instead of the resources. */
 	private static final class Song extends AbstractSoundInstance implements FabricSoundInstance {
-		private final Path file;
+		private final Track track;
 
-		private Song(Path file, float volume) {
+		private Song(Track track, float volume) {
 			super(NovaClient.id("music"), SoundSource.MASTER, SoundInstance.createUnseededRandom());
-			this.file = file;
+			this.track = track;
 			this.volume = volume;
 			this.relative = true;
 			this.attenuation = Attenuation.NONE;
@@ -43,14 +68,15 @@ public final class MusicPlayer {
 		@Override
 		public CompletableFuture<AudioStream> getAudioStream(SoundBufferLibrary loader, Identifier id, boolean repeat) {
 			try {
-				return CompletableFuture.completedFuture(new JOrbisAudioStream(Files.newInputStream(file)));
+				return CompletableFuture.completedFuture(new JOrbisAudioStream(track.open()));
 			} catch (IOException exception) {
 				return CompletableFuture.failedFuture(exception);
 			}
 		}
 	}
 
-	private static List<Path> songs = List.of();
+	private static List<Track> songs = List.of();
+	private static int source;
 	private static int index;
 	private static Song playing;
 	private static long started;
@@ -63,18 +89,52 @@ public final class MusicPlayer {
 		return Minecraft.getInstance().gameDirectory.toPath().resolve("config/novaclient/music");
 	}
 
+	/** @param kind 0 for all songs, 1 only for those of the client, 2 only for the ones in the folder */
+	public static void source(int kind) {
+		source = kind;
+	}
+
 	/** Looks for songs. Returns how many there are. */
 	public static int scan() {
-		try {
-			Files.createDirectories(folder());
-			try (Stream<Path> files = Files.list(folder())) {
-				songs = files.filter(file -> file.toString().toLowerCase(Locale.ROOT).endsWith(".ogg")).sorted().toList();
+		List<Track> found = new ArrayList<>();
+		if (source != 1) {
+			try {
+				Files.createDirectories(folder());
+				try (Stream<Path> files = Files.list(folder())) {
+					files.filter(file -> file.toString().toLowerCase(Locale.ROOT).endsWith(".ogg")).sorted().forEach(file -> {
+						String name = file.getFileName().toString();
+						found.add(new Track(name.substring(0, name.length() - 4), file, null));
+					});
+				}
+			} catch (IOException exception) {
+				NovaClient.LOGGER.warn("Could not read the music folder", exception);
 			}
-		} catch (IOException exception) {
-			NovaClient.LOGGER.warn("Could not read the music folder", exception);
-			songs = List.of();
 		}
+		if (source != 2) {
+			for (Included song : Included.values()) {
+				found.add(new Track(song.title, null, song));
+			}
+		}
+		songs = found;
 		return songs.size();
+	}
+
+	/** Plays a certain song. */
+	public static boolean play(String title, float volume) {
+		stop();
+		scan();
+		for (int i = 0; i < songs.size(); i++) {
+			if (songs.get(i).title.equals(title)) {
+				index = i;
+				return play(0, volume);
+			}
+		}
+		return false;
+	}
+
+	/** Any other song. */
+	public static boolean shuffle(float volume) {
+		return play(songs.size() < 2 ? 1 : ThreadLocalRandom.current().nextInt(1, songs.size()), volume);
 	}
 
 	/** @param step 0 for the same song again, 1 for the next one, -1 for the one before */
@@ -84,9 +144,9 @@ public final class MusicPlayer {
 			return false;
 		}
 		index = Math.floorMod(index + step, songs.size());
-		Path file = songs.get(index);
-		lines = readLines(file);
-		playing = new Song(file, volume);
+		Track track = songs.get(index);
+		lines = track.file == null ? Map.of() : readLines(track.file);
+		playing = new Song(track, volume);
 		started = System.nanoTime();
 		Minecraft.getInstance().getSoundManager().play(playing);
 		return true;
@@ -116,8 +176,7 @@ public final class MusicPlayer {
 		if (playing == null) {
 			return "";
 		}
-		String name = playing.file.getFileName().toString();
-		return name.substring(0, name.length() - 4);
+		return playing.track.title;
 	}
 
 	/** The line of the text that belongs to this moment, or an empty text. */

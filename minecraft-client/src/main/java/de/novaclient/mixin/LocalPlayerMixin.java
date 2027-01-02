@@ -6,8 +6,11 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import de.novaclient.Modules;
 import de.novaclient.util.Rotations;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.HitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -29,6 +32,18 @@ abstract class LocalPlayerMixin {
 			at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/EntitySelector;CAN_BE_PICKED:Ljava/util/function/Predicate;"))
 	private static Predicate<Entity> nova$lookThrough(Predicate<Entity> original) {
 		return Modules.IGNORE_ENTITY.isEnabled() ? original.and(entity -> !Modules.IGNORE_ENTITY.ignores(entity)) : original;
+	}
+
+	@ModifyReturnValue(method = "raycastHitResult", at = @At("RETURN"))
+	private HitResult nova$hitThroughWebs(HitResult found, float partialTick) {
+		return Modules.WEB_HIT.change((LocalPlayer) (Object) this, found, partialTick);
+	}
+
+	@Inject(method = "swing", at = @At("HEAD"))
+	private void nova$swing(InteractionHand hand, CallbackInfo info) {
+		if (hand == InteractionHand.MAIN_HAND) {
+			Modules.SLOW_SWING.onSwing(Minecraft.getInstance());
+		}
 	}
 
 	// Modules may look somewhere else for the server only.

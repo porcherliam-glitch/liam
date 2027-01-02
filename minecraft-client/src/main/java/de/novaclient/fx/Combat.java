@@ -30,6 +30,10 @@ public final class Combat {
 				&& client.player.getAttackStrengthScale(0.5F) > 0.9F;
 		Modules.HIT_PARTICLES.onHit(living, critical);
 		Modules.HIT_SOUNDS.onHit(critical);
+		Modules.SLASH_FX.onHit(living, critical);
+		Modules.SWORD_ORBIT.onHit(living);
+		Modules.POWER_AURA.onHit();
+		Modules.HIT_IMPACT.onHit(critical);
 	}
 
 	/** A module fights against this creature, even if it has not hit it yet. */
@@ -55,6 +59,7 @@ public final class Combat {
 				iterator.remove();
 				Modules.KILL_EFFECT.onKill(target);
 				Modules.HIT_SOUNDS.onKill();
+				Modules.HIT_IMPACT.onKill();
 			} else if (entry.getValue() <= 1 || target.isRemoved() || target.level() != client.level) {
 				iterator.remove();
 			} else {

@@ -8,4 +8,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface MultiPlayerGameModeAccessor {
 	@Accessor("destroyDelay")
 	void nova$setDestroyDelay(int ticks);
+
+	@Accessor("destroyDelay")
+	int nova$destroyDelay();
 }

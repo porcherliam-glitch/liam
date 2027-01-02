@@ -36,8 +36,8 @@ abstract class KeyboardInputMixin extends ClientInput {
 					nova$held(client.options.keyDown),
 					nova$held(client.options.keyLeft),
 					nova$held(client.options.keyRight),
-					nova$held(client.options.keyJump),
-					false,
+					Modules.INVENTORY_MOVE.jumps() && nova$held(client.options.keyJump),
+					Modules.INVENTORY_MOVE.sneaks() && nova$held(client.options.keyShift),
 					nova$held(client.options.keySprint)));
 		} else if (walker != null) {
 			keyPresses = walker;
@@ -46,8 +46,8 @@ abstract class KeyboardInputMixin extends ClientInput {
 			apply(new Input(false, keyPresses.backward() || Modules.W_TAP.goesBack(), keyPresses.left(), keyPresses.right(), keyPresses.jump(),
 					keyPresses.shift(), false));
 		} else if (Modules.NULL_MOVE.isEnabled() && client.screen == null) {
-			int sideways = Modules.NULL_MOVE.winner(nova$key(client.options.keyLeft), nova$key(client.options.keyRight));
-			int ahead = Modules.NULL_MOVE.winner(nova$key(client.options.keyUp), nova$key(client.options.keyDown));
+			int sideways = Modules.NULL_MOVE.winner(nova$key(client.options.keyLeft), nova$key(client.options.keyRight), false);
+			int ahead = Modules.NULL_MOVE.winner(nova$key(client.options.keyUp), nova$key(client.options.keyDown), true);
 			if (sideways != 0 || ahead != 0) {
 				apply(new Input(ahead == 0 ? keyPresses.forward() : ahead > 0, ahead == 0 ? keyPresses.backward() : ahead < 0,
 						sideways == 0 ? keyPresses.left() : sideways > 0, sideways == 0 ? keyPresses.right() : sideways < 0, keyPresses.jump(), keyPresses.shift(),

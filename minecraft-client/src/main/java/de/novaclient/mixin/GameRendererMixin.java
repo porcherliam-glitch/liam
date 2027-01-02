@@ -3,6 +3,7 @@ package de.novaclient.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import de.novaclient.Modules;
 import de.novaclient.fx.Fx;
 import de.novaclient.fx.HeldItems;
@@ -75,6 +76,15 @@ abstract class GameRendererMixin {
 	private void nova$noHurtShake(PoseStack pose, float partialTick, CallbackInfo info) {
 		if (Modules.REMOVALS.hurtShake()) {
 			info.cancel();
+		}
+	}
+
+	/** The view leans with slow, heavy hits. */
+	@Inject(method = "bobHurt", at = @At("HEAD"))
+	private void nova$leanWithHit(PoseStack pose, float partialTick, CallbackInfo info) {
+		float lean = Modules.SLOW_SWING.lean();
+		if (lean != 0) {
+			pose.mulPose(Axis.ZP.rotationDegrees(lean));
 		}
 	}
 }

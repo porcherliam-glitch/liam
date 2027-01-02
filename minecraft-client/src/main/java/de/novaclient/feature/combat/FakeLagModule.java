@@ -31,7 +31,7 @@ public final class FakeLagModule extends Module implements WorldEffect {
 	private Vec3 seen;
 
 	public FakeLagModule() {
-		super("fake_lag", "Fake Lag", Category.COMBAT, "Andere sehen dich verzögert und treffen dich schlechter.");
+		super("fake_lag", "Fake Lag", Category.RAGE, "Andere sehen dich verzögert und treffen dich schlechter.");
 	}
 
 	@Override
