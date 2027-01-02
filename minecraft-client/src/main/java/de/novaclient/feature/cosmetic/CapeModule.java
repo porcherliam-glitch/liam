@@ -33,6 +33,7 @@ public final class CapeModule extends Module {
 	private final ClientAsset.Texture[] textures = new ClientAsset.Texture[FILES.length];
 	private final Map<Integer, CompletableFuture<List<NativeImage>>> loading = new HashMap<>();
 	private final Set<Integer> ready = new HashSet<>();
+	private int worn = -1;
 
 	public CapeModule() {
 		super("cape", "Capes", Category.COSMETICS, "Sechzehn eigene HD-Umhänge (nur für dich sichtbar).");
@@ -47,9 +48,15 @@ public final class CapeModule extends Module {
 			return skin;
 		}
 		int index = design.index();
-		if (!ready.contains(index)) {
+		if (ready.contains(index)) {
+			worn = index;
+		} else {
 			load(index);
-			return skin;
+			if (worn < 0) {
+				return skin;
+			}
+			// The old one stays on until the new one has been loaded.
+			index = worn;
 		}
 		ClientAsset.Texture texture = textures[index];
 		return new PlayerSkin(skin.body(), texture, elytra.on() ? texture : skin.elytra(), skin.model(), skin.secure());

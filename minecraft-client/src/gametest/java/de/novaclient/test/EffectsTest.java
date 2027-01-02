@@ -118,6 +118,7 @@ final class EffectsTest {
 				shot("fx-cape-" + cape.replaceAll("[^A-Za-z]", "_"));
 			}
 		}
+		context.waitFor(c -> c.player.getSkin().cape() != null && c.player.getSkin().cape().texturePath().getPath().endsWith("ember.png"), 200);
 		check(client(c -> c.player.getSkin().cape() != null && c.player.getSkin().cape().texturePath().getPath().equals("textures/cape/ember.png")), "the cape is worn");
 		for (String trail : List.of("Lichtband", "Schweif", "Funken", "Sterne", "Herzen")) {
 			mode(Modules.TRAIL, "type", trail);
