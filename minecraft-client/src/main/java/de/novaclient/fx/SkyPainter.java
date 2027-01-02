@@ -60,7 +60,7 @@ public final class SkyPainter {
 						.color(top, AnimationManager.time())
 						.color(horizon, brightness)
 						.color(accent, detail)
-						.vec4(style.isBright() ? 0 : stars, style.isBright() ? 0 : turn, tint, 0).upload(), picture);
+						.vec4(style.isBright() ? 0 : stars, style.isBright() ? 0 : turn, tint, pixel()).upload(), picture);
 				return;
 			}
 			// Until the picture is there, plain colors

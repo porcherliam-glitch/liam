@@ -306,4 +306,16 @@ public final class Skin {
 		canvas.end();
 		return true;
 	}
+
+	/** The glass behind the chat. */
+	public static void chat(GuiGraphics graphics, int x, int y, int width, int height, float strength) {
+		Canvas canvas = begin(graphics);
+		float radius = 6;
+		canvas.shadow(x + 2, y + 3, width - 4, height - 2, radius, 8, Colors.fade(0xFF000000, 0.35F * strength));
+		canvas.rect(x, y - 3, width, height + 6, radius, Colors.fade(ThemeManager.background(), strength));
+		canvas.spot(x, y - 3, width, height + 6, radius, 0, x, y + height, 120, Colors.fade(accent(0), 0.22F * strength));
+		canvas.outlineGradient(x, y - 3, width, height + 6, radius, canvas.hairline(), Colors.fade(accent(0), 0.5F * strength), Colors.fade(0xFFFFFFFF, 0.12F * strength));
+		canvas.gradientY(x + 1.5F, y + 2, 1.6F, height - 4, 0.8F, Colors.fade(accent(0), strength), Colors.fade(accent(1), strength));
+		canvas.end();
+	}
 }

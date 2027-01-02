@@ -34,7 +34,7 @@ abstract class MouseHandlerMixin {
 
 	@Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
 	private void nova$zoomWheel(long window, double x, double y, CallbackInfo info) {
-		if (minecraft.screen == null && window == minecraft.getWindow().handle() && Modules.ZOOM.onScroll(y)) {
+		if (minecraft.screen == null && window == minecraft.getWindow().handle() && (Modules.ZOOM.onScroll(y) || Modules.FREECAM.onScroll(y) || Modules.FREELOOK.onScroll(y))) {
 			info.cancel();
 		}
 	}
@@ -49,7 +49,8 @@ abstract class MouseHandlerMixin {
 		if (Modules.FREELOOK.looking()) {
 			Modules.FREELOOK.turn(x * zoom, y * zoom);
 		} else {
-			original.call(player, x * zoom, y * zoom);
+			double[] soft = Modules.SMOOTH_CAMERA.soften(minecraft, x * zoom, y * zoom);
+			original.call(player, soft[0], soft[1]);
 		}
 	}
 }

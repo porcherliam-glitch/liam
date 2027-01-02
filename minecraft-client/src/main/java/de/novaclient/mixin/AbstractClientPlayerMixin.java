@@ -13,7 +13,8 @@ abstract class AbstractClientPlayerMixin {
 	@ModifyReturnValue(method = "getSkin", at = @At("RETURN"))
 	private PlayerSkin nova$skin(PlayerSkin skin) {
 		boolean you = (Object) this == Minecraft.getInstance().player;
-		PlayerSkin dressed = Modules.SKIN_PROTECT.dress(Modules.SKIN_CHANGER.dress(skin, you), you);
+		AbstractClientPlayer player = (AbstractClientPlayer) (Object) this;
+		PlayerSkin dressed = Modules.SKIN_PROTECT.dress(player, Modules.SKIN_CHANGER.dress(player, skin, you), you);
 		return you ? Modules.CAPE.dress(dressed) : dressed;
 	}
 }

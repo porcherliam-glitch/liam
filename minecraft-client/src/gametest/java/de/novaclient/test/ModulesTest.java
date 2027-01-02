@@ -737,7 +737,7 @@ class ModulesTest {
 		});
 		context.waitTicks(4);
 		shot("fx-chat");
-		check(client(c -> Modules.CUSTOM_CHAT.change(Component.literal("Test")).getString().matches("\\d\\d:\\d\\d  Test")), "custom chat shows the time");
+		check(client(c -> Modules.CUSTOM_CHAT.change(Component.literal("Test"), 1).getString().matches("\\d\\d:\\d\\d  Test")), "custom chat shows the time");
 		works(Modules.SUPPLY, Modules.CUSTOM_CHAT);
 
 		fresh();
@@ -925,7 +925,8 @@ class ModulesTest {
 	}
 
 	protected void shot(String name) {
-		context.takeScreenshot(name);
+		// The container has no file names with umlauts.
+		context.takeScreenshot(name.replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss"));
 		NovaClient.LOGGER.info("picture {}", name);
 	}
 }

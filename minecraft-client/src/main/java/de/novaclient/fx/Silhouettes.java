@@ -10,7 +10,7 @@ import net.minecraft.client.Minecraft;
 /** Makes shapes glow: used for creatures seen through walls and for your own hand. */
 public final class Silhouettes {
 	/** Names of the patterns; the order is the number used in {@code fx_glow.fsh}. */
-	public static final String[] STYLES = {"Nur Leuchten", "Farbe", "Hologramm", "Nebel", "Glas", "Farbverlauf"};
+	public static final String[] STYLES = {"Nur Leuchten", "Farbe", "Hologramm", "Nebel", "Glas", "Farbverlauf", "Sternenhimmel", "Feuer", "Regenbogen", "Wellen"};
 
 	private static boolean flip;
 

@@ -82,4 +82,11 @@ abstract class LevelRendererMixin {
 			info.cancel();
 		}
 	}
+
+	@Inject(method = "renderBlockOutline", at = @At("HEAD"), cancellable = true)
+	private void nova$noOutline(CallbackInfo info) {
+		if (Modules.BLOCK_OVERLAY.hidesOutline()) {
+			info.cancel();
+		}
+	}
 }

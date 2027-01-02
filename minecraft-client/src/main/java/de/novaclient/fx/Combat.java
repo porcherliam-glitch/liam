@@ -34,6 +34,7 @@ public final class Combat {
 		Modules.SWORD_ORBIT.onHit(living);
 		Modules.POWER_AURA.onHit();
 		Modules.HIT_IMPACT.onHit(critical);
+		Modules.CROSSHAIR.onHit(critical);
 	}
 
 	/** A module fights against this creature, even if it has not hit it yet. */

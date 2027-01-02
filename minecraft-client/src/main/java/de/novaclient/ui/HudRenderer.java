@@ -6,8 +6,11 @@ import java.util.Map;
 import com.mojang.blaze3d.platform.Window;
 import de.novaclient.Modules;
 import de.novaclient.NovaClient;
+import de.novaclient.feature.render.ZoomModule;
+import de.novaclient.fx.ScreenOverlay;
 import de.novaclient.mixin.BossHealthOverlayAccessor;
 import de.novaclient.module.HudModule;
+import de.novaclient.module.Module;
 import de.novaclient.ui.anim.Anim;
 import de.novaclient.ui.clickgui.Preview;
 import de.novaclient.ui.component.NovaScreen;
@@ -34,6 +37,16 @@ public final class HudRenderer implements HudElement {
 		// The editor draws the displays itself; F3 needs the space.
 		if (client.player != null && !(client.screen instanceof HudEditorScreen) && !Preview.isOn() && !client.getDebugOverlay().showDebugScreen()) {
 			canvas.begin(graphics, 1);
+			float units = UiScale.hud();
+			canvas.save();
+			canvas.scale(units, 0, 0);
+			Modules.CUSTOM_FLAME.drawGlow(canvas, client, window.getWidth() / units, window.getHeight() / units);
+			canvas.restore();
+			for (Module module : Modules.overlays()) {
+				if (module.isEnabled() || module instanceof ZoomModule) {
+					drawOverlay(module, client, window.getWidth() / units, window.getHeight() / units, units, delta.getGameTimeDeltaPartialTick(false));
+				}
+			}
 			for (HudModule module : Modules.hud()) {
 				if (module.isEnabled()) {
 					drawModule(module, client, window.getWidth(), window.getHeight());
@@ -80,6 +93,21 @@ public final class HudRenderer implements HudElement {
 		} catch (RuntimeException exception) {
 			// One broken display must not crash the game.
 			NovaClient.LOGGER.error("Display {} failed, switching it off", module.id(), exception);
+			module.setEnabled(false);
+			canvas.begin(canvas.target(), 1);
+		}
+	}
+
+	private void drawOverlay(Module module, Minecraft client, float width, float height, float units, float partialTick) {
+		long start = System.nanoTime();
+		try {
+			canvas.save();
+			canvas.scale(units, 0, 0);
+			((ScreenOverlay) module).renderScreen(canvas, client, width, height, partialTick);
+			canvas.restore();
+			CostMeter.draw(module, System.nanoTime() - start);
+		} catch (RuntimeException exception) {
+			NovaClient.LOGGER.error("Overlay {} failed, switching it off", module.id(), exception);
 			module.setEnabled(false);
 			canvas.begin(canvas.target(), 1);
 		}

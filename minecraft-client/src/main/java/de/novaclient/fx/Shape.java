@@ -32,5 +32,33 @@ public enum Shape {
 	/** Glowing cracks in the ground; param = how far they have grown from 0 to 1. */
 	CRACKS,
 	/** What a blade leaves in the air: local y runs from the grip (-1) to the tip (1). */
-	SWEEP
+	SWEEP,
+	/** Piece of a ring; param = radius, aux = thickness, phase = share of the circle around the x axis. */
+	ARC,
+	/** A filled circle; param = how soft its edge is. */
+	DISC,
+	HEART,
+	/** Petal of a cherry tree. */
+	PETAL,
+	SNOW,
+	/** Star with five points. */
+	STAR,
+	/** Ring with six edges; param = radius, aux = thickness. */
+	HEX,
+	/** Music. */
+	NOTE,
+	/** Soap bubble; phase moves the colors. */
+	BUBBLE,
+	/** A single flame; phase moves it. */
+	FLAME,
+	MOON,
+	/** param = how much it is filled. */
+	TRIANGLE,
+	/** Lightning as a sign. */
+	BOLT,
+	LEAF,
+	/** phase moves the wings. */
+	BUTTERFLY,
+	FEATHER,
+	SKULL
 }

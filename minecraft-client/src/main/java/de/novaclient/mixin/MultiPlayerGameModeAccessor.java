@@ -11,4 +11,7 @@ public interface MultiPlayerGameModeAccessor {
 
 	@Accessor("destroyDelay")
 	int nova$destroyDelay();
+
+	@Accessor("destroyProgress")
+	float nova$destroyProgress();
 }

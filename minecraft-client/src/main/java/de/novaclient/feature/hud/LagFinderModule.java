@@ -85,10 +85,11 @@ public final class LagFinderModule extends HudModule {
 		filled = Math.min(HISTORY, filled + 1);
 		float average = sum / filled;
 		boolean smooth = worst < Math.max(average * 2.5F, limit.asFloat());
-		int mood = smooth ? ThemeManager.SUCCESS : ThemeManager.WARNING;
+		boolean slow = average > 34;
+		int mood = smooth && !slow ? ThemeManager.SUCCESS : ThemeManager.WARNING;
 		plate(canvas, 0, 0, width, height, 14);
 		tile(canvas, "activity", 10, 9, 24, mood);
-		canvas.textCentered(UiFont.SEMIBOLD, 12.5F, smooth ? "Läuft flüssig" : "Ruckelt", 42, 15, ThemeManager.TEXT);
+		canvas.textCentered(UiFont.SEMIBOLD, 12.5F, !smooth ? "Ruckelt" : slow ? "Wenig FPS" : "Läuft flüssig", 42, 15, ThemeManager.TEXT);
 		canvas.textCentered(UiFont.MEDIUM, 10, String.format(Locale.GERMANY, "Schnitt %.1f ms   ·   höchstens %.0f ms", average, worst), 42, 28.5F, ThemeManager.MUTED);
 		canvas.textRight(UiFont.SEMIBOLD, 15, String.valueOf(client.getFps()), width - 12, 16, Colors.mix(mood, 0xFFFFFFFF, 0.3F));
 		float y = 42;

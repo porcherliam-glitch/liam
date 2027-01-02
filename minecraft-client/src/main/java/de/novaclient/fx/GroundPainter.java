@@ -147,4 +147,20 @@ public final class GroundPainter {
 		Passes.draw(FxPipelines.SHADE_MIX, main, new FxUniforms().vec4(corners, rays, 0, 0).color(sunColor, 1).upload(), now.getColorTextureView(),
 				small.getColorTextureView());
 	}
+
+	/** Everything much further away than the focus gets soft. Call before the hand is drawn. */
+	public static void focus(float strength, float focus, int wide) {
+		RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+		RenderTarget now = Passes.target("picture", main.width, main.height);
+		Passes.copy(main, now);
+		int width = main.width / 2;
+		int height = main.height / 2;
+		RenderTarget soft = Passes.target("focus", width, height);
+		RenderTarget helper = Passes.target("focus helper", width, height);
+		Passes.draw(FxPipelines.COPY, soft, new FxUniforms().upload(), now.getColorTextureView());
+		for (int i = 1; i <= wide; i++) {
+			Passes.blur(soft, helper, i * 0.8F);
+		}
+		Passes.draw(FxPipelines.FOCUS, main, new FxUniforms().matrix(SkyPainter.toWorld()).vec4(strength, focus, 0, 0).upload(), now.getColorTextureView(), soft.getColorTextureView(), main.getDepthTextureView());
+	}
 }

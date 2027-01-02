@@ -50,7 +50,7 @@ abstract class CameraMixin {
 		} else if (Modules.FREELOOK.looking()) {
 			setRotation(Modules.FREELOOK.yaw(), Modules.FREELOOK.pitch());
 			setPosition(entity.getEyePosition(partialTick));
-			move(-getMaxZoom(4.0F), 0.0F, 0.0F);
+			move(-getMaxZoom(Modules.FREELOOK.distance()), 0.0F, 0.0F);
 		}
 	}
 }

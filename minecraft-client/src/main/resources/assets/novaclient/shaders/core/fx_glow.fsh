@@ -89,6 +89,39 @@ void main() {
         float wave = 0.5 + 0.5 * sin((at.x + at.y) * 9.0 - TIME * 2.2);
         color = mix(base, SECOND, wave);
         a = FILL;
+    } else if (STYLE == 6) { // the night sky: stars in three depths and a band of gas
+        vec3 deep = mix(base * 0.12, SECOND * 0.20, uv.y);
+        float gas = clouds(at * 6.0 + vec2(TIME * 0.05, TIME * 0.02));
+        deep += mix(base, SECOND, gas) * smoothstep(0.42, 0.78, gas) * 0.75;
+        for (int i = 0; i < 3; i++) {
+            float size = 60.0 + float(i) * 55.0;
+            vec2 p = at * size + vec2(TIME * (0.6 - float(i) * 0.15), float(i) * 13.0);
+            vec2 cell = floor(p);
+            float luck = hash(cell + float(i) * 31.0);
+            vec2 middle = vec2(hash(cell + 3.7), hash(cell + 9.1)) * 0.6 + 0.2;
+            float star = smoothstep(0.22, 0.0, length(fract(p) - middle)) * step(0.72, luck);
+            deep += vec3(1.0, 0.96, 0.9) * star * (0.55 + 0.45 * sin(TIME * 3.0 + luck * 40.0)) * 1.6;
+        }
+        color = deep;
+        a = mix(FILL, 1.0, 0.55);
+    } else if (STYLE == 7) { // fire that climbs up the body
+        vec2 p = vec2(at.x * 16.0, at.y * 9.0 - TIME * 1.5);
+        float heat = clouds(p + vec2(clouds(p * 0.7 + 4.0) * 2.2, 0.0));
+        heat = smoothstep(0.25, 0.80, heat + rim * 0.25);
+        color = mix(base * 0.35, base, smoothstep(0.1, 0.45, heat));
+        color = mix(color, mix(base, vec3(1.0, 0.85, 0.35), 0.75), smoothstep(0.45, 0.75, heat));
+        color = mix(color, vec3(1.0, 0.98, 0.85), smoothstep(0.80, 1.0, heat));
+        a = FILL * 0.5 + (0.35 + 0.65 * heat) * (0.35 + 0.65 * FILL);
+    } else if (STYLE == 8) { // rainbow
+        float hue = fract((at.x * 0.7 + at.y) * 1.6 - TIME * 0.18);
+        color = clamp(abs(mod(hue * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+        color = mix(vec3(dot(color, vec3(0.333))), color, 0.85);
+        a = FILL;
+    } else if (STYLE == 9) { // waves that run from the middle of the body outwards
+        float wave = fract(soft.a * 5.0 + TIME * 0.9);
+        float band = smoothstep(0.0, 0.12, wave) * smoothstep(0.55, 0.12, wave);
+        color = mix(base, mix(SECOND, vec3(1.0), 0.25), band);
+        a = FILL * 0.25 + band * (0.25 + 0.75 * FILL);
     } else {
         a = 0.0;
     }

@@ -43,6 +43,42 @@ mat2 turn(float angle) {
     return mat2(c, -s, s, c);
 }
 
+float segment(vec2 p, vec2 a, vec2 b) {
+    vec2 q = p - a;
+    vec2 w = b - a;
+    return length(q - w * clamp(dot(q, w) / dot(w, w), 0.0, 1.0));
+}
+
+float heart(vec2 p) {
+    p.x = abs(p.x);
+    if (p.y + p.x > 1.0) {
+        return length(p - vec2(0.25, 0.75)) - 0.3535534;
+    }
+    vec2 q = p - 0.5 * max(p.x + p.y, 0.0);
+    vec2 r = p - vec2(0.0, 1.0);
+    return sqrt(min(dot(r, r), dot(q, q))) * sign(p.x - p.y);
+}
+
+float star(vec2 p, float size) {
+    const vec2 k1 = vec2(0.809016994, -0.587785252);
+    const vec2 k2 = vec2(-0.809016994, -0.587785252);
+    p.x = abs(p.x);
+    p -= 2.0 * max(dot(k1, p), 0.0) * k1;
+    p -= 2.0 * max(dot(k2, p), 0.0) * k2;
+    p.x = abs(p.x);
+    p.y -= size;
+    vec2 ba = 0.48 * vec2(0.587785252, 0.809016994) - vec2(0.0, 1.0);
+    float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, size);
+    return length(p - ba * h) * sign(p.y * ba.x - p.x * ba.y);
+}
+
+// Two circles that cross: leaves, petals and feathers
+float leaf(vec2 p, float half_, float bend) {
+    p = abs(p);
+    float b = sqrt(max(bend * bend - half_ * half_, 0.0));
+    return (p.y - b) * half_ > p.x * b ? length(p - vec2(0.0, b)) : length(p - vec2(-half_, 0.0)) - bend;
+}
+
 void main() {
     vec3 color = vertexColor.rgb;
     vec3 white = vec3(1.0);
@@ -211,6 +247,129 @@ void main() {
         float edge = exp(-pow((v - 0.93) / 0.045, 2.0));
         a = clamp(body * 0.85 + edge, 0.0, 1.0);
         color = mix(color, white, edge * 0.65);
+    } else if (shape == 16) { // arc: phase = share of the circle, in the middle of it is the positive x axis
+        float angle = abs(atan(local.y, local.x));
+        float half_ = phase * PI;
+        float off = abs(d - param);
+        if (angle > half_) {
+            off = length(local - param * vec2(cos(half_), sign(local.y) * sin(half_)));
+        }
+        a = exp(-off * off / max(aux * aux, 1.0e-5)) + 0.35 * exp(-off / max(aux * 3.0, 1.0e-4));
+        a *= smoothstep(1.0, 0.94, d);
+        color = mix(color, white, 0.6 * exp(-off * off / max(aux * aux * 0.2, 1.0e-5)));
+    } else if (shape == 17) { // disc: param = how soft
+        a = smoothstep(1.0, 1.0 - max(param, 0.06), d);
+    } else if (shape == 18) { // heart
+        float e = heart(local * 0.64 + vec2(0.0, 0.53));
+        a = fill(e) + 0.35 * exp(-max(e, 0.0) * 14.0) * smoothstep(1.0, 0.8, d);
+        float shine = exp(-dot(local - vec2(-0.32, 0.34), local - vec2(-0.32, 0.34)) * 34.0);
+        color = mix(color * (0.72 + 0.35 * (local.y * 0.5 + 0.5)), white, shine * 0.85);
+    } else if (shape == 19) { // petal of a cherry tree
+        vec2 q = local * vec2(1.0, 0.92);
+        float e = leaf(q, 0.50, 0.95);
+        e = max(e, 0.16 - length(q - vec2(0.0, 0.92)));
+        a = fill(e);
+        float vein = exp(-abs(q.x) * 20.0) * 0.25 + exp(-abs(abs(q.x) - 0.16 * (1.0 - q.y)) * 26.0) * 0.12;
+        color = mix(color, white, clamp(0.25 + 0.45 * (q.y * 0.5 + 0.5) - vein, 0.0, 1.0));
+    } else if (shape == 20) { // snowflake
+        float angle = atan(local.y, local.x);
+        float part = PI / 3.0;
+        angle = abs(mod(angle + part * 0.5, part) - part * 0.5);
+        vec2 q = d * vec2(cos(angle), sin(angle));
+        float e = segment(q, vec2(0.0), vec2(0.90, 0.0));
+        e = min(e, segment(q, vec2(0.40, 0.0), vec2(0.58, 0.20)));
+        e = min(e, segment(q, vec2(0.62, 0.0), vec2(0.78, 0.17)));
+        e = min(e, segment(q, vec2(0.20, 0.0), vec2(0.17, 0.10)));
+        a = smoothstep(0.060, 0.025, e) + 0.35 * exp(-e * 16.0) * smoothstep(1.0, 0.7, d);
+        color = mix(color, white, smoothstep(0.05, 0.0, e) * 0.75);
+    } else if (shape == 21) { // star with five points
+        float e = star(local, 0.90);
+        a = fill(e) + 0.4 * exp(-max(e, 0.0) * 12.0) * smoothstep(1.0, 0.75, d);
+        color = mix(color, white, smoothstep(0.0, -0.30, e) * 0.65);
+    } else if (shape == 22) { // six edges: param = radius, aux = thickness
+        vec2 q = abs(local);
+        float e = max(q.x * 0.866025 + q.y * 0.5, q.y) / 0.866025;
+        float off = abs(e - param);
+        a = exp(-off * off / max(aux * aux, 1.0e-5)) + 0.30 * exp(-off / max(aux * 3.0, 1.0e-4));
+        a *= smoothstep(1.0, 0.94, d);
+        color = mix(color, white, 0.5 * exp(-off * off / max(aux * aux * 0.16, 1.0e-5)));
+    } else if (shape == 23) { // note
+        vec2 q = turn(-0.35) * (local - vec2(-0.26, -0.52));
+        float e = length(q * vec2(0.78, 1.15)) - 0.26;
+        e = min(e, segment(local, vec2(0.02, -0.46), vec2(0.02, 0.76)) - 0.055);
+        e = min(e, segment(local, vec2(0.02, 0.74), vec2(0.42, 0.34)) - 0.085);
+        e = min(e, segment(local, vec2(0.42, 0.34), vec2(0.34, 0.06)) - 0.045);
+        a = fill(e) + 0.35 * exp(-max(e, 0.0) * 14.0) * smoothstep(1.0, 0.8, d);
+        color = mix(color, white, smoothstep(0.02, -0.10, e) * 0.45);
+    } else if (shape == 24) { // soap bubble
+        float rim = smoothstep(0.62, 0.93, d) * smoothstep(0.98, 0.93, d);
+        float shine = exp(-dot(local - vec2(-0.42, 0.44), local - vec2(-0.42, 0.44)) * 40.0) + 0.5 * exp(-dot(local - vec2(0.40, -0.46), local - vec2(0.40, -0.46)) * 60.0);
+        float film = atan(local.y, local.x) + d * 3.0 + phase;
+        vec3 rainbow = 0.55 + 0.45 * cos(film * 2.0 + vec3(0.0, 2.1, 4.2));
+        color = mix(mix(color, rainbow, 0.45), white, clamp(shine, 0.0, 1.0));
+        a = clamp(rim * 0.85 + shine + 0.07 * step(d, 0.95), 0.0, 1.0);
+    } else if (shape == 25) { // flame
+        vec2 q = vec2(local.x, local.y * 0.5 + 0.5);
+        float n = noise(vec2(local.x * 3.0 + 5.0, q.y * 3.2 - phase * 3.5));
+        q.x += (n - 0.5) * 0.55 * q.y;
+        float wide = 0.62 * sqrt(max(q.y, 0.0)) * pow(max(1.0 - q.y, 0.0), 0.75) * 1.55;
+        float e = abs(q.x) / max(wide, 1.0e-3);
+        a = smoothstep(1.0, 0.45, e) * smoothstep(0.0, 0.10, q.y) * smoothstep(1.0, 0.72, q.y);
+        float core = smoothstep(0.62, 0.0, e + q.y * 0.55);
+        color = mix(mix(color * vec3(1.0, 0.55, 0.45), color, smoothstep(0.9, 0.3, e)), vec3(1.0, 0.97, 0.82), core * 0.9);
+    } else if (shape == 26) { // new moon
+        float e = max(d - 0.84, 0.74 - length(local - vec2(0.36, 0.20)));
+        a = fill(e) + 0.4 * exp(-max(e, 0.0) * 10.0) * smoothstep(1.0, 0.8, d);
+        color = mix(color, white, smoothstep(0.0, -0.18, e) * 0.5);
+    } else if (shape == 27) { // triangle: param = how much it is filled
+        vec2 q = vec2(abs(local.x), local.y + 0.28);
+        float e = max(q.x * 0.866025 + q.y * 0.5, -q.y) - 0.42;
+        float off = abs(e);
+        a = clamp(exp(-off * off * 900.0) + 0.3 * exp(-off * 16.0) + fill(e) * param, 0.0, 1.0) * smoothstep(1.0, 0.9, d);
+        color = mix(color, white, 0.5 * exp(-off * off * 3000.0));
+    } else if (shape == 28) { // bolt
+        float e = segment(local, vec2(0.22, 0.88), vec2(-0.26, 0.06)) - 0.13 * (1.0 - 0.5 * abs(local.y));
+        e = min(e, segment(local, vec2(-0.24, 0.08), vec2(0.26, -0.02)) - 0.10);
+        e = min(e, segment(local, vec2(0.24, -0.02), vec2(-0.20, -0.88)) - 0.12 * (1.0 + 0.9 * min(local.y, 0.0)));
+        a = fill(e) + 0.45 * exp(-max(e, 0.0) * 9.0) * smoothstep(1.0, 0.7, d);
+        color = mix(color, white, smoothstep(0.02, -0.08, e) * 0.85);
+    } else if (shape == 29) { // leaf
+        float e = leaf(local, 0.44, 1.05);
+        a = fill(e);
+        float vein = smoothstep(0.035, 0.01, abs(local.x)) + 0.7 * smoothstep(0.05, 0.01, abs(fract(local.y * 4.0 - abs(local.x) * 3.0) - 0.5) * 0.25) * step(abs(local.x), 0.4);
+        color = color * (0.72 + 0.4 * (local.x * 0.9 + 0.5)) + vein * 0.10;
+    } else if (shape == 30) { // butterfly: phase moves the wings
+        float open_ = 0.30 + 0.70 * abs(sin(phase));
+        vec2 q = vec2(abs(local.x) / open_, local.y);
+        float upper = length(turn(0.65) * (q - vec2(0.46, 0.38)) * vec2(0.86, 1.30)) - 0.42;
+        float lower = length(turn(-0.7) * (q - vec2(0.33, -0.36)) * vec2(1.0, 1.30)) - 0.33;
+        float e = min(upper, lower);
+        float body = length(vec2(local.x * 7.0, local.y * 1.5)) - 0.62;
+        a = clamp(fill(e) * 0.92 + fill(body), 0.0, 1.0) + 0.25 * exp(-max(min(e, body), 0.0) * 12.0) * smoothstep(1.0, 0.8, d);
+        float edge = smoothstep(-0.12, -0.02, e);
+        float dots = smoothstep(0.10, 0.06, length(q - vec2(0.50, 0.42))) + smoothstep(0.08, 0.05, length(q - vec2(0.38, -0.40)));
+        color = mix(mix(mix(color, white, 0.30), color * 0.30, edge), white, clamp(dots, 0.0, 1.0) * 0.8);
+        color = mix(color, vec3(0.05), fill(body));
+    } else if (shape == 31) { // feather
+        vec2 q = local;
+        q.x += 0.16 * q.y * q.y - 0.05;
+        float e = leaf(q, 1.755, 2.005);
+        float shaft = segment(q, vec2(0.0, -0.98), vec2(0.0, 0.80)) - 0.016;
+        float barbs = 0.5 + 0.5 * sin((q.y - abs(q.x) * 1.5) * 64.0);
+        float gap = smoothstep(0.05, 0.0, abs(fract(q.y * 2.1 + 0.2 + step(0.0, q.x) * 0.45) - 0.5) - 0.02 - abs(q.x) * 0.10) * step(0.10, abs(q.x));
+        a = clamp(fill(e) * (0.80 + 0.20 * barbs) * (1.0 - gap * 0.85), 0.0, 1.0);
+        a = max(a, fill(shaft));
+        color = mix(color * (0.78 + 0.22 * barbs), white, 0.25 + 0.45 * smoothstep(0.02, 0.0, abs(q.x)));
+    } else if (shape == 32) { // skull
+        vec2 q = vec2(abs(local.x), local.y);
+        float e = length((q - vec2(0.0, 0.20)) * vec2(1.0, 1.05)) - 0.62;
+        e = min(e, max(abs(q.x) - 0.34, abs(q.y + 0.52) - 0.26));
+        float eyes = length((q - vec2(0.26, 0.10)) * vec2(1.0, 0.95)) - 0.17;
+        float nose = max(abs(local.x) * 1.3 - (0.0 - (local.y + 0.10)) * 0.9, abs(local.y + 0.24) - 0.10);
+        float teeth = max(abs(fract(local.x * 4.6 + 0.5) - 0.5) - 0.07, abs(q.y + 0.66) - 0.14);
+        float holes = min(min(eyes, nose), teeth);
+        a = fill(e) * (1.0 - fill(holes) * 0.9) + 0.40 * exp(-max(e, 0.0) * 9.0) * smoothstep(1.0, 0.75, d);
+        color = mix(color, white, 0.45 * fill(e));
     }
 
     a *= vertexColor.a;

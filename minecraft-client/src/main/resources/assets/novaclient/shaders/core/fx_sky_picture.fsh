@@ -11,6 +11,8 @@ layout(std140) uniform NovaFx {
 #define STARS P[7].x
 #define TURN P[7].y
 #define TINT P[7].z
+// Angle of one pixel of the screen
+#define PIXEL P[7].w
 
 uniform sampler2D Sampler0;
 
@@ -56,7 +58,7 @@ vec3 picture(vec2 uv, float wide) {
 void main() {
     vec3 dir = normalize(ray);
     vec2 uv = vec2(atan(dir.x, -dir.z) / (2.0 * PI) + 0.5 + TURN, 0.5 - asin(clamp(dir.y, -1.0, 1.0)) / PI);
-    float wide = length(fwidth(dir)) * 0.75 * float(textureSize(Sampler0, 0).x) / (2.0 * PI);
+    float wide = PIXEL * float(textureSize(Sampler0, 0).x) / (2.0 * PI);
     vec3 color = picture(vec2(fract(uv.x), uv.y), wide);
     float light = dot(color, vec3(0.299, 0.587, 0.114));
     // Bright points in the dark are stars: they twinkle a little.

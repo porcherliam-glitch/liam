@@ -26,6 +26,7 @@
     "ContainerScreenAccessor",
     "DeltaTrackerTimerMixin",
     "EndCrystalRendererMixin",
+    "EntityFireMixin",
     "EntityMixin",
     "EntityRendererMixin",
     "FishingHookAccessor",
@@ -53,6 +54,7 @@
     "MapRendererMixin",
     "MinecraftAccessor",
     "MinecraftMixin",
+    "MobEffectFogEnvironmentMixin",
     "MouseHandlerMixin",
     "MultiPlayerGameModeAccessor",
     "MultiPlayerGameModeMixin",
@@ -68,6 +70,7 @@
     "ScreenMixin",
     "SectionCompilerMixin",
     "SkyRendererMixin",
+    "SoundEngineMixin",
     "TitleScreenMixin",
     "TridentItemMixin",
     "WeatherEffectRendererMixin"

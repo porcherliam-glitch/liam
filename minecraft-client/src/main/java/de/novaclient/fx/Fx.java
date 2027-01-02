@@ -107,6 +107,9 @@ public final class Fx {
 				failed("world effects", exception);
 			}
 		}
+		if (Modules.SHADER_LIGHT.blursDistance()) {
+			guard(Modules.SHADER_LIGHT, Modules.SHADER_LIGHT::drawFocus);
+		}
 	}
 
 	/** Returns true if the sky of the game must not be drawn. */

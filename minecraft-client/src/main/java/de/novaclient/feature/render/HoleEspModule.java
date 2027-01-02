@@ -9,12 +9,15 @@ import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ColorSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
+import de.novaclient.ui.anim.AnimationManager;
+import de.novaclient.ui.component.Toasts;
 import de.novaclient.ui.render.Colors;
 import de.novaclient.util.AreaScanner;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -27,9 +30,13 @@ public final class HoleEspModule extends Module implements WorldEffect {
 	private final ColorSetting obsidian = color("obsidian", "Farbe Obsidian", 0xFF9565FF, false);
 	private final NumberSetting height = number("height", "Höhe des Lichts", 1.7, 0.1, 4, 0.1);
 	private final ModeSetting style = mode("style", "Aussehen", "Licht und Boden", "Nur Boden", "Kasten");
+	private final BoolSetting wide = bool("wide", "Auch Löcher für zwei (2 Blöcke breit)", true);
+	private final BoolSetting rising = bool("rising", "Licht steigt auf und ab", true);
+	private final BoolSetting inside = bool("inside", "Melden, wenn du sicher stehst", false);
+	private boolean wasInside;
 	private final BoolSetting onlyBedrock = bool("only_bedrock", "Nur Grundgestein zeigen", false);
 	private final BoolSetting walls = bool("walls", "Durch Wände", false);
-	private final AreaScanner<Boolean> scanner = new AreaScanner<>(HoleEspModule::isHole);
+	private final AreaScanner<Boolean> scanner = new AreaScanner<>(this::holeOrPair);
 
 	public HoleEspModule() {
 		super("hole_esp", "Holes ESP", Category.RENDER, "Zeigt sichere Löcher aus Obsidian und Grundgestein.");
@@ -43,6 +50,13 @@ public final class HoleEspModule extends Module implements WorldEffect {
 	@Override
 	public void onTick(Minecraft client) {
 		scanner.tick(client, range.asInt(), 6, 4, 5);
+		if (inside.on()) {
+			boolean now = isHole(client.level, client.player.blockPosition()) != null;
+			if (now && !wasInside) {
+				Toasts.success(name(), "Du stehst in einem sicheren Loch");
+			}
+			wasInside = now;
+		}
 	}
 
 	/** True for bedrock only, false for a hole with obsidian, null for none. */
@@ -66,6 +80,34 @@ public final class HoleEspModule extends Module implements WorldEffect {
 		return level.isEmptyBlock(pos.above()) && level.isEmptyBlock(pos.above(2)) ? bedrock : null;
 	}
 
+	/** One block, or one half of a hole that is two blocks wide. */
+	private Boolean holeOrPair(ClientLevel level, BlockPos pos) {
+		Boolean single = isHole(level, pos);
+		if (single != null || !wide.on() || !level.isEmptyBlock(pos)) {
+			return single;
+		}
+		for (Direction direction : Direction.Plane.HORIZONTAL) {
+			BlockPos other = pos.relative(direction);
+			if (level.isEmptyBlock(other) && closed(level, pos, direction) && closed(level, other, direction.getOpposite())) {
+				return false;
+			}
+		}
+		return null;
+	}
+
+	/** Strong blocks on every side except one and above. */
+	private static boolean closed(ClientLevel level, BlockPos pos, Direction open) {
+		for (Direction direction : Direction.values()) {
+			if (direction != Direction.UP && direction != open) {
+				BlockState state = level.getBlockState(pos.relative(direction));
+				if (!state.is(Blocks.BEDROCK) && !state.is(Blocks.OBSIDIAN) && !state.is(Blocks.CRYING_OBSIDIAN)) {
+					return false;
+				}
+			}
+		}
+		return level.isEmptyBlock(pos.above()) && level.isEmptyBlock(pos.above(2));
+	}
+
 	/** For the test. */
 	public int count() {
 		return scanner.found().size();
@@ -85,7 +127,8 @@ public final class HoleEspModule extends Module implements WorldEffect {
 				continue;
 			}
 			if (style.index() == 0) {
-				canvas.column(new AABB(pos).inflate(-0.02), height.asFloat(), color);
+				float high = height.asFloat() * (rising.on() ? 0.78F + 0.22F * Mth.sin(AnimationManager.time() * 2 + pos.getX() + pos.getZ()) : 1);
+				canvas.column(new AABB(pos).inflate(-0.02), high, color);
 			}
 			// A frame around the edge, visible from the side too
 			double top = pos.getY() + 1.015;

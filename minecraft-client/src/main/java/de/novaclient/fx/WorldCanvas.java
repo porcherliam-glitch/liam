@@ -405,26 +405,32 @@ public final class WorldCanvas {
 		}
 	}
 
-	/** A name plate that keeps about the same size on the screen. */
+	/** A name plate that keeps about the same size on the screen. Its lower edge is at the place. */
 	public void label(Vec3 place, String title, String sub, int color) {
-		float unit = (float) (0.0165 * Math.max(1, distance(place.x, place.y, place.z) / 7));
+		float unit = (float) (0.00236 * Math.max(3, distance(place.x, place.y, place.z)));
 		float titleWidth = UiFont.SEMIBOLD.width(title, 12);
 		float subWidth = sub == null ? 0 : UiFont.MEDIUM.width(sub, 10);
 		float width = Math.max(titleWidth, subWidth) + 20;
 		float height = sub == null ? 20 : 31;
-		plate(place.x, place.y, place.z, 0, 0, (width + 2) * unit, (height + 2) * unit, 7 * unit, Colors.fade(color, 0.55F));
-		plate(place.x, place.y, place.z, 0, 0, width * unit, height * unit, 6 * unit, 0xE60B0C14);
-		plate(place.x, place.y, place.z, (-width / 2 + 5) * unit, 0, 2 * unit, (height - 10) * unit, unit, color);
-		text(UiFont.SEMIBOLD, title, place.x, place.y, place.z, 12 * unit, 2 * unit, (sub == null ? 0 : 6) * unit, 0xFFFFFFFF, false);
+		float middle = height / 2 * unit;
+		plate(place.x, place.y, place.z, 0, middle, (width + 2) * unit, (height + 2) * unit, 7 * unit, Colors.fade(color, 0.55F));
+		plate(place.x, place.y, place.z, 0, middle, width * unit, height * unit, 6 * unit, 0xE60B0C14);
+		plate(place.x, place.y, place.z, (-width / 2 + 5) * unit, middle, 2 * unit, (height - 10) * unit, unit, color);
+		text(UiFont.SEMIBOLD, title, place.x, place.y, place.z, 12 * unit, 2 * unit, middle + (sub == null ? 0 : 6) * unit, 0xFFFFFFFF, false);
 		if (sub != null) {
-			text(UiFont.MEDIUM, sub, place.x, place.y, place.z, 10 * unit, 2 * unit, -7.5F * unit, 0xFFA5A8BD, false);
+			text(UiFont.MEDIUM, sub, place.x, place.y, place.z, 10 * unit, 2 * unit, middle - 7.5F * unit, 0xFFA5A8BD, false);
 		}
 	}
 
 	/** A line from the crosshair to a place, equally thick everywhere on the screen. */
 	public void tracer(Vec3 to, float thickness, int color) {
+		tracer(to, thickness, color, 0);
+	}
+
+	/** @param down how far below the crosshair the line starts; 0.6 is about the lower edge of the picture */
+	public void tracer(Vec3 to, float thickness, int color, float down) {
 		double ahead = (to.x - cameraX) * look.x + (to.y - cameraY) * look.y + (to.z - cameraZ) * look.z;
-		Vec3 start = new Vec3(cameraX + look.x, cameraY + look.y, cameraZ + look.z);
+		Vec3 start = new Vec3(cameraX + look.x - up.x * down, cameraY + look.y - up.y * down, cameraZ + look.z - up.z * down);
 		Vec3 end = to;
 		if (ahead < 0.2) {
 			// The part behind the camera cannot be seen; end the line where it leaves the picture.

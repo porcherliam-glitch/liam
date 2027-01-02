@@ -232,6 +232,8 @@ import de.novaclient.feature.render.LightEspModule;
 import de.novaclient.feature.render.LogoutSpotsModule;
 import de.novaclient.feature.render.MotionBlurModule;
 import de.novaclient.feature.render.NametagsModule;
+import de.novaclient.feature.render.NoBlockRotationModule;
+import de.novaclient.feature.render.NoExplosionsModule;
 import de.novaclient.feature.render.PearlPredictionModule;
 import de.novaclient.feature.render.PictureModule;
 import de.novaclient.feature.render.RemovalsModule;
@@ -259,6 +261,7 @@ import de.novaclient.feature.world.WeatherChangerModule;
 import de.novaclient.feature.world.WeatherNotifierModule;
 import de.novaclient.feature.world.WorldParticlesModule;
 import de.novaclient.feature.world.XRayModule;
+import de.novaclient.fx.ScreenOverlay;
 import de.novaclient.fx.WorldEffect;
 import de.novaclient.module.Category;
 import de.novaclient.module.HudModule;
@@ -424,9 +427,8 @@ public final class Modules {
 	public static final CustomFlameModule NO_FLAME = new CustomFlameModule(true);
 	public static final HeatColorModule HEAT_COLOR = new HeatColorModule();
 	public static final SkinModule SKIN_PROTECT = new SkinModule(true);
-	public static final SwitchModule NO_EXPLOSIONS = new SwitchModule("no_explosions", "No Explosions", Category.RENDER, "Keine Explosions-Wolken, bessere Sicht im Kristallkampf.", false);
-	public static final SwitchModule NO_BLOCK_ROTATION = new SwitchModule("no_block_rotation", "No Block Rotation", Category.RENDER,
-			"Gras, Steine und Erde sehen überall gleich gedreht aus.", true);
+	public static final NoExplosionsModule NO_EXPLOSIONS = new NoExplosionsModule();
+	public static final NoBlockRotationModule NO_BLOCK_ROTATION = new NoBlockRotationModule();
 
 	// World
 	public static final StorageEspModule STORAGE_ESP = new StorageEspModule();
@@ -629,6 +631,7 @@ public final class Modules {
 			.toList();
 
 	private static final List<Module> EFFECTS = ALL.stream().filter(WorldEffect.class::isInstance).toList();
+	private static final List<Module> OVERLAYS = ALL.stream().filter(ScreenOverlay.class::isInstance).toList();
 	private static final List<BotModule> BOTS = ALL.stream()
 			.filter(BotModule.class::isInstance)
 			.map(BotModule.class::cast)
@@ -694,6 +697,11 @@ public final class Modules {
 	/** All modules that draw something in the world. */
 	public static List<Module> effects() {
 		return EFFECTS;
+	}
+
+	/** All modules that draw something on the screen apart from the displays. */
+	public static List<Module> overlays() {
+		return OVERLAYS;
 	}
 
 	public static List<BotModule> bots() {

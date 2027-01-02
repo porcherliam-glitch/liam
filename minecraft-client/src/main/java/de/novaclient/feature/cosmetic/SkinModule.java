@@ -11,7 +11,9 @@ import de.novaclient.module.Module;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.ui.component.Toasts;
+import de.novaclient.util.Targets;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
@@ -27,16 +29,22 @@ public final class SkinModule extends Module {
 	private final ModeSetting skin;
 	private final BoolSetting slim;
 	private final BoolSetting self;
+	private final ModeSetting hidden;
+	private final BoolSetting friends;
+	private final BoolSetting capes;
 	private Identifier own;
 
 	/** @param protect hides the skins of other players */
 	public SkinModule(boolean protect) {
 		super(protect ? "skin_protect" : "skin_changer", protect ? "SkinProtect" : "Skin Changer", protect ? Category.RENDER : Category.COSMETICS,
-				protect ? "Zeigt bei allen Spielern einen Standard-Skin." : "Neun Skins zur Auswahl oder deine eigene Skin-Datei (nur für dich sichtbar).");
+				protect ? "Zeigt bei allen Spielern einen Standard-Skin, auf Wunsch jedem seinen eigenen von neun." : "Neun Skins zur Auswahl oder deine eigene Skin-Datei (nur für dich sichtbar).");
 		this.protect = protect;
 		skin = protect ? null : mode("skin", "Skin", "Steve", "Alex", "Ari", "Efe", "Kai", "Makena", "Noor", "Sunny", "Zuri", "Eigene Datei");
 		slim = protect ? null : bool("slim", "Schmale Arme", false);
 		self = protect ? bool("self", "Auch bei dir", false) : null;
+		hidden = protect ? mode("hidden", "Skin für alle", "Jeder bekommt seinen eigenen von neun", "Steve", "Alex", "Ari", "Efe", "Kai", "Makena", "Noor", "Sunny", "Zuri") : null;
+		friends = protect ? bool("friends", "Freunde behalten ihren Skin", true) : null;
+		capes = protect ? bool("capes", "Auch Umhänge ausblenden", false) : null;
 		if (!protect) {
 			action("open", "Ordner für skin.png öffnen", () -> {
 				try {
@@ -79,8 +87,8 @@ public final class SkinModule extends Module {
 		}
 	}
 
-	public PlayerSkin dress(PlayerSkin original, boolean you) {
-		if (!isEnabled() || protect && you && !self.on() || !protect && !you) {
+	public PlayerSkin dress(AbstractClientPlayer player, PlayerSkin original, boolean you) {
+		if (!isEnabled() || protect && you && !self.on() || !protect && !you || protect && !you && friends.on() && Targets.isFriend(player)) {
 			return original;
 		}
 		boolean narrow = !protect && slim.on();
@@ -91,8 +99,9 @@ public final class SkinModule extends Module {
 			}
 			path = own;
 		} else {
-			path = Identifier.withDefaultNamespace("textures/entity/player/" + (narrow ? "slim/" : "wide/") + FILES[protect ? 0 : skin.index()] + ".png");
+			path = Identifier.withDefaultNamespace("textures/entity/player/" + (narrow ? "slim/" : "wide/") + FILES[!protect ? skin.index() : hidden.index() == 0 ? Math.floorMod(player.getUUID().hashCode(), FILES.length) : hidden.index() - 1] + ".png");
 		}
-		return new PlayerSkin(new ClientAsset.ResourceTexture(path, path), original.cape(), original.elytra(), narrow ? PlayerModelType.SLIM : PlayerModelType.WIDE, original.secure());
+		boolean bare = protect && capes.on();
+		return new PlayerSkin(new ClientAsset.ResourceTexture(path, path), bare ? null : original.cape(), bare ? null : original.elytra(), narrow ? PlayerModelType.SLIM : PlayerModelType.WIDE, original.secure());
 	}
 }

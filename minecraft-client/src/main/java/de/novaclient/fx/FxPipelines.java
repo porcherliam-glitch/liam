@@ -48,6 +48,7 @@ final class FxPipelines {
 	static final RenderPipeline DEPTH = screen("depth", 1, null);
 	static final RenderPipeline ECHO = screen("echo", 3, null);
 	static final RenderPipeline SHADE = screen("shade", 1, null);
+	static final RenderPipeline FOCUS = screen("focus", 3, null);
 	static final RenderPipeline SHADE_MIX = screen("shade_mix", 2, null);
 
 	private FxPipelines() {
