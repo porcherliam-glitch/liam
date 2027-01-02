@@ -15,6 +15,10 @@ public final class ElytraSwapModule extends OneShotModule {
 	private final BoolSetting start = bool("start", "Mit Elytra gleich losfliegen", false);
 	private final BoolSetting rocket = bool("rocket", "Dabei eine Rakete zünden", true);
 
+	private final BoolSetting back = bool("back", "Nach dem Landen von selbst zurück zum Brustpanzer", false);
+	private boolean waiting;
+	private int landed;
+
 	public ElytraSwapModule() {
 		super("elytra_swap", "Auto Elytra Swap", Category.MOVEMENT, "Eigene Taste: wechselt zwischen Elytra und Brustpanzer.");
 		rocket.showIf(start::on);
@@ -30,7 +34,24 @@ public final class ElytraSwapModule extends OneShotModule {
 			return fail(elytra ? "Kein Brustpanzer im Inventar" : "Keine Elytra im Inventar");
 		}
 		Toasts.success(name(), elytra ? "Brustpanzer angezogen" : "Elytra angezogen");
+		waiting = !elytra && back.on();
+		landed = 0;
 		return !elytra && start.on();
+	}
+
+	/** Runs although the module is off again: waits for the landing. */
+	@Override
+	public void alwaysTick(Minecraft client) {
+		if (!waiting || client.player == null) {
+			return;
+		}
+		landed = client.player.isFallFlying() ? 1 : landed > 0 && client.player.onGround() ? landed + 1 : landed;
+		if (landed > 10 && client.screen == null) {
+			waiting = false;
+			if (ElytraSwap.wearsElytra(client) && ElytraSwap.toggle(client)) {
+				Toasts.success(name(), "Gelandet: Brustpanzer wieder an");
+			}
+		}
 	}
 
 	/** Jumps if needed, opens the wings when falling and lights a rocket. */

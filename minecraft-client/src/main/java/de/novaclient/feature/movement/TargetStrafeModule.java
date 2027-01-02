@@ -11,12 +11,15 @@ import de.novaclient.module.ThemedColor;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
+import de.novaclient.ui.anim.AnimationManager;
 import de.novaclient.ui.render.Colors;
 import de.novaclient.util.Aim;
+import de.novaclient.util.Targets;
 import de.novaclient.util.Walker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
@@ -29,6 +32,8 @@ public final class TargetStrafeModule extends TargetingModule implements WorldEf
 	private final ModeSetting speed = mode("speed", "Tempo", "Sprint", "Gehen", "Eigenes Tempo");
 	private final NumberSetting own = number("own", "Eigenes Tempo", 0.32, 0.1, 0.9, 0.01);
 	private final ModeSetting side = mode("side", "Richtung", "Wechselt an Hindernissen", "Zufällig", "Immer links", "Immer rechts", "Mit A und D");
+	private final NumberSetting predict = number("predict", "Bewegung des Gegners mitrechnen (Ticks)", 2, 0, 8, 1);
+	private final BoolSetting careful = bool("careful", "Bei wenig Leben mehr Abstand", true);
 	private final BoolSetting jump = bool("jump", "Dabei springen", false);
 	private final BoolSetting edges = bool("edges", "Nicht über Kanten laufen", true);
 	private final BoolSetting look = bool("look", "Gegner ansehen", true);
@@ -95,12 +100,16 @@ public final class TargetStrafeModule extends TargetingModule implements WorldEf
 		// While the weapon charges there is nothing to win close to the opponent.
 		boolean empty = player.getAttackStrengthScale(0) < 0.7F && player.getMainHandItem().has(DataComponents.WEAPON);
 		double radius = distance.get() + (empty ? charging.get() : 0);
-		Vec3 way = Circling.way(player.position(), target.position(), radius, direction);
+		if (careful.on() && player.getHealth() < 8) {
+			radius += (8 - player.getHealth()) * 0.2;
+		}
+		Vec3 middle = target.position().add(Targets.movement(target).multiply(predict.get(), 0, predict.get()));
+		Vec3 way = Circling.way(player.position(), middle, radius, direction);
 		if (edges.on() && player.onGround() && !Circling.isSafe(client.level, player.position(), way)) {
 			if (changed > 6) {
 				turn();
 			}
-			way = Circling.way(player.position(), target.position(), radius, direction);
+			way = Circling.way(player.position(), middle, radius, direction);
 			if (!Circling.isSafe(client.level, player.position(), way)) {
 				return;
 			}
@@ -122,7 +131,11 @@ public final class TargetStrafeModule extends TargetingModule implements WorldEf
 		if (ring.on() && target != null) {
 			Vec3 at = target.getPosition(partialTick);
 			float size = (float) ((distance.get() + target.getBbWidth() / 2) / 0.9);
-			canvas.ground(Shape.RING, at.x, at.y + 0.04, at.z, size, 0, Colors.fade(color.argb(), 0.7F), 1, 0.9F, 0.012F, 0);
+			canvas.ground(Shape.RING, at.x, at.y + 0.04, at.z, size, 0, Colors.fade(color.argb(), 0.35F), 1, 0.9F, 0.010F, 0);
+			float time = AnimationManager.time() * direction;
+			for (int i = 0; i < 2; i++) {
+				canvas.ground(Shape.ARC, at.x, at.y + 0.045, at.z, size, time * 1.8F + i * Mth.PI, color.argb(), 1, 0.9F, 0.024F, 0.20F);
+			}
 		}
 	}
 }

@@ -11,6 +11,9 @@ import de.novaclient.module.ThemedColor;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
+import de.novaclient.ui.anim.AnimationManager;
+import de.novaclient.ui.render.Colors;
+import de.novaclient.util.Targets;
 import de.novaclient.util.Walker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -27,6 +30,7 @@ public final class RageStrafeModule extends TargetingModule implements WorldEffe
 	private final ModeSetting hop = mode("hop", "Sprünge", "Flache Hüpfer", "Normale Sprünge", "Am Boden bleiben");
 	private final BoolSetting chase = bool("chase", "Weit entfernten Gegnern nachjagen", true);
 	private final NumberSetting predict = number("predict", "Bewegung vorausberechnen (Ticks)", 3, 0, 10, 1);
+	private final BoolSetting careful = bool("careful", "Bei wenig Leben mehr Abstand", true);
 	private final BoolSetting edges = bool("edges", "Nicht über Kanten laufen", true);
 	private final BoolSetting jump = bool("jump", "Nur solange du springst", false);
 	private final BoolSetting aura = bool("aura", "Dasselbe Ziel wie die Rage Aura", true);
@@ -68,7 +72,7 @@ public final class RageStrafeModule extends TargetingModule implements WorldEffe
 		if (target == null) {
 			return;
 		}
-		Vec3 middle = target.position().add(target.getDeltaMovement().multiply(predict.get(), 0, predict.get()));
+		Vec3 middle = target.position().add(Targets.movement(target).multiply(predict.get(), 0, predict.get()));
 		double away = player.position().subtract(middle).horizontalDistance();
 		if (!chase.on() && away > distance.get() + 4) {
 			target = null;
@@ -95,7 +99,7 @@ public final class RageStrafeModule extends TargetingModule implements WorldEffe
 			// Flat hops: down again sooner
 			up -= 0.06;
 		}
-		double tempo = Math.min(speed.get(), Math.max(0.12, away > distance.get() + 1 ? speed.get() : speed.get()));
+		double tempo = speed.get();
 		player.setDeltaMovement(way.x * tempo, up, way.z * tempo);
 		player.setSprinting(true);
 		// The keys would only disturb.
@@ -109,6 +113,9 @@ public final class RageStrafeModule extends TargetingModule implements WorldEffe
 
 	private Vec3 direction(LocalPlayer player, Vec3 middle) {
 		double radius = distance.get() + target.getBbWidth() / 2;
+		if (careful.on() && player.getHealth() < 8) {
+			radius = Math.max(radius, 3.6) + (8 - player.getHealth()) * 0.15;
+		}
 		switch (mode.index()) {
 			case 1 -> {
 				// The place behind the back, reached around the side that is nearer
@@ -140,7 +147,12 @@ public final class RageStrafeModule extends TargetingModule implements WorldEffe
 		if (ring.on() && target != null) {
 			Vec3 at = target.getPosition(partialTick);
 			float size = (float) ((distance.get() + target.getBbWidth() / 2) / 0.9);
-			canvas.ground(Shape.RING, at.x, at.y + 0.04, at.z, size, 0, color.argb(), 1, 0.9F, 0.02F, 0);
+			float time = AnimationManager.time() * direction;
+			canvas.ground(Shape.RING, at.x, at.y + 0.04, at.z, size, 0, Colors.fade(color.argb(), 0.35F), 1, 0.9F, 0.012F, 0);
+			// Three arcs that run the way you run
+			for (int i = 0; i < 3; i++) {
+				canvas.ground(Shape.ARC, at.x, at.y + 0.045, at.z, size, time * 2.6F + i * Mth.TWO_PI / 3, color.argb(), 1, 0.9F, 0.028F, 0.16F);
+			}
 			if (mode.index() == 1) {
 				double yaw = Math.toRadians(target.getYHeadRot());
 				canvas.ground(Shape.GLOW, at.x + Math.sin(yaw) * distance.get(), at.y + 0.05, at.z - Math.cos(yaw) * distance.get(), 0.5F, 0, color.argb(), 1, 0, 0, 0);

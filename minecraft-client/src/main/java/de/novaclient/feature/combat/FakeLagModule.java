@@ -2,7 +2,10 @@ package de.novaclient.feature.combat;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.concurrent.ThreadLocalRandom;
 
+import de.novaclient.fx.Combat;
+import de.novaclient.fx.Marks;
 import de.novaclient.fx.WorldCanvas;
 import de.novaclient.fx.WorldEffect;
 import de.novaclient.module.Category;
@@ -10,6 +13,7 @@ import de.novaclient.module.Module;
 import de.novaclient.module.ThemedColor;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.NumberSetting;
+import de.novaclient.ui.render.Colors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.Packet;
@@ -24,10 +28,14 @@ public final class FakeLagModule extends Module implements WorldEffect {
 
 	private final NumberSetting delay = number("delay", "Verzögerung (ms)", 200, 50, 1000, 50);
 	private final BoolSetting flush = bool("flush", "Beim Angreifen sofort senden", true);
+	private final NumberSetting vary = number("vary", "Zufällig mehr oder weniger (ms)", 0, 0, 300, 10);
+	private final BoolSetting fight = bool("fight", "Nur im Kampf", false);
+	private final BoolSetting hurt = bool("hurt", "Sofort senden, wenn du getroffen wirst", false);
 	private final BoolSetting show = bool("show", "Zeigen, wo andere dich sehen", true);
 	private final ThemedColor color = themedColor();
 	private final Deque<Waiting> packets = new ArrayDeque<>();
 	private boolean releasing;
+	private int now;
 	private Vec3 seen;
 
 	public FakeLagModule() {
@@ -65,7 +73,10 @@ public final class FakeLagModule extends Module implements WorldEffect {
 		if (seen == null) {
 			seen = client.player.position();
 		}
-		release(delay.asInt());
+		if (client.player.tickCount % 10 == 0 || now == 0) {
+			now = Math.max(20, delay.asInt() + (vary.get() > 0 ? ThreadLocalRandom.current().nextInt(-vary.asInt(), vary.asInt() + 1) : 0));
+		}
+		release(fight.on() && Combat.target() == null || hurt.on() && client.player.hurtTime > 8 ? 0 : now);
 	}
 
 	@Override
@@ -94,7 +105,9 @@ public final class FakeLagModule extends Module implements WorldEffect {
 	@Override
 	public void renderEffect(WorldCanvas canvas, Minecraft client, float partialTick) {
 		if (show.on() && seen != null && seen.distanceTo(client.player.position()) > 0.3) {
-			canvas.box(client.player.getDimensions(client.player.getPose()).makeBoundingBox(seen), color.argb(), 0.12F, 0.016F);
+			Marks.figure(canvas, client.player, seen, color.argb(), 0.85F);
+			Vec3 you = client.player.getPosition(partialTick);
+			canvas.ribbon(seen.add(0, 0.08, 0), you.add(0, 0.08, 0), 0.03F, 0.03F, color.argb(), Colors.fade(color.argb(), 0.15F), 1);
 		}
 	}
 }

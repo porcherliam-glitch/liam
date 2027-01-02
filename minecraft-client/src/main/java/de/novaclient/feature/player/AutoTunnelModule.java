@@ -1,6 +1,7 @@
 package de.novaclient.feature.player;
 
 import de.novaclient.feature.bot.BotModule;
+import de.novaclient.feature.world.XRayModule;
 import de.novaclient.module.Category;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.NumberSetting;
@@ -25,12 +26,14 @@ public final class AutoTunnelModule extends BotModule {
 	private BoolSetting torches;
 	private NumberSetting torchDistance;
 	private BoolSetting bridge;
+	private BoolSetting ores;
+	private int found;
 	private Direction ahead = Direction.NORTH;
 	private BlockPos start;
 	private int lastTorch;
 
 	public AutoTunnelModule() {
-		super("auto_tunnel", "Auto Tunnel", Category.PLAYER, "Gräbt einen Tunnel geradeaus, setzt Fackeln und stoppt vor Lava.");
+		super("auto_tunnel", "Auto Tunnel", Category.PLAYER, "Gräbt einen Tunnel geradeaus, nimmt Erze an den Wänden mit, setzt Fackeln und stoppt vor Lava.");
 	}
 
 	@Override
@@ -42,6 +45,7 @@ public final class AutoTunnelModule extends BotModule {
 		torchDistance = number("torch_distance", "Abstand der Fackeln", 9, 4, 20, 1);
 		torchDistance.showIf(torches::on);
 		bridge = bool("bridge", "Löcher im Boden schließen", true);
+		ores = bool("ores", "Erze an den Wänden mitnehmen", true);
 	}
 
 	@Override
@@ -49,6 +53,7 @@ public final class AutoTunnelModule extends BotModule {
 		super.onEnable(client);
 		start = null;
 		lastTorch = 0;
+		found = 0;
 		if (client.player != null) {
 			ahead = client.player.getDirection();
 		}
@@ -65,7 +70,17 @@ public final class AutoTunnelModule extends BotModule {
 			finish("Der Tunnel ist " + done + " Blöcke lang", true);
 			return;
 		}
-		status("Gräbt, " + done + " Blöcke geschafft");
+		status("Gräbt, " + done + " Blöcke geschafft" + (found > 0 ? ", " + found + " Erze" : ""));
+		if (ores.on()) {
+			for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-3, -1, -3), feet.offset(3, height.asInt() + 1, 3))) {
+				if (XRayModule.isOre(client.level.getBlockState(pos)) && Miner.inReach(client, pos) && Work.visiblePoint(client, pos) != null && !Miner.nextToLava(client, pos)) {
+					if (Work.mine(client, pos.immutable(), turnSpeed()) == Work.Result.DONE) {
+						found++;
+					}
+					return;
+				}
+			}
+		}
 		// Always along the line of the first step
 		BlockPos line = ahead.getAxis() == Direction.Axis.X ? new BlockPos(feet.getX(), start.getY(), start.getZ()) : new BlockPos(start.getX(), start.getY(), feet.getZ());
 		Direction side = ahead.getClockWise();

@@ -14,11 +14,11 @@ import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.RangeSetting;
 import de.novaclient.setting.TextSetting;
 import de.novaclient.ui.component.Toasts;
+import de.novaclient.util.Containers;
 import de.novaclient.util.Items;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ClickType;
@@ -45,11 +45,6 @@ public final class ChestStealerModule extends Module {
 	public ChestStealerModule() {
 		super("chest_stealer", "ChestStealer", Category.WORLD, "Räumt geöffnete Kisten leer, ohne in Server-Menüs zu klicken, auf Wunsch nur das Gute.");
 		items.showIf(() -> filter.index() > 0);
-	}
-
-	/** Real chests have names of the game, menus of servers have their own. */
-	private static boolean isMenu(Minecraft client) {
-		return client.screen != null && !(client.screen.getTitle().getContents() instanceof TranslatableContents words && words.getKey().startsWith("container."));
 	}
 
 	/** False for armor and tools that are not better than what you have. */
@@ -114,7 +109,7 @@ public final class ChestStealerModule extends Module {
 			tookSomething = false;
 			return;
 		}
-		if (menus.on() && isMenu(client)) {
+		if (menus.on() && Containers.isMenu(client)) {
 			return;
 		}
 		if (cooldown > 0) {

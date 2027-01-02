@@ -1,9 +1,11 @@
 package de.novaclient.feature.rage;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import de.novaclient.feature.combat.TargetingModule;
 import de.novaclient.fx.Combat;
+import de.novaclient.fx.Marks;
 import de.novaclient.fx.WorldCanvas;
 import de.novaclient.fx.WorldEffect;
 import de.novaclient.module.Category;
@@ -11,7 +13,6 @@ import de.novaclient.module.ThemedColor;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
-import de.novaclient.ui.render.Colors;
 import de.novaclient.util.Targets;
 import de.novaclient.util.Warp;
 import net.minecraft.client.Minecraft;
@@ -25,6 +26,7 @@ public final class TpAuraModule extends TargetingModule implements WorldEffect {
 	private final ModeSetting when = mode("when", "Wann", "Von selbst", "Wenn du Linksklick drückst");
 	private final NumberSetting charge = number("charge", "Zuschlagen bei Ladung (%)", 95, 50, 100, 5);
 	private final BoolSetting critical = bool("critical", "Kritisch", true);
+	private final NumberSetting pause = number("pause", "Mindestens warten (Ticks)", 0, 0, 40, 1);
 	private final BoolSetting stay = bool("stay", "Danach beim Gegner bleiben", false);
 	private final BoolSetting show = bool("show", "Weg zeigen", true);
 	private final ThemedColor color = themedColor();
@@ -40,7 +42,7 @@ public final class TpAuraModule extends TargetingModule implements WorldEffect {
 	public void onTick(Minecraft client) {
 		LocalPlayer player = client.player;
 		age++;
-		if (client.screen != null || player.isPassenger() || player.isSpectator() || when.index() == 1 && !client.options.keyAttack.isDown()
+		if (age < pause.asInt() || client.screen != null || player.isPassenger() || player.isSpectator() || when.index() == 1 && !client.options.keyAttack.isDown()
 				|| player.getAttackStrengthScale(0.5F) * 100 < charge.get()) {
 			return;
 		}
@@ -57,6 +59,9 @@ public final class TpAuraModule extends TargetingModule implements WorldEffect {
 		start = player.position();
 		trail = way;
 		age = 0;
+		if (show.on()) {
+			Marks.arrival(way.getLast(), color.argb(), 0.8F);
+		}
 		Vec3 end = way.getLast();
 		boolean room = Warp.hasRoom(player.position(), way);
 		Runnable hit = () -> {
@@ -103,12 +108,12 @@ public final class TpAuraModule extends TargetingModule implements WorldEffect {
 			return;
 		}
 		canvas.throughWalls(true);
-		Vec3 from = start.add(0, 1, 0);
-		for (Vec3 place : trail) {
-			Vec3 to = place.add(0, 1, 0);
-			canvas.ribbon(from, to, 0.05F, 0.05F, Colors.fade(color.argb(), fade * 0.3F), Colors.fade(color.argb(), fade), 1);
-			from = to;
-		}
+		List<Vec3> whole = new ArrayList<>(trail);
+		whole.addFirst(start);
+		Marks.path(canvas, whole, 1, 0.05F, color.argb(), fade);
+		Vec3 from = whole.getLast().add(0, 1, 0);
+		// A picture of you stands next to the opponent for a moment
+		Marks.figure(canvas, client.player, whole.getLast(), color.argb(), fade);
 		canvas.glow(from.x, from.y, from.z, 0.9F * fade, color.argb());
 	}
 }

@@ -22,6 +22,10 @@ abstract class TridentItemMixin {
 	@WrapOperation(method = "releaseUsing", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;push(DDD)V"))
 	private void nova$boost(Player player, double x, double y, double z, Operation<Void> original) {
 		double strength = player instanceof LocalPlayer ? Modules.TRIDENT_BOOST.strength() : 1;
+		if (player instanceof LocalPlayer you) {
+			Modules.TRIDENT_BOOST.onLaunch(you);
+			y += Modules.TRIDENT_BOOST.up();
+		}
 		original.call(player, x * strength, y * strength, z * strength);
 	}
 }

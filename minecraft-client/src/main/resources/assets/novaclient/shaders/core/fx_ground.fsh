@@ -215,15 +215,16 @@ void main() {
         }
     } else if (STYLE == 3) { // another color
 int look = int(EXTRA.x + 0.5);
-        float green = smoothstep(0.015, 0.09, scene.g - max(scene.r, scene.b));
+        // Measured against the brightness, so that leaves in the shade count as green too
+        float green = smoothstep(0.06, 0.24, (scene.g - max(scene.r, scene.b)) / (scene.g + 0.03));
         float patchy = clouds(world.xz * 0.16 + world.y * 0.05);
         vec3 other = light * 1.5 * mix(TINT, vec3(1.0), 0.15) + scene * 0.12;
         float much = 1.0;
         if (look == 1) { // autumn: only what is green changes
-            other = light * 2.0 * mix(mix(vec3(0.95, 0.30, 0.10), vec3(1.0, 0.58, 0.14), smoothstep(0.30, 0.55, patchy)), vec3(1.0, 0.82, 0.26), smoothstep(0.52, 0.72, patchy));
+            other = pow(light, 0.85) * 2.0 * mix(mix(vec3(0.95, 0.30, 0.10), vec3(1.0, 0.58, 0.14), smoothstep(0.30, 0.55, patchy)), vec3(1.0, 0.82, 0.26), smoothstep(0.52, 0.72, patchy));
             much = green;
         } else if (look == 2) { // everything green blooms
-            other = light * 2.1 * mix(vec3(1.0, 0.50, 0.72), vec3(1.0, 0.82, 0.92), smoothstep(0.35, 0.68, patchy));
+            other = pow(light, 0.72) * 1.75 * mix(vec3(1.0, 0.46, 0.68), vec3(1.0, 0.74, 0.86), smoothstep(0.35, 0.68, patchy));
             much = green;
         } else if (look == 3) { // red planet
             other = light * mix(vec3(1.75, 0.72, 0.40), vec3(1.45, 0.52, 0.32), patchy) + vec3(0.030, 0.006, 0.0);

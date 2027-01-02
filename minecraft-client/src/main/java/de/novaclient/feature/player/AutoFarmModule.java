@@ -5,6 +5,8 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 import de.novaclient.feature.bot.BotModule;
+import de.novaclient.fx.Particles;
+import de.novaclient.fx.Shape;
 import de.novaclient.module.Category;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.NumberSetting;
@@ -40,6 +42,7 @@ public final class AutoFarmModule extends BotModule {
 	private BoolSetting melons;
 	private BoolSetting wart;
 	private BoolSetting pick;
+	private BoolSetting meal;
 	private NumberSetting perTick;
 	private final BlockScanner scanner = new BlockScanner(this::isRipe, 4000);
 	private final Set<BlockPos> unreachable = new HashSet<>();
@@ -60,6 +63,7 @@ public final class AutoFarmModule extends BotModule {
 		melons = bool("melons", "Melonen und Kürbisse", true);
 		wart = bool("wart", "Netherwarzen", true);
 		pick = bool("pick", "Ernte aufsammeln", true);
+		meal = bool("meal", "Knochenmehl auf unreife Pflanzen", false);
 		perTick = number("per_tick", "Pflanzen pro Tick", 2, 1, 8, 1);
 	}
 
@@ -107,10 +111,16 @@ public final class AutoFarmModule extends BotModule {
 					client.gameMode.startDestroyBlock(plant, Direction.UP);
 					player.swing(InteractionHand.MAIN_HAND);
 					harvested++;
+					new Particles.Kind(Shape.LEAF).size(0.11F, 0.5F).life(26).gravity(0.006F).drag(0.9F).spin(0.1F).sway(0.012F).glow(0.3F).color(0xFF8FE06A, 0xFFF0C04A)
+							.burst(plant.getX() + 0.5, plant.getY() + 0.5, plant.getZ() + 0.5, 4, 0.10);
 				} else {
 					Miner.dig(client, plant);
 				}
 				looking = plant;
+				done++;
+			} else if (meal.on() && state.getBlock() instanceof CropBlock crop && !crop.isMaxAge(state) && Hotbar.find(client, stack -> stack.is(Items.BONE_MEAL)) >= 0) {
+				Hotbar.useOn(client, pos.immutable(), Direction.UP, Hotbar.find(client, stack -> stack.is(Items.BONE_MEAL)));
+				looking = pos.immutable();
 				done++;
 			} else if (replant.on() && client.level.isEmptyBlock(pos.above()) && (state.is(Blocks.FARMLAND) || state.is(Blocks.SOUL_SAND))) {
 				int slot = seed(client, state.is(Blocks.SOUL_SAND));

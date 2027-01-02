@@ -5,6 +5,7 @@ import de.novaclient.module.Module;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
+import de.novaclient.util.Glide;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 
@@ -13,10 +14,12 @@ public final class ElytraBoostModule extends Module {
 	private final NumberSetting smooth = number("smooth", "Beschleunigung (%)", 20, 2, 100, 2);
 	private final ModeSetting keys = mode("keys", "Steuern", "W halten", "Immer vorwärts");
 	private final BoolSetting hold = bool("hold", "Höhe halten, wenn du geradeaus schaust", true);
+	private final NumberSetting most = number("most", "Höchsttempo (Blöcke pro Sek., 0 = keins)", 0, 0, 120, 5);
+	private final BoolSetting walls = bool("walls", "Vor Wänden bremsen und hochziehen", true);
 	private final BoolSetting brake = bool("brake", "Mit S bremsen", true);
 
 	public ElytraBoostModule() {
-		super("elytra_boost", "ElytraFly", Category.MOVEMENT, "Mit Elytra ohne Raketen fliegen (W halten).");
+		super("elytra_boost", "ElytraFly", Category.MOVEMENT, "Mit Elytra ohne Raketen fliegen (W halten), mit Schutz vor Wänden und Höchsttempo.");
 	}
 
 	@Override
@@ -36,6 +39,10 @@ public final class ElytraBoostModule extends Module {
 		if (hold.on() && Math.abs(client.player.getXRot()) < 12) {
 			look = new Vec3(look.x, 0.012, look.z).normalize();
 		}
-		client.player.setDeltaMovement(movement.add(look.scale(speed.get()).subtract(movement).scale(smooth.get() / 100)));
+		Vec3 next = movement.add(look.scale(speed.get()).subtract(movement).scale(smooth.get() / 100));
+		if (most.get() > 0 && next.length() * 20 > most.get()) {
+			next = next.normalize().scale(most.get() / 20);
+		}
+		client.player.setDeltaMovement(walls.on() ? Glide.safe(client, next, 0.8) : next);
 	}
 }

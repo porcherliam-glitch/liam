@@ -97,7 +97,7 @@ public final class WorldParticlesModule extends Module implements WorldEffect {
 			case 8 -> 0.16F;
 			case 9 -> 0.20F;
 			case 10 -> 0.16F;
-			case 11 -> 0.045F;
+			case 11 -> 0.085F;
 			case 12 -> 0.055F;
 			case 13 -> 0.15F;
 			default -> 0.08F;
@@ -147,7 +147,7 @@ public final class WorldParticlesModule extends Module implements WorldEffect {
 			}
 			float scale = baseSize * (0.6F + 0.8F * random(i, 5));
 			int paint = switch (type.index()) {
-				case 7 -> Colors.fromHsv((random(i, 9) * 0.35F + 0.55F) % 1, 0.45F, 1, 1);
+				case 7 -> Colors.fromHsv((random(i, 9) * 0.45F + 0.52F) % 1, 0.72F, 1, 1);
 				case 8 -> i % 4 == 0 ? 0xFFD94A2B : i % 4 == 1 ? 0xFFE88A2A : i % 4 == 2 ? 0xFFF2C14A : 0xFF9C5A2A;
 				case 9 -> Colors.mix(0xFFFFFFFF, tint, 0.15F * own);
 				case 10 -> Colors.fromHsv(random(i, 9), 0.50F, 1, 1);
@@ -175,7 +175,7 @@ public final class WorldParticlesModule extends Module implements WorldEffect {
 					float sway = type.index() == 8 ? time * (0.6F + own) * (i % 2 == 0 ? 1 : -1) + i : 0.35F * Mth.sin(time * (0.8F + own) + i);
 					int dim = Colors.fade(paint, alpha);
 					int shaded = type.index() == 8 || type.index() == 9 ? Colors.mix(0xFF000000 | dim & 0xFFFFFF, 0xFF000000, 1 - light) & 0xFFFFFF | dim & 0xFF000000 : dim;
-					canvas.billboard(type.index() == 13 && i % 2 == 1 ? Shape.STAR : shape, x, y, z, scale, sway, shaded, type.index() == 8 || type.index() == 9 ? 0 : 0.35F, 0, 0, time * (1.2F + own) + own * 6);
+					canvas.billboard(type.index() == 13 && i % 2 == 1 ? Shape.STAR : shape, x, y, z, scale, sway, shaded, type.index() == 8 || type.index() == 9 ? 0 : type.index() == 7 ? 0.08F : 0.35F, 0, 0, time * (1.2F + own) + own * 6);
 				}
 			}
 		}

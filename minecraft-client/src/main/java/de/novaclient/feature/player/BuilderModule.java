@@ -7,6 +7,8 @@ import java.util.Set;
 
 import de.novaclient.Modules;
 import de.novaclient.feature.bot.BotModule;
+import de.novaclient.fx.Particles;
+import de.novaclient.fx.Shape;
 import de.novaclient.fx.WorldCanvas;
 import de.novaclient.module.Category;
 import de.novaclient.setting.BoolSetting;
@@ -42,6 +44,8 @@ public final class BuilderModule extends BotModule {
 	private BoolSetting hollow;
 	private TextSetting material;
 	private ModeSetting turn;
+	private BoolSetting mirror;
+	private BoolSetting effect;
 	private NumberSetting delay;
 	private BoolSetting walk;
 	private final Blueprint plan = new Blueprint();
@@ -68,6 +72,7 @@ public final class BuilderModule extends BotModule {
 	protected void describe() {
 		if (creating) {
 			turn = mode("turn", "Drehen", "Wie aufgenommen", "90 Grad", "180 Grad", "270 Grad");
+			mirror = bool("mirror", "Spiegelverkehrt bauen", false);
 		} else {
 			shape = mode("shape", "Form", "Plattform", "Wand", "Turm", "Ring", "Kuppel", "Treppe", "Haus", "Brücke");
 			size = number("size", "Breite", 5, 1, 31, 1);
@@ -81,6 +86,7 @@ public final class BuilderModule extends BotModule {
 		}
 		delay = number("delay", "Pause zwischen Blöcken (Ticks)", 1, 0, 20, 1);
 		walk = bool("walk", "Selbst hinlaufen", true);
+		effect = bool("effect", "Jeder neue Block leuchtet kurz", true);
 	}
 
 	@Override
@@ -117,6 +123,9 @@ public final class BuilderModule extends BotModule {
 			BlockPos start = client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK ? hit.getBlockPos().relative(hit.getDirection()) : feet.relative(ahead, 2);
 			for (Map.Entry<BlockPos, BlockState> entry : Modules.BUILD_RECORDER.recorded().entrySet()) {
 				BlockPos pos = entry.getKey();
+				if (mirror.on()) {
+					pos = new BlockPos(-pos.getX(), pos.getY(), pos.getZ());
+				}
 				for (int i = 0; i < turn.index(); i++) {
 					pos = new BlockPos(-pos.getZ(), pos.getY(), pos.getX());
 				}
@@ -235,6 +244,9 @@ public final class BuilderModule extends BotModule {
 			Work.Result result = Work.place(client, next, slot, turnSpeed());
 			if (result == Work.Result.DONE) {
 				wait = delay.asInt() + 1;
+				if (effect.on()) {
+					new Particles.Kind(Shape.SPARK).size(0.07F, 0.5F).life(16).gravity(0.004F).drag(0.88F).color(0xFFFFFFFF, argb()).burst(next.getX() + 0.5, next.getY() + 0.5, next.getZ() + 0.5, 7, 0.12);
+				}
 				// A new block is something to hold on to for others.
 				given.clear();
 				steps = false;

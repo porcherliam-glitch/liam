@@ -109,8 +109,8 @@ public final class FogModule extends Module implements WorldEffect {
 				if (fade <= 0 || Math.abs(ground - camera.y) > 14) {
 					continue;
 				}
-				float size = 3.2F + 1.6F * two;
-				canvas.billboard(Shape.SMOKE, x, ground + 0.35 + 0.35 * one, z, size, one * 6 + time * 0.04F * (two - 0.5F), Colors.fade(tint, 0.30F * strength * fade), 0, 0, 0, seed & 63);
+				float size = 3.8F + 2.0F * two;
+				canvas.billboard(Shape.SMOKE, x, ground + 0.35 + 0.35 * one, z, size, one * 6 + time * 0.04F * (two - 0.5F), Colors.fade(tint, 0.55F * strength * fade), 0, 0, 0, seed & 63);
 			}
 		}
 	}

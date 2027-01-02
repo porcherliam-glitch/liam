@@ -1,5 +1,6 @@
 package de.novaclient.feature.movement;
 
+import de.novaclient.fx.Marks;
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
 import de.novaclient.setting.BoolSetting;
@@ -14,11 +15,14 @@ import net.minecraft.world.item.Items;
 public final class WindHopModule extends Module {
 	private final ModeSetting way = mode("way", "Richtung", "Hoch", "Weit nach vorne", "Nach hinten weg");
 	private final BoolSetting jump = bool("jump", "Vorher springen", true);
+	private final NumberSetting count = number("count", "Wie viele Kugeln nacheinander", 1, 1, 4, 1);
+	private final BoolSetting effect = bool("effect", "Lichtwelle beim Absprung", true);
+	private int thrown;
 	private final NumberSetting wait = number("wait", "Kugel nach (Ticks)", 2, 1, 6, 1);
 	private int ticks;
 
 	public WindHopModule() {
-		super("wind_hop", "Wind Charge Hop", Category.MOVEMENT, "Eigene Taste: springt mit einer Windkugel hoch in die Luft.");
+		super("wind_hop", "Wind Charge Hop", Category.MOVEMENT, "Eigene Taste: springt mit einer oder mehreren Windkugeln hoch in die Luft.");
 	}
 
 	@Override
@@ -29,6 +33,7 @@ public final class WindHopModule extends Module {
 	@Override
 	protected void onEnable(Minecraft client) {
 		ticks = 0;
+		thrown = 0;
 	}
 
 	@Override
@@ -44,7 +49,15 @@ public final class WindHopModule extends Module {
 		}
 		if (++ticks >= wait.asInt()) {
 			Hotbar.useLooking(client, slot, client.player.getYRot() + (way.index() == 1 ? 180 : 0), way.index() == 0 ? 90 : 62);
-			setEnabled(false);
+			if (effect.on()) {
+				Marks.arrival(client.player.position(), 0xFFBFE6FF, 1.2F);
+			}
+			if (++thrown >= count.asInt()) {
+				setEnabled(false);
+			} else {
+				// The next one as soon as you fall again
+				ticks = -4;
+			}
 		}
 	}
 }

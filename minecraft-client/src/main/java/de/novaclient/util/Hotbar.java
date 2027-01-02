@@ -132,4 +132,13 @@ public final class Hotbar {
 			client.player.swing(InteractionHand.MAIN_HAND);
 		});
 	}
+
+	/** How many of these things are in the whole inventory. */
+	public static int countAll(Minecraft client, Item item) {
+		int count = 0;
+		for (ItemStack stack : client.player.getInventory()) {
+			count += stack.is(item) ? stack.getCount() : 0;
+		}
+		return count;
+	}
 }

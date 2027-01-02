@@ -1,10 +1,15 @@
 package de.novaclient.feature.player;
 
+import de.novaclient.fx.Marks;
+import de.novaclient.fx.WorldCanvas;
+import de.novaclient.fx.WorldEffect;
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
+import de.novaclient.module.ThemedColor;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
+import de.novaclient.ui.component.Toasts;
 import de.novaclient.util.Hotbar;
 import de.novaclient.util.Rotations;
 import net.minecraft.client.Minecraft;
@@ -13,16 +18,21 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Removes water or lava around you. */
-public final class AutoDrainModule extends Module {
+public final class AutoDrainModule extends Module implements WorldEffect {
 	private final ModeSetting way = mode("way", "Womit", "Eimer", "Blöcke", "Schwamm");
 	private final BoolSetting lava = bool("lava", "Auch Lava", false);
 	private final NumberSetting range = number("range", "Umkreis", 4, 2, 5, 0.5);
 	private final NumberSetting delay = number("delay", "Pause (Ticks)", 1, 0, 10, 1);
+	private final BoolSetting show = bool("show", "Nächste Quelle zeigen", true);
+	private final ThemedColor color = themedColor();
+	private BlockPos shown;
+	private int drained;
 	private int wait;
 
 	public AutoDrainModule() {
@@ -53,8 +63,17 @@ public final class AutoDrainModule extends Module {
 			}
 		}
 		if (best == null) {
+			if (drained > 0 && shown != null) {
+				Toasts.success(name(), "Trocken: " + drained + " Quellen entfernt");
+			}
+			shown = null;
+			drained = 0;
 			return;
 		}
+		if (!best.equals(shown)) {
+			drained++;
+		}
+		shown = best;
 		wait = delay.asInt() + 1;
 		if (way.index() == 0) {
 			int slot = Hotbar.find(client, stack -> stack.is(Items.BUCKET));
@@ -81,5 +100,15 @@ public final class AutoDrainModule extends Module {
 			}
 		}
 		return null;
+	}
+
+	@Override
+	public void renderEffect(WorldCanvas canvas, Minecraft client, float partialTick) {
+		if (show.on() && shown != null) {
+			AABB box = new AABB(shown).contract(0, 0.12, 0);
+			canvas.throughWalls(true);
+			canvas.box(box, color.argb(), 0.16F, 0);
+			Marks.corners(canvas, box, color.argb(), 0.3F);
+		}
 	}
 }

@@ -318,4 +318,9 @@ public final class Skin {
 		canvas.gradientY(x + 1.5F, y + 2, 1.6F, height - 4, 0.8F, Colors.fade(accent(0), strength), Colors.fade(accent(1), strength));
 		canvas.end();
 	}
+
+	/** A canvas for a few own things on a screen of the game. End it with {@link Canvas#end()}. */
+	public static Canvas canvas(GuiGraphics graphics) {
+		return begin(graphics);
+	}
 }

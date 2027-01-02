@@ -1,8 +1,11 @@
 package de.novaclient.feature.rage;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+import de.novaclient.fx.Marks;
 import de.novaclient.fx.WorldCanvas;
 import de.novaclient.fx.WorldEffect;
 import de.novaclient.module.Category;
@@ -11,14 +14,18 @@ import de.novaclient.module.ThemedColor;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
+import de.novaclient.ui.anim.AnimationManager;
 import de.novaclient.ui.component.Toasts;
+import de.novaclient.ui.render.Colors;
 import de.novaclient.util.Hotbar;
+import de.novaclient.util.Targets;
 import de.novaclient.util.Walker;
 import de.novaclient.util.Work;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.item.Items;
@@ -30,16 +37,19 @@ public final class SurroundModule extends Module implements WorldEffect {
 	private final ModeSetting mode = mode("mode", "Was", "Füße", "Füße und Kopf", "Ganz einmauern");
 	private final NumberSetting perTick = number("per_tick", "Blöcke pro Tick", 4, 1, 8, 1);
 	private final BoolSetting center = bool("center", "Erst zur Mitte des Blocks", true);
+	private final ModeSetting when = mode("when", "Wann bauen", "Sofort", "Nur wenn ein Gegner nah ist", "Nur wenn ein Kristall nah ist");
+	private final NumberSetting near = number("near", "Nah heißt (Blöcke)", 8, 3, 20, 1);
 	private final BoolSetting jump = bool("jump", "Aus, sobald du springst", true);
 	private final BoolSetting once = bool("once", "Nach dem Bauen ausschalten", false);
 	private final BoolSetting any = bool("any", "Ohne Obsidian andere Blöcke", false);
 	private final BoolSetting crystals = bool("crystals", "Kristalle im Weg sprengen", true);
 	private final ThemedColor color = themedColor();
 	private final List<BlockPos> missing = new ArrayList<>();
+	private final Map<BlockPos, Float> fresh = new HashMap<>();
 	private double height;
 
 	public SurroundModule() {
-		super("surround", "Surround", Category.RAGE, "Baut sofort Obsidian um dich: Schutz vor Endkristallen.");
+		super("surround", "Surround", Category.RAGE, "Baut Obsidian um dich: Schutz vor Endkristallen, sofort oder erst, wenn es gefährlich wird.");
 	}
 
 	@Override
@@ -79,6 +89,10 @@ public final class SurroundModule extends Module implements WorldEffect {
 			return;
 		}
 		height = player.getY();
+		if (when.index() == 1 && Targets.nearest(client, near.get(), true, entity -> Targets.matches(entity, true, false, false)) == null
+				|| when.index() == 2 && client.level.getEntitiesOfClass(EndCrystal.class, player.getBoundingBox().inflate(near.get())).isEmpty()) {
+			return;
+		}
 		BlockPos feet = player.blockPosition();
 		Vec3 middle = Vec3.atBottomCenterOf(feet);
 		if (center.on() && Math.max(Math.abs(player.getX() - middle.x), Math.abs(player.getZ() - middle.z)) > 0.19) {
@@ -112,7 +126,10 @@ public final class SurroundModule extends Module implements WorldEffect {
 				// Nothing to hold on to: the block below first
 				placed += Hotbar.place(client, pos.below(), slot) ? 1 : 0;
 			}
-			placed += Hotbar.place(client, pos, slot) ? 1 : 0;
+			if (Hotbar.place(client, pos, slot)) {
+				placed++;
+				fresh.put(pos.immutable(), AnimationManager.time());
+			}
 		}
 		if (missing.isEmpty() && once.on()) {
 			setEnabled(false);
@@ -121,8 +138,16 @@ public final class SurroundModule extends Module implements WorldEffect {
 
 	@Override
 	public void renderEffect(WorldCanvas canvas, Minecraft client, float partialTick) {
+		float now = AnimationManager.time();
+		fresh.values().removeIf(start -> now - start > 0.8F);
 		for (BlockPos pos : missing) {
-			canvas.box(new AABB(pos).inflate(0.002), color.argb(), 0.14F, 0.018F);
+			AABB box = new AABB(pos).inflate(0.002);
+			canvas.box(box, color.argb(), 0.08F + 0.05F * Mth.sin(now * 8), 0);
+			Marks.corners(canvas, box, color.argb(), 0.26F);
 		}
+		fresh.forEach((pos, start) -> {
+			float age = (now - start) / 0.8F;
+			canvas.box(new AABB(pos).inflate(0.005 + 0.06 * age), Colors.fade(color.argb(), 1 - age), 0.35F * (1 - age), 0.02F);
+		});
 	}
 }

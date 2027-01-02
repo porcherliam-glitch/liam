@@ -11,25 +11,39 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import de.novaclient.NovaClient;
+import de.novaclient.fx.Marks;
+import de.novaclient.fx.WorldCanvas;
+import de.novaclient.fx.WorldEffect;
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
+import de.novaclient.module.ThemedColor;
+import de.novaclient.setting.BoolSetting;
+import de.novaclient.setting.NumberSetting;
 import de.novaclient.ui.component.Toasts;
+import de.novaclient.ui.render.Colors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /** Remembers every block you place. The printer builds the same again somewhere else. */
-public final class BuildRecorderModule extends Module {
+public final class BuildRecorderModule extends Module implements WorldEffect {
 	/** Places relative to the first block, and what was there. */
 	private final Map<BlockPos, BlockState> recorded = new LinkedHashMap<>();
 	private BlockPos origin;
 	private boolean loaded;
 
+	private final NumberSetting slot = number("slot", "Platz zum Speichern (1 bis 9)", 1, 1, 9, 1);
+	private final BoolSetting show = bool("show", "Aufgenommene Blöcke zeigen", true);
+	private final ThemedColor color = themedColor();
+	private int loadedSlot = 1;
+
 	public BuildRecorderModule() {
-		super("build_recorder", "Build Recorder", Category.PLAYER, "Nimmt auf, was du baust. Der Printer baut es woanders nach.");
+		super("build_recorder", "Build Recorder", Category.PLAYER, "Nimmt auf, was du baust, auf neun Plätzen. Der Printer baut es woanders nach.");
 		action("clear", "Aufnahme löschen", () -> {
 			clear();
 			Toasts.success(name(), "Aufnahme gelöscht");
@@ -44,6 +58,7 @@ public final class BuildRecorderModule extends Module {
 	@Override
 	protected void onEnable(Minecraft client) {
 		clear();
+		loadedSlot = slot.asInt();
 	}
 
 	private void clear() {
@@ -71,15 +86,17 @@ public final class BuildRecorderModule extends Module {
 	}
 
 	public Map<BlockPos, BlockState> recorded() {
-		if (!loaded) {
+		if (!loaded || loadedSlot != slot.asInt()) {
+			loadedSlot = slot.asInt();
+			recorded.clear();
 			loaded = true;
 			load();
 		}
 		return recorded;
 	}
 
-	private static Path file() {
-		return Minecraft.getInstance().gameDirectory.toPath().resolve("config/novaclient/build.json");
+	private Path file() {
+		return Minecraft.getInstance().gameDirectory.toPath().resolve("config/novaclient/build" + (slot.asInt() == 1 ? "" : slot.asInt()) + ".json");
 	}
 
 	private void save() {
@@ -113,5 +130,24 @@ public final class BuildRecorderModule extends Module {
 		} catch (IOException | RuntimeException exception) {
 			NovaClient.LOGGER.warn("Could not read the recorded building", exception);
 		}
+	}
+
+	@Override
+	public void renderEffect(WorldCanvas canvas, Minecraft client, float partialTick) {
+		if (!show.on() || origin == null) {
+			return;
+		}
+		int number = 0;
+		for (BlockPos pos : recorded.keySet()) {
+			AABB box = new AABB(origin.offset(pos)).inflate(0.004);
+			if (number++ > 400) {
+				break;
+			}
+			canvas.box(box, color.argb(), 0.08F, 0);
+			Marks.corners(canvas, box, Colors.fade(color.argb(), 0.7F), 0.2F);
+		}
+		Vec3 first = Vec3.atCenterOf(origin).add(0, 0.8, 0);
+		canvas.throughWalls(true);
+		canvas.label(first, "Aufnahme", recorded.size() + " Blöcke", color.argb());
 	}
 }

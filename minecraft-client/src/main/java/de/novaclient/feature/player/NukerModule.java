@@ -1,14 +1,20 @@
 package de.novaclient.feature.player;
 
 import de.novaclient.feature.world.XRayModule;
+import de.novaclient.fx.Marks;
+import de.novaclient.fx.Shape;
 import de.novaclient.fx.WorldCanvas;
 import de.novaclient.fx.WorldEffect;
+import de.novaclient.mixin.MultiPlayerGameModeAccessor;
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
 import de.novaclient.module.ThemedColor;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
+import de.novaclient.ui.anim.AnimationManager;
+import de.novaclient.ui.render.Colors;
+import de.novaclient.ui.theme.ThemeManager;
 import de.novaclient.util.Aim;
 import de.novaclient.util.Miner;
 import de.novaclient.util.Rotations;
@@ -16,6 +22,7 @@ import de.novaclient.util.Tools;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
@@ -30,6 +37,9 @@ public final class NukerModule extends Module implements WorldEffect {
 	private final boolean beds;
 	private final ModeSetting filter;
 	private final NumberSetting range = number("range", "Umkreis", 4, 1, 5, 0.5);
+	private final ModeSetting form = mode("form", "Form", "Kugel", "Würfel", "Zwei Blöcke hoch (Gang)", "Nur unter dir");
+	private final BoolSetting count = bool("count", "Anzahl und Ring anzeigen", true);
+	private int broke;
 	private final BoolSetting keepFloor = bool("keep_floor", "Boden unter dir stehen lassen", true);
 	private final ModeSetting order = mode("order", "Reihenfolge", "Nächste zuerst", "Von oben nach unten", "Am Fadenkreuz zuerst");
 	private final BoolSetting tool = bool("tool", "Bestes Werkzeug nehmen", true);
@@ -43,7 +53,8 @@ public final class NukerModule extends Module implements WorldEffect {
 	/** @param beds only beds, for Bedwars */
 	public NukerModule(boolean beds) {
 		super(beds ? "bed_breaker" : "nuker", beds ? "Bedwars Breaker" : "Nuker", Category.PLAYER,
-				beds ? "Baut Betten in deiner Nähe durch Blöcke hindurch ab." : "Baut alle Blöcke um dich herum ab.");
+				beds ? "Baut Betten in deiner Nähe durch Blöcke hindurch ab und zeigt den Fortschritt." : "Baut alle Blöcke um dich herum ab: Kugel, Würfel, Gang oder nur unter dir.");
+		form.showIf(() -> !beds);
 		this.beds = beds;
 		most.showIf(instant::on);
 		filter = beds ? null : mode("filter", "Was", "Nur die Sorte vor dir", "Alles", "Nur Erze");
@@ -58,6 +69,7 @@ public final class NukerModule extends Module implements WorldEffect {
 	protected void onEnable(Minecraft client) {
 		wanted = null;
 		current = null;
+		broke = 0;
 	}
 
 	private boolean fits(Minecraft client, BlockPos pos) {
@@ -66,7 +78,7 @@ public final class NukerModule extends Module implements WorldEffect {
 			return state.getBlock() instanceof BedBlock;
 		}
 		if (state.isAir() || state.getDestroySpeed(client.level, pos) < 0 || !state.getFluidState().isEmpty() && state.canBeReplaced()
-				|| keepFloor.on() && pos.getY() < client.player.getBlockY()) {
+				|| keepFloor.on() && form.index() != 3 && pos.getY() < client.player.getBlockY()) {
 			return false;
 		}
 		return switch (filter.index()) {
@@ -109,6 +121,7 @@ public final class NukerModule extends Module implements WorldEffect {
 			client.gameMode.startDestroyBlock(current, Direction.UP);
 			client.player.swing(InteractionHand.MAIN_HAND);
 			broken++;
+			broke++;
 			current = nearest(client);
 		}
 		if (broken == 0) {
@@ -124,7 +137,11 @@ public final class NukerModule extends Module implements WorldEffect {
 		double bestDistance = Double.MAX_VALUE;
 		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-radius, -radius, -radius), center.offset(radius, radius, radius))) {
 			double distance = eyes.distanceTo(Vec3.atCenterOf(pos));
-			if (distance > range.get() || !fits(client, pos)) {
+			if (!beds && form.index() == 2 && (pos.getY() < client.player.getBlockY() || pos.getY() > client.player.getBlockY() + 1) || !beds && form.index() == 3 && pos.getY() >= client.player.getBlockY()) {
+				continue;
+			}
+			double reach = form.index() == 1 && !beds ? Math.max(Math.max(Math.abs(pos.getX() + 0.5 - eyes.x), Math.abs(pos.getY() + 0.5 - eyes.y)), Math.abs(pos.getZ() + 0.5 - eyes.z)) : distance;
+			if (reach > range.get() || distance > 5.4 || !fits(client, pos)) {
 				continue;
 			}
 			double value = switch (order.index()) {
@@ -143,7 +160,22 @@ public final class NukerModule extends Module implements WorldEffect {
 	@Override
 	public void renderEffect(WorldCanvas canvas, Minecraft client, float partialTick) {
 		if (current != null) {
-			canvas.box(new AABB(current).inflate(0.01), color.argb(), 0.18F, 0.022F);
+			AABB box = new AABB(current).inflate(0.01);
+			float done = client.gameMode == null ? 0 : ((MultiPlayerGameModeAccessor) client.gameMode).nova$destroyProgress();
+			canvas.throughWalls(true);
+			canvas.box(box, color.argb(), 0.10F, 0);
+			Marks.corners(canvas, box, color.argb(), 0.3F);
+			// A second box inside that grows with the progress
+			double left = 0.5 * (1 - Mth.clamp(done, 0, 1));
+			canvas.box(box.deflate(left), Colors.mix(ThemeManager.ERROR, ThemeManager.SUCCESS, Mth.clamp(done, 0, 1)), 0.25F, 0.012F);
+			if (beds) {
+				canvas.label(box.getCenter().add(0, 0.65, 0), "Bett", Math.round(done * 100) + " %", color.argb());
+			}
+			canvas.throughWalls(false);
+		}
+		if (count.on() && !beds && broke > 0) {
+			Vec3 feet = client.player.getPosition(partialTick);
+			canvas.ground(Shape.ARC, feet.x, feet.y + 0.04, feet.z, range.asFloat(), AnimationManager.time(), Colors.fade(color.argb(), 0.7F), 1, 0.95F, 0.012F, 0.25F);
 		}
 	}
 }

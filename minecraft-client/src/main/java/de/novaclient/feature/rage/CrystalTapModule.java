@@ -3,6 +3,8 @@ package de.novaclient.feature.rage;
 import de.novaclient.feature.combat.AutoCrystalModule;
 import de.novaclient.feature.combat.TargetingModule;
 import de.novaclient.fx.Combat;
+import de.novaclient.fx.Marks;
+import de.novaclient.fx.Shape;
 import de.novaclient.fx.WorldCanvas;
 import de.novaclient.fx.WorldEffect;
 import de.novaclient.module.Category;
@@ -10,7 +12,9 @@ import de.novaclient.module.ThemedColor;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
+import de.novaclient.ui.anim.AnimationManager;
 import de.novaclient.ui.component.Toasts;
+import de.novaclient.ui.theme.ThemeManager;
 import de.novaclient.util.Aim;
 import de.novaclient.util.Explosions;
 import de.novaclient.util.Hotbar;
@@ -42,7 +46,9 @@ public final class CrystalTapModule extends TargetingModule implements WorldEffe
 	private final BoolSetting rhythm = bool("rhythm", "Warten, bis er wieder verletzbar ist", true);
 	private final NumberSetting pause = number("pause", "Pause nach der Serie (Ticks)", 10, 0, 60, 2);
 	private final BoolSetting back = bool("back", "Danach altes Item in die Hand", true);
+	private final BoolSetting forecast = bool("forecast", "Schaden voraussagen", true);
 	private final ThemedColor color = themedColor();
+	private double expected;
 	private LivingEntity target;
 	private BlockPos base;
 	private int exploded;
@@ -86,6 +92,7 @@ public final class CrystalTapModule extends TargetingModule implements WorldEffe
 		target = null;
 		base = null;
 		exploded = 0;
+		expected = 0;
 		built = 0;
 		wait = 0;
 		age = 0;
@@ -238,6 +245,7 @@ public final class CrystalTapModule extends TargetingModule implements WorldEffe
 			return;
 		}
 		look(client, Vec3.atCenterOf(best).add(0, 0.5, 0));
+		expected = Explosions.damage(target, Vec3.atBottomCenterOf(best.above()), Explosions.CRYSTAL);
 		Hotbar.select(client, crystals);
 		Hotbar.useOn(client, best, Direction.UP, crystals);
 	}
@@ -245,7 +253,18 @@ public final class CrystalTapModule extends TargetingModule implements WorldEffe
 	@Override
 	public void renderEffect(WorldCanvas canvas, Minecraft client, float partialTick) {
 		if (base != null) {
-			canvas.box(new AABB(base).inflate(0.004), color.argb(), 0.18F, 0.022F);
+			AABB box = new AABB(base).inflate(0.004);
+			canvas.box(box, color.argb(), 0.14F, 0);
+			Marks.corners(canvas, box, color.argb(), 0.3F);
+			canvas.ground(Shape.ARC, base.getX() + 0.5, base.getY() + 1.03, base.getZ() + 0.5, 0.62F, AnimationManager.time() * 3, color.argb(), 1, 0.88F, 0.07F, 0.35F);
+		}
+		if (forecast.on() && target != null && target.isAlive() && expected > 0) {
+			Vec3 at = target.getPosition(partialTick);
+			double whole = expected * (count - exploded);
+			boolean deadly = whole >= target.getHealth() + target.getAbsorptionAmount();
+			canvas.throughWalls(true);
+			canvas.label(at.add(0, target.getBbHeight() + 0.5, 0), (exploded + 1) + ". von " + count + " Kristallen", Math.round(whole) + " Schaden" + (deadly ? "  ·  tötet" : ""), deadly ? ThemeManager.SUCCESS : color.argb());
+			canvas.throughWalls(false);
 		}
 	}
 }

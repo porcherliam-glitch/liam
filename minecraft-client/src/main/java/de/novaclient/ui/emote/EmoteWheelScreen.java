@@ -17,6 +17,8 @@ public final class EmoteWheelScreen extends NovaScreen {
 	private static final float OUTER = 190;
 	private final EmoteModule module;
 	private final Anim[] hovers = Stream.generate(() -> new Anim(0)).limit(EmoteModule.ALL.length).toArray(Anim[]::new);
+	private final Anim pointer = new Anim(0);
+	private final Anim pointing = new Anim(0);
 	private int over = -1;
 	private int before = -1;
 	private float centerX;
@@ -63,30 +65,45 @@ public final class EmoteWheelScreen extends NovaScreen {
 			ui.hand();
 		}
 		int count = EmoteModule.ALL.length;
-		float middle = (INNER + OUTER) / 2;
-		float thick = OUTER - INNER;
-		canvas.arc(centerX, centerY, OUTER + 6, 2, 0, 1, Colors.fade(ThemeManager.primary(), 0.7F), Colors.fade(ThemeManager.secondary(), 0.7F));
-		canvas.arc(centerX, centerY, INNER - 6, 1.5F, 0, 1, Colors.fade(ThemeManager.primary(), 0.5F), Colors.fade(ThemeManager.secondary(), 0.5F));
+		float ring = (INNER + OUTER) / 2 + 18;
+		// The disk everything lies on, brighter towards the mouse
+		canvas.shadow(centerX - OUTER, centerY - OUTER, OUTER * 2, OUTER * 2, OUTER, 34, 0x90000000);
+		canvas.circle(centerX, centerY, OUTER, 0xD80D0D15);
+		canvas.spot(centerX - OUTER, centerY - OUTER, OUTER * 2, OUTER * 2, OUTER, 0, (float) ui.mouseX(), (float) ui.mouseY(), 130, Colors.fade(ThemeManager.primary(), 0.30F));
+		canvas.arc(centerX, centerY, OUTER, 1.6F, 0, 1, Colors.fade(ThemeManager.primary(), 0.85F), Colors.fade(ThemeManager.secondary(), 0.85F));
+		canvas.arc(centerX, centerY, INNER + 12, 1, 0, 1, 0x28FFFFFF, 0x10FFFFFF);
+		if (over >= 0) {
+			// The pointer runs the shorter way around
+			float wanted = (float) over / count;
+			float away = ((wanted - pointer.get()) % 1 + 1.5F) % 1 - 0.5F;
+			pointer.glide(pointer.get() + away, 14);
+		}
+		float seen = pointing.to(over >= 0, Anim.NORMAL);
+		if (seen > 0.01F) {
+			canvas.arc(centerX, centerY, INNER + 12, 3.5F, pointer.get() - 0.030F, 0.060F, Colors.fade(ThemeManager.primary(), seen), Colors.fade(ThemeManager.secondary(), seen));
+		}
 		for (int i = 0; i < count; i++) {
 			float hover = hovers[i].to(i == over, Anim.FAST);
-			float from = (i - 0.5F) / count + 0.0016F;
-			float sweep = 1F / count - 0.0032F;
-			float out = middle + 7 * hover;
-			int top = Colors.mix(0xE0141420, ThemeManager.primary(), 0.85F * hover);
-			int bottom = Colors.mix(0xE01A1A28, ThemeManager.secondary(), 0.85F * hover);
-			canvas.arc(centerX, centerY, out, thick, from, sweep, top, bottom);
+			// The buttons come out of the middle one after the other
+			float late = Anim.easeOut(Math.clamp(opening.get() * 2 - i * 0.04F, 0, 1));
 			double angle = i * Math.PI * 2 / count;
-			float x = centerX + (float) Math.sin(angle) * (out + 20);
-			float y = centerY - (float) Math.cos(angle) * (out + 20);
-			canvas.icon(EmoteModule.ALL[i][1], x, y, 17 + 4 * hover, Colors.mix(ThemeManager.MUTED, 0xFFFFFFFF, 0.35F + 0.65F * hover));
-			float tx = centerX + (float) Math.sin(angle) * (out - 24);
-			float ty = centerY - (float) Math.cos(angle) * (out - 24);
-			canvas.textMiddle(UiFont.MEDIUM, 7.5F, EmoteModule.ALL[i][0], tx, ty, Colors.mix(ThemeManager.MUTED, 0xFFFFFFFF, hover));
+			float out = ring * (0.72F + 0.28F * late) + 3 * hover;
+			float x = centerX + (float) Math.sin(angle) * out;
+			float y = centerY - (float) Math.cos(angle) * out;
+			float size = 19.5F + 4.5F * hover;
+			if (hover > 0.01F) {
+				canvas.shadow(x - size, y - size, size * 2, size * 2, size, 14, Colors.fade(ThemeManager.primary(), 0.65F * hover));
+			}
+			canvas.gradientDiagonal(x - size, y - size, size * 2, size * 2, size, Colors.mix(0xFF1B1B29, ThemeManager.primary(), hover), Colors.mix(0xFF14141E, ThemeManager.secondary(), hover));
+			canvas.outline(x - size, y - size, size * 2, size * 2, size, canvas.hairline(), Colors.mix(0x30FFFFFF, 0xB0FFFFFF, hover));
+			canvas.icon(EmoteModule.ALL[i][1], x, y, 16 + 4 * hover, Colors.mix(0xFFB4B6C8, 0xFFFFFFFF, hover));
 		}
-		canvas.circle(centerX, centerY, INNER - 12, 0xF00E0E16);
-		String title = over < 0 ? "Emotes" : EmoteModule.ALL[over][0];
-		canvas.textMiddle(UiFont.SEMIBOLD, 14, title, centerX, centerY - 6, 0xFFFFFFFF);
-		canvas.textMiddle(UiFont.MEDIUM, 9, over < 0 ? "Wähle eins aus" : "Klick zum Abspielen", centerX, centerY + 11, ThemeManager.MUTED);
+		canvas.circle(centerX, centerY, INNER - 2, 0xFF12121B);
+		canvas.outline(centerX - INNER + 2, centerY - INNER + 2, INNER * 2 - 4, INNER * 2 - 4, INNER - 2, canvas.hairline(), 0x26FFFFFF);
+		String icon = over < 0 ? "smile" : EmoteModule.ALL[over][1];
+		canvas.iconGradient(icon, centerX, centerY - 22, 34, ThemeManager.primary(), ThemeManager.secondary());
+		canvas.textMiddle(UiFont.SEMIBOLD, 14, over < 0 ? "Emotes" : EmoteModule.ALL[over][0], centerX, centerY + 12, 0xFFFFFFFF);
+		canvas.textMiddle(UiFont.MEDIUM, 9, over < 0 ? "Zeige auf eines" : "Klick zum Abspielen", centerX, centerY + 29, ThemeManager.MUTED);
 		canvas.restore();
 	}
 

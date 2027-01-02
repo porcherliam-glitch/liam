@@ -14,6 +14,7 @@ import net.minecraft.util.Mth;
 public final class InventoryMoveModule extends Module {
 	private final BoolSetting jump = bool("jump", "Auch springen", true);
 	private final BoolSetting sneak = bool("sneak", "Auch schleichen", false);
+	private final BoolSetting sprint = bool("sprint", "Auch sprinten", true);
 	private final BoolSetting turn = bool("turn", "Mit den Pfeiltasten umsehen", true);
 	private final NumberSetting speed = number("speed", "Tempo beim Umsehen", 6, 1, 20, 1);
 
@@ -31,6 +32,9 @@ public final class InventoryMoveModule extends Module {
 
 	@Override
 	public void onTick(Minecraft client) {
+		if (sprint.on() && client.screen instanceof AbstractContainerScreen<?> && client.player.input.hasForwardImpulse() && client.player.getFoodData().getFoodLevel() > 6) {
+			client.player.setSprinting(true);
+		}
 		if (!turn.on() || !(client.screen instanceof AbstractContainerScreen<?>) || client.screen.getFocused() instanceof EditBox) {
 			return;
 		}
