@@ -20,11 +20,13 @@ import net.fabricmc.fabric.api.client.sound.v1.FabricSoundInstance;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.resources.sounds.TickableSoundInstance;
 import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.client.sounds.JOrbisAudioStream;
 import net.minecraft.client.sounds.SoundBufferLibrary;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 
 /** Plays the songs of the client and songs (.ogg) out of a folder, and knows the lines of their texts (.lrc with the same name). */
 public final class MusicPlayer {
@@ -32,12 +34,14 @@ public final class MusicPlayer {
 
 	/** The songs that come with the client. */
 	public enum Included {
-		NEON_DRIVE("Neon Drive"), NIGHT_RAIN("Night Rain"), STARDUST("Stardust"), PHANTOM("Phantom"), MORNING_FOREST("Morning Forest"), LAST_BOSS("Last Boss");
+		NEON_DRIVE("Neon Drive", 104), NIGHT_RAIN("Night Rain", 78), STARDUST("Stardust", 60), PHANTOM("Phantom", 140), MORNING_FOREST("Morning Forest", 88), LAST_BOSS("Last Boss", 174);
 
 		private final String title;
+		private final int tempo;
 
-		Included(String title) {
+		Included(String title, int tempo) {
 			this.title = title;
+			this.tempo = tempo;
 		}
 
 		public String title() {
@@ -54,15 +58,30 @@ public final class MusicPlayer {
 	}
 
 	/** The game asks the sound for its data, which comes from the file instead of the resources. */
-	private static final class Song extends AbstractSoundInstance implements FabricSoundInstance {
+	private static final class Song extends AbstractSoundInstance implements FabricSoundInstance, TickableSoundInstance {
+		private static final float SILENT = 0.01F;
 		private final Track track;
+		private boolean leaving;
 
-		private Song(Track track, float volume) {
+		private Song(Track track) {
 			super(NovaClient.id("music"), SoundSource.MASTER, SoundInstance.createUnseededRandom());
 			this.track = track;
-			this.volume = volume;
+			this.volume = fade > 0 ? SILENT : loudness;
 			this.relative = true;
 			this.attenuation = Attenuation.NONE;
+		}
+
+		@Override
+		public boolean isStopped() {
+			return leaving && volume <= SILENT;
+		}
+
+		/** Goes softly to the wanted loudness, and out when another song begins. */
+		@Override
+		public void tick() {
+			float goal = leaving ? SILENT : Math.max(SILENT, loudness);
+			float step = fade <= 0 ? 1 : 0.05F / fade;
+			volume += Mth.clamp(goal - volume, -step, step);
 		}
 
 		@Override
@@ -80,6 +99,9 @@ public final class MusicPlayer {
 	private static int index;
 	private static Song playing;
 	private static long started;
+	private static float loudness = 0.6F;
+	private static float fade;
+	private static int ownTempo;
 	private static Map<Float, String> lines = new TreeMap<>();
 
 	private MusicPlayer() {
@@ -92,6 +114,29 @@ public final class MusicPlayer {
 	/** @param kind 0 for all songs, 1 only for those of the client, 2 only for the ones in the folder */
 	public static void source(int kind) {
 		source = kind;
+	}
+
+	/** Called every tick, so that the slider works while a song is running. */
+	public static void set(float volume, float seconds, int tempo) {
+		loudness = volume;
+		fade = seconds;
+		ownTempo = tempo;
+	}
+
+	/** Beats since the song began, or -1 if nobody knows its tempo. */
+	public static float beats() {
+		int tempo = playing == null ? 0 : playing.track.included == null ? ownTempo : playing.track.included.tempo;
+		return tempo == 0 ? -1 : seconds() * tempo / 60;
+	}
+
+	/** 1 exactly on a beat, falling to 0 until the next one. */
+	public static float pulse() {
+		float beats = beats();
+		if (beats < 0) {
+			return 0;
+		}
+		float left = 1 - beats % 1;
+		return left * left;
 	}
 
 	/** Looks for songs. Returns how many there are. */
@@ -146,7 +191,8 @@ public final class MusicPlayer {
 		index = Math.floorMod(index + step, songs.size());
 		Track track = songs.get(index);
 		lines = track.file == null ? Map.of() : readLines(track.file);
-		playing = new Song(track, volume);
+		loudness = volume;
+		playing = new Song(track);
 		started = System.nanoTime();
 		Minecraft.getInstance().getSoundManager().play(playing);
 		return true;
@@ -154,7 +200,11 @@ public final class MusicPlayer {
 
 	public static void stop() {
 		if (playing != null) {
-			Minecraft.getInstance().getSoundManager().stop(playing);
+			if (fade > 0 && seconds() > 1) {
+				playing.leaving = true;
+			} else {
+				Minecraft.getInstance().getSoundManager().stop(playing);
+			}
 			playing = null;
 		}
 	}
@@ -189,6 +239,18 @@ public final class MusicPlayer {
 			now = entry.getValue();
 		}
 		return playing == null ? "" : now;
+	}
+
+	/** Seconds from the beginning of the current line to the next one. */
+	public static float lineLength() {
+		float begin = 0;
+		for (float time : lines.keySet()) {
+			if (time > seconds()) {
+				return time - begin;
+			}
+			begin = time;
+		}
+		return 5;
 	}
 
 	/** Seconds since the current line began. */

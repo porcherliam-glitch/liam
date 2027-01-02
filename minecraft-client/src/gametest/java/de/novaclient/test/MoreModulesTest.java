@@ -773,7 +773,7 @@ class MoreModulesTest extends ModulesTest {
 			context.waitTicks(i == 3 ? 24 : 6);
 			shot("fx-game-" + i);
 		}
-		check(count == 7, "seven small games run");
+		check(count == 10, "ten small games run");
 		context.setScreen(() -> null);
 	}
 

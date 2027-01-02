@@ -29,6 +29,15 @@ final class PolishTest extends MoreModulesTest {
 		if (part.contains("emotes")) {
 			emotes();
 		}
+		if (part.contains("packs")) {
+			packs();
+		}
+		if (part.contains("windows")) {
+			newWindows();
+		}
+		if (part.contains("moves")) {
+			movesAndBots();
+		}
 		if (part.equals("polish") || part.contains("render")) {
 			render();
 		}
@@ -447,5 +456,243 @@ final class PolishTest extends MoreModulesTest {
 		}
 		context.runOnClient(c -> c.options.hideGui = false);
 		works();
+	}
+
+	/** The pictures for the first start, and a check that every look finds all its parts. */
+	private void packs() {
+		fresh();
+		context.getInput().resizeWindow(1200, 822);
+		command("item replace entity @p hotbar.0 with minecraft:netherite_sword");
+		for (int[] tree : new int[][] {{-13, 15}, {13, 16}, {-7, 26}, {8, 28}, {19, 24}, {-20, 22}}) {
+			command("place feature minecraft:" + (tree[0] % 2 == 0 ? "oak" : "fancy_oak") + " " + tree[0] + " -60 " + tree[1]);
+		}
+		look(0, 1);
+		context.runOnClient(c -> {
+			c.options.hideGui = true;
+			c.options.fov().set(58);
+			c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+		});
+		context.waitTicks(40);
+		shot("paket-schlicht");
+		for (String pack : context.computeOnClient(c -> Modules.LOOK_PACK.names())) {
+			set(Modules.LOOK_PACK, "pack", pack);
+			on(Modules.LOOK_PACK);
+			context.waitTicks(4);
+			context.waitFor(c -> Modules.SKY.settings().stream().filter(one -> one.id().equals("style")).allMatch(one -> {
+				var style = de.novaclient.fx.SkyStyle.of((String) one.get());
+				return style.picture() == null || de.novaclient.fx.SkyPictures.isReady(style);
+			}), 900);
+			context.waitTicks(45);
+			shot("paket-" + plain(pack).replace("\u00fc", "ue"));
+			works(Modules.LOOK_PACK, Modules.SWORDS, Modules.CAPE);
+			check(client(c -> Modules.CAPE.isEnabled() && Modules.SWORDS.isEnabled()), "the look " + pack + " is complete");
+		}
+		off(Modules.LOOK_PACK);
+		context.runOnClient(c -> {
+			c.options.hideGui = false;
+			c.options.fov().set(70);
+			c.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+		});
+		command("fill -30 -60 8 30 -45 40 minecraft:air");
+		fresh();
+	}
+
+	private static de.novaclient.ui.clickgui.ClickGuiScreen menu(net.minecraft.client.Minecraft client) {
+		return (de.novaclient.ui.clickgui.ClickGuiScreen) client.screen;
+	}
+
+	/** Every window that is new or looks different in 0.9. */
+	private void newWindows() {
+		fresh();
+		context.getInput().resizeWindow(1600, 900);
+		context.runOnClient(c -> c.options.guiScale().set(3));
+		context.waitTicks(5);
+
+		// The list of players, with some that do not exist
+		context.runOnClient(c -> {
+			String[] names = {"Luna", "Milo", "DragonSlayer", "xX_Nova_Xx", "Kira", "Finn", "BuilderTom", "Ella", "Redstoner", "PvP_Max", "Mia", "Leo", "Enderqueen", "Jonas"};
+			for (int i = 0; i < names.length; i++) {
+				var info = new net.minecraft.client.multiplayer.PlayerInfo(new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(names[i].getBytes()), names[i]), false);
+				try {
+					var latency = net.minecraft.client.multiplayer.PlayerInfo.class.getDeclaredField("latency");
+					latency.setAccessible(true);
+					latency.setInt(info, (i * 53) % 260 + 12);
+					var listed = net.minecraft.client.multiplayer.ClientPacketListener.class.getDeclaredField("listedPlayers");
+					listed.setAccessible(true);
+					@SuppressWarnings("unchecked")
+					var all = (java.util.Set<net.minecraft.client.multiplayer.PlayerInfo>) listed.get(c.player.connection);
+					all.add(info);
+				} catch (ReflectiveOperationException exception) {
+					throw new IllegalStateException(exception);
+				}
+			}
+			c.gui.getTabList().setHeader(net.minecraft.network.chat.Component.literal("Willkommen auf dem NOVA Server").withColor(0xB79CFF));
+			c.gui.getTabList().setFooter(net.minecraft.network.chat.Component.literal("nova.example  -  viel Spass!").withColor(0x8FD8FF));
+			if (!de.novaclient.feature.misc.Friends.contains("Luna")) {
+				de.novaclient.feature.misc.Friends.toggle("Luna");
+			}
+		});
+		context.getInput().holdKey(options -> options.keyPlayerList);
+		context.waitTicks(14);
+		shot("fenster-spielerliste");
+		context.getInput().releaseKey(options -> options.keyPlayerList);
+		context.runOnClient(c -> {
+			de.novaclient.feature.misc.Friends.toggle("Luna");
+			c.gui.getTabList().reset();
+		});
+		check(client(c -> Modules.GUI_THEME.players()), "the list of players is drawn in the style of the client");
+
+		// The end of a life
+		context.setScreen(() -> new net.minecraft.client.gui.screens.DeathScreen(net.minecraft.network.chat.Component.literal("Steve wurde von einem Creeper in die Luft gesprengt"), false,
+				net.minecraft.client.Minecraft.getInstance().player));
+		context.waitTicks(40);
+		shot("fenster-tod");
+		check(client(c -> c.screen != null && c.screen.children().size() == 3), "the screen after a death has one more button");
+		context.setScreen(() -> null);
+
+		// Displays make room for each other, in the game and in the editor
+		context.runOnClient(c -> {
+			c.options.guiScale().set(0);
+			Modules.hud().forEach(module -> {
+				module.resetLayout();
+				module.setEnabled(true);
+			});
+		});
+		command("effect give @p minecraft:speed 90 1");
+		context.waitTicks(40);
+		shot("hud-alles-an");
+		context.setScreen(() -> new de.novaclient.ui.hudeditor.HudEditorScreen(new de.novaclient.ui.clickgui.ClickGuiScreen()));
+		context.waitTicks(16);
+		shot("hud-editor");
+		int covered = context.computeOnClient(c -> {
+			var editor = (de.novaclient.ui.hudeditor.HudEditorScreen) c.screen;
+			int count = 0;
+			var modules = Modules.hud();
+			for (int i = 0; i < modules.size(); i++) {
+				float[] a = editor.boxOf(modules.get(i));
+				for (int j = 0; j < i; j++) {
+					float[] b = editor.boxOf(modules.get(j));
+					if (a[0] + 2 < b[0] + b[2] && a[0] + a[2] > b[0] + 2 && a[1] + 2 < b[1] + b[3] && a[1] + a[3] > b[1] + 2) {
+						de.novaclient.NovaClient.LOGGER.info("covered: {} by {}", modules.get(i).id(), modules.get(j).id());
+						count++;
+					}
+				}
+			}
+			return count;
+		});
+		check(covered <= 3, "displays make room for each other (" + covered + " of them still cover something)");
+		context.setScreen(() -> null);
+		context.runOnClient(c -> Modules.hud().forEach(module -> module.restoreDefaults()));
+
+		// Small games
+		context.runOnClient(c -> Modules.hud().forEach(module -> module.setEnabled(false)));
+		context.setScreen(de.novaclient.ui.games.GamesScreen::new);
+		context.waitTicks(10);
+		shot("spiele-karten");
+		context.runOnClient(c -> ((de.novaclient.ui.games.GamesScreen) c.screen).choose(7));
+		context.waitTicks(3);
+		context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE);
+		context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
+		context.waitTicks(16);
+		shot("spiele-snake");
+		context.runOnClient(c -> ((de.novaclient.ui.games.GamesScreen) c.screen).choose(8));
+		context.waitTicks(8);
+		shot("spiele-reaktion");
+		context.runOnClient(c -> ((de.novaclient.ui.games.GamesScreen) c.screen).choose(9));
+		context.getInput().setCursorPos(860, 430);
+		context.waitTicks(4);
+		context.getInput().pressMouse(0);
+		context.getInput().setCursorPos(1000, 430);
+		context.waitTicks(4);
+		context.getInput().pressMouse(0);
+		context.waitTicks(8);
+		shot("spiele-memory");
+		check(client(c -> c.screen instanceof de.novaclient.ui.games.GamesScreen), "the small games stay open");
+		context.setScreen(() -> null);
+
+		// First start, settings, a list with live preview
+		context.setScreen(de.novaclient.ui.clickgui.WelcomeScreen::new);
+		context.waitTicks(16);
+		shot("fenster-willkommen");
+		context.setScreen(() -> null);
+		context.getInput().setCursorPos(1000, 420);
+		context.setScreen(de.novaclient.ui.clickgui.ClickGuiScreen::new);
+		context.waitTicks(16);
+		shot("menue-start");
+		context.runOnClient(c -> menu(c).openSettingsPage());
+		context.waitTicks(16);
+		shot("menue-einstellungen");
+		context.runOnClient(c -> menu(c).showModule(Modules.WAYPOINTS));
+		context.waitTicks(16);
+		shot("menue-modul");
+		context.setScreen(() -> null);
+		context.runOnClient(c -> c.options.guiScale().set(0));
+		context.getInput().resizeWindow(854, 480);
+		fresh();
+	}
+
+	/** What bots, finders and the music show in the world. */
+	private void movesAndBots() {
+		fresh();
+		context.getInput().resizeWindow(1280, 720);
+		look(0, 20);
+		context.runOnClient(c -> c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+		on(Modules.MUSIC);
+		context.waitTicks(40);
+		for (int i = 0; i < 3; i++) {
+			context.waitTicks(5);
+			shot("musik-ring-" + i);
+		}
+		works(Modules.MUSIC);
+		set(Modules.WORLD_LYRICS, "style", "Im Kreis um dich");
+		on(Modules.WORLD_LYRICS);
+		off(Modules.MUSIC);
+		on(Modules.MUSIC);
+		context.waitTicks(30);
+		shot("musik-text-kreis");
+		off(Modules.MUSIC);
+		off(Modules.WORLD_LYRICS);
+		on(Modules.FAKE_FRIENDS);
+		set(Modules.FAKE_FRIENDS, "count", 6.0);
+		context.waitTicks(30);
+		shot("freunde");
+		off(Modules.FAKE_FRIENDS);
+		context.runOnClient(c -> c.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+		command("fill -4 -63 4 4 -61 12 minecraft:stone");
+		command("setblock 2 -60 6 minecraft:diamond_ore");
+		command("setblock -2 -60 7 minecraft:diamond_ore");
+		command("give @p minecraft:diamond_pickaxe");
+		look(0, 25);
+		set(Modules.AREA_MINER, "width", 5.0);
+		set(Modules.AREA_MINER, "length", 5.0);
+		on(Modules.AREA_MINER);
+		context.waitTicks(90);
+		shot("bot-bereich");
+		works(Modules.AREA_MINER);
+		off(Modules.AREA_MINER);
+		command("give @p minecraft:stone_bricks 1024");
+		set(Modules.AUTO_BUILDER, "shape", "Herz");
+		set(Modules.AUTO_BUILDER, "size", 7.0);
+		set(Modules.AUTO_BUILDER, "delay", 0.0);
+		command("tp @p 0.5 -60 -8.5 0 -8");
+		context.waitTicks(4);
+		on(Modules.AUTO_BUILDER);
+		context.waitTicks(60);
+		shot("bot-herz");
+		works(Modules.AUTO_BUILDER);
+		off(Modules.AUTO_BUILDER);
+		command("tp @p 0.5 -60 0.5 0 0");
+		command("fill -6 -60 -8 6 -48 8 minecraft:air");
+		repairGround();
+		command("summon minecraft:wandering_trader 3 -60 8 {NoAI:1b}");
+		look(0, 5);
+		on(Modules.TRADER_FINDER);
+		on(Modules.SPAWNER_PROTECT);
+		command("setblock -2 -60 4 minecraft:spawner");
+		context.waitTicks(20);
+		shot("finder-haendler");
+		works(Modules.TRADER_FINDER, Modules.SPAWNER_PROTECT);
+		context.getInput().resizeWindow(854, 480);
+		fresh();
 	}
 }

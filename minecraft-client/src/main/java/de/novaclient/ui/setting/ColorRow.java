@@ -3,17 +3,22 @@ package de.novaclient.ui.setting;
 import de.novaclient.setting.ColorSetting;
 import de.novaclient.ui.anim.Anim;
 import de.novaclient.ui.component.TextField;
+import de.novaclient.ui.component.Toasts;
 import de.novaclient.ui.component.UiContext;
 import de.novaclient.ui.render.Canvas;
 import de.novaclient.ui.render.Colors;
+import de.novaclient.ui.theme.ThemeManager;
+import net.minecraft.client.Minecraft;
 
 /** Shows a color; a click opens the picker below: area, color strip, opacity strip and hex code. */
 public final class ColorRow extends SettingRow {
 	private static final float CLOSED = 40;
 	private static final float AREA = 92;
 	private static final float STRIP = 10;
+	private static final float DOTS = 22;
+	private static final int[] PALETTE = {0xFFFFFFFF, 0xFFFF4D5E, 0xFFFF8A3D, 0xFFFFC857, 0xFF6BE36B, 0xFF2BE0B0, 0xFF3DC8FF, 0xFF5B7BFF, 0xFF8B5CF6, 0xFFE05CFF, 0xFFFF6FB0};
 
-	private enum Part { AREA, HUE, ALPHA }
+	private enum Part { AREA, HUE, ALPHA, DOTS }
 
 	private final ColorSetting setting;
 	private final TextField hex;
@@ -56,7 +61,7 @@ public final class ColorRow extends SettingRow {
 	}
 
 	private float pickerHeight() {
-		return AREA + 10 + STRIP + (setting.transparency() ? 8 + STRIP : 0) + 14;
+		return AREA + 10 + STRIP + (setting.transparency() ? 8 + STRIP : 0) + DOTS + 14;
 	}
 
 	@Override
@@ -141,8 +146,30 @@ public final class ColorRow extends SettingRow {
 			canvas.gradientX(left, alphaY, areaWidth, STRIP, STRIP / 2, solid & 0xFFFFFF, solid);
 			marker(canvas, left + (setting.argb() >>> 24) / 255F * areaWidth, alphaY + STRIP / 2, solid);
 		}
+		// The two colors of the theme first, then the usual ones
+		float dots = dotsY();
+		for (int i = 0; i < PALETTE.length + 2; i++) {
+			float dotX = left + 7 + i * (areaWidth - 14) / (PALETTE.length + 1);
+			int dot = dot(i);
+			boolean overDot = Math.abs(ui.mouseX() - dotX) < 8 && Math.abs(ui.mouseY() - dots) < 9;
+			if (overDot) {
+				ui.hand();
+				ui.tooltip(i == 0 ? "Erste Farbe vom Theme" : i == 1 ? "Zweite Farbe vom Theme" : Colors.toHex(dot, false));
+			}
+			boolean same = (setting.argb() & 0xFFFFFF) == (dot & 0xFFFFFF);
+			canvas.circle(dotX, dots, overDot ? 7.5F : 6.3F, same ? 0xFFFFFFFF : 0x38FFFFFF);
+			canvas.circle(dotX, dots, overDot ? 6.3F : same ? 4.6F : 5.4F, dot);
+		}
 		canvas.popClip();
 		canvas.restore();
+	}
+
+	private float dotsY() {
+		return y + CLOSED + AREA + 10 + STRIP + (setting.transparency() ? 8 + STRIP : 0) + 15;
+	}
+
+	private static int dot(int index) {
+		return index == 0 ? ThemeManager.primary() : index == 1 ? ThemeManager.secondary() : PALETTE[index - 2];
 	}
 
 	private static void marker(Canvas canvas, float centerX, float centerY, int color) {
@@ -165,11 +192,29 @@ public final class ColorRow extends SettingRow {
 		if (relative <= AREA + 4) {
 			return Part.AREA;
 		}
+		if (mouseY > dotsY() - 10) {
+			return Part.DOTS;
+		}
 		return relative <= AREA + 10 + STRIP + 4 || !setting.transparency() ? Part.HUE : Part.ALPHA;
 	}
 
 	@Override
 	protected boolean pressControl(UiContext ui, double mouseX, double mouseY, int button) {
+		if (button == 1 && mouseY < y + CLOSED) {
+			// Right click copies, with shift it pastes
+			Minecraft client = Minecraft.getInstance();
+			if (client.hasShiftDown()) {
+				Integer color = Colors.parseHex(client.keyboardHandler.getClipboard().trim());
+				if (color != null) {
+					setting.set(color);
+					changed();
+				}
+			} else {
+				client.keyboardHandler.setClipboard(Colors.toHex(setting.argb(), setting.transparency()));
+				Toasts.success("Farbe kopiert", "Umschalt + Rechtsklick fügt sie woanders ein");
+			}
+			return true;
+		}
 		if (hex.mousePressed(ui, mouseX, mouseY, button)) {
 			hex.focus(ui, true);
 			// Everything is selected now; a trembling hand must not change that.
@@ -197,6 +242,12 @@ public final class ColorRow extends SettingRow {
 			}
 			case HUE -> hue = Math.min(across, 0.9999F);
 			case ALPHA -> alpha = across;
+			case DOTS -> {
+				int index = Math.round(clamp((mouseX - x - PADDING - 7) / (width - 2 * PADDING - 14)) * (PALETTE.length + 1));
+				setting.set(dot(index) & 0xFFFFFF | setting.argb() & 0xFF000000);
+				readColor();
+				return;
+			}
 		}
 		setting.set(Colors.fromHsv(hue, saturation, value, alpha));
 		known = setting.argb();

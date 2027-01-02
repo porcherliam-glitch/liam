@@ -8,7 +8,7 @@ import net.minecraft.client.Minecraft;
 /** Opens the three questions of the first start again. */
 public final class QuickStartModule extends Module {
 	public QuickStartModule() {
-		super("quick_start", "Schnellstart", Category.MISC, "Öffnet noch einmal die drei Fragen vom ersten Start: Look, Spielart und Leistung.");
+		super("quick_start", "Schnellstart", Category.MISC, "Öffnet noch einmal die drei Fragen vom ersten Start: dreizehn Looks mit Bild und Live-Vorschau, Spielart und Leistung.");
 	}
 
 	@Override

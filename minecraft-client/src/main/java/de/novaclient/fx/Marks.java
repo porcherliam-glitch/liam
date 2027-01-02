@@ -6,6 +6,8 @@ import de.novaclient.ui.anim.AnimationManager;
 import de.novaclient.ui.render.Canvas;
 import de.novaclient.ui.render.Colors;
 import de.novaclient.ui.render.UiFont;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
@@ -82,5 +84,25 @@ public final class Marks {
 		if (share > 0.01F) {
 			canvas.arc(x, height / 2, 24, 2.2F, 0.30F, 0.40F * Math.min(1, share), color, Colors.mix(color, 0xFFFFFFFF, 0.35F));
 		}
+	}
+
+	/** An arrow around the crosshair that shows the way to a place that is not in the picture. */
+	public static void pointer(Canvas canvas, Minecraft client, float width, float height, Vec3 to, String text, int color, int row) {
+		Camera camera = client.gameRenderer.getMainCamera();
+		Vec3 way = to.subtract(camera.position());
+		float turn = (float) Mth.wrapDegrees(Math.toDegrees(Math.atan2(way.z, way.x)) - 90 - camera.yRot());
+		double up = Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())) + camera.xRot();
+		if (Math.abs(turn) < 28 && Math.abs(up) < 22) {
+			return; // It can be seen anyway
+		}
+		double angle = Math.toRadians(turn);
+		float radius = 92 + row * 20;
+		float x = width / 2 + (float) Math.sin(angle) * radius;
+		float y = height / 2 - (float) Math.cos(angle) * radius * 0.72F;
+		canvas.circle(x, y, 9, 0xC80B0C14);
+		canvas.arrow(x, y, 9, (float) angle, color);
+		float wide = UiFont.SEMIBOLD.width(text, 8.5F) + 10;
+		canvas.rect(x - wide / 2, y + 12, wide, 13, 4, 0xB80B0C14);
+		canvas.textMiddle(UiFont.SEMIBOLD, 8.5F, text, x, y + 18.5F, 0xFFFFFFFF);
 	}
 }

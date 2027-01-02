@@ -3,6 +3,7 @@ package de.novaclient.feature.bot;
 import java.util.HashSet;
 import java.util.Set;
 
+import de.novaclient.fx.Marks;
 import de.novaclient.fx.WorldCanvas;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ModeSetting;
@@ -39,6 +40,9 @@ public final class AreaMinerModule extends BotModule {
 	private int layer;
 	private int total;
 	private int left;
+	private int lost;
+	private int first;
+	private long began;
 
 	public AreaMinerModule() {
 		super("area_miner", "Auto Area Miner", "Gräbt einen Bereich komplett leer, läuft selbst und stopft Wasser und Lava.");
@@ -61,6 +65,13 @@ public final class AreaMinerModule extends BotModule {
 		low = null;
 		current = null;
 		skipped.clear();
+		lost = 0;
+		began = 0;
+	}
+
+	@Override
+	protected boolean mayReturn() {
+		return true;
 	}
 
 	/** Blocks that are left, for the test. */
@@ -109,10 +120,15 @@ public final class AreaMinerModule extends BotModule {
 			current = next(client, player);
 		}
 		if (current == null) {
-			finish("Der Bereich ist leer", true);
+			finish(lost == 0 ? "Der Bereich ist leer" : "Fertig, " + lost + " Blöcke waren nicht erreichbar", lost == 0);
 			return;
 		}
-		status("Noch " + left + " von " + total + " Blöcken");
+		if (began == 0) {
+			began = System.currentTimeMillis();
+			first = left;
+		}
+		progress(total == 0 ? 0 : 1 - left / (double) total);
+		status("Noch " + left + " von " + total + " Blöcken" + rest());
 		BlockState state = client.level.getBlockState(current);
 		boolean liquid = !state.getFluidState().isEmpty() && state.canBeReplaced();
 		Work.Result result = liquid ? Work.place(client, current, Hotbar.blocks(client), turnSpeed()) : Miner.inReach(client, current) ? Work.mine(client, current, turnSpeed())
@@ -133,10 +149,21 @@ public final class AreaMinerModule extends BotModule {
 				current = other;
 			} else {
 				skipped.add(current);
+				lost++;
 				current = null;
 			}
 			navigator.stop();
 		}
+	}
+
+	/** How long it will still take, as soon as that can be said. */
+	private String rest() {
+		int done = first - left;
+		if (done < 12) {
+			return "";
+		}
+		long seconds = (System.currentTimeMillis() - began) / 1000 * left / done;
+		return seconds < 90 ? ", noch etwa " + Math.max(5, seconds / 5 * 5) + " Sek." : ", noch etwa " + (seconds + 30) / 60 + " Min.";
 	}
 
 	/** Any block of this layer that can be seen from here. */
@@ -192,12 +219,20 @@ public final class AreaMinerModule extends BotModule {
 
 	@Override
 	protected void mark(WorldCanvas canvas, Minecraft client, float partialTick) {
-		if (low != null) {
-			canvas.box(AABB.encapsulatingFullBlocks(low, high).inflate(0.02), argb(), 0.05F, 0.03F);
-			if (current != null) {
-				canvas.throughWalls(true);
-				canvas.box(new AABB(current).inflate(0.01), argb(), 0.22F, 0.02F);
-			}
+		if (low == null) {
+			return;
+		}
+		AABB whole = AABB.encapsulatingFullBlocks(low, high).inflate(0.02);
+		Marks.corners(canvas, whole, argb(), 0.2F);
+		// What is still there fills the box from below; a bright line runs at the layer of the moment
+		AABB rest = new AABB(whole.minX, whole.minY, whole.minZ, whole.maxX, Math.min(whole.maxY, layer + 1.02), whole.maxZ);
+		canvas.box(rest, argb(), 0.05F, 0.02F);
+		canvas.throughWalls(true);
+		Vec3 top = new Vec3((whole.minX + whole.maxX) / 2, whole.maxY + 0.6, (whole.minZ + whole.maxZ) / 2);
+		canvas.label(top, Math.round(Math.max(0, progress()) * 100) + " %", left + " Blöcke übrig", argb());
+		canvas.throughWalls(false);
+		if (current != null) {
+			markWork(canvas, client, current, null);
 		}
 	}
 }

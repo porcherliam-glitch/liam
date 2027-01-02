@@ -34,6 +34,7 @@ import net.minecraft.world.phys.HitResult;
 
 /** Builds the recorded building or simple shapes, with a preview of what is missing. Walks by itself. */
 public final class BuilderModule extends BotModule {
+	private static final String[] HEART = {".XX.XX.", "XXXXXXX", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."};
 	private static boolean creating;
 
 	private final boolean printer;
@@ -59,7 +60,7 @@ public final class BuilderModule extends BotModule {
 	/** @param printer builds what the recorder has seen */
 	public BuilderModule(boolean printer) {
 		super(remember(printer) ? "printer" : "auto_builder", printer ? "Printer" : "Auto Builder", printer ? Category.PLAYER : Category.BOTS,
-				printer ? "Baut die letzte Aufnahme vom Build Recorder dort nach, wo du hinschaust." : "Baut Plattform, Wand, Haus, Turm, Ring, Kuppel, Treppe oder Brücke von selbst.");
+				printer ? "Baut die letzte Aufnahme vom Build Recorder dort nach, wo du hinschaust." : "Baut zwölf Formen von selbst: Plattform, Wand, Haus, Turm, Ring, Kuppel, Kugel, Pyramide, Treppe, Brücke, runder Turm und Herz.");
 		this.printer = printer;
 	}
 
@@ -74,14 +75,14 @@ public final class BuilderModule extends BotModule {
 			turn = mode("turn", "Drehen", "Wie aufgenommen", "90 Grad", "180 Grad", "270 Grad");
 			mirror = bool("mirror", "Spiegelverkehrt bauen", false);
 		} else {
-			shape = mode("shape", "Form", "Plattform", "Wand", "Turm", "Ring", "Kuppel", "Treppe", "Haus", "Brücke");
+			shape = mode("shape", "Form", "Plattform", "Wand", "Turm", "Ring", "Kuppel", "Treppe", "Haus", "Brücke", "Pyramide", "Kugel", "Runder Turm", "Herz");
 			size = number("size", "Breite", 5, 1, 31, 1);
 			length = number("length", "Länge", 5, 1, 64, 1);
 			length.showIf(() -> shape.index() == 0 || shape.index() == 6 || shape.index() == 7);
 			height = number("height", "Höhe", 4, 1, 32, 1);
-			height.showIf(() -> shape.index() == 1 || shape.index() == 2 || shape.index() == 5 || shape.index() == 6);
+			height.showIf(() -> shape.index() == 1 || shape.index() == 2 || shape.index() == 5 || shape.index() == 6 || shape.index() == 10);
 			hollow = bool("hollow", "Nur der Rand", false);
-			hollow.showIf(() -> shape.index() < 2);
+			hollow.showIf(() -> shape.index() < 2 || shape.index() == 8);
 			material = text("material", "Block", "", "leer = irgendein Block, sonst zum Beispiel stone_bricks");
 		}
 		delay = number("delay", "Pause zwischen Blöcken (Ticks)", 1, 0, 20, 1);
@@ -103,6 +104,11 @@ public final class BuilderModule extends BotModule {
 	protected void onDisable(Minecraft client) {
 		super.onDisable(client);
 		plan.clear();
+	}
+
+	@Override
+	protected boolean mayReturn() {
+		return true;
 	}
 
 	/** For the test. */
@@ -198,6 +204,55 @@ public final class BuilderModule extends BotModule {
 					}
 				}
 			}
+			case 8 -> {
+				BlockPos middle = feet.relative(ahead, 2 + half);
+				for (int y = 0; y <= half; y++) {
+					int reach = half - y;
+					for (int a = -reach; a <= reach; a++) {
+						for (int b = -reach; b <= reach; b++) {
+							if (!hollow.on() || Math.abs(a) == reach || Math.abs(b) == reach) {
+								plan.add(middle.relative(side, a).relative(ahead, b).above(y), item);
+							}
+						}
+					}
+				}
+			}
+			case 9 -> {
+				double radius = Math.max(1.5, width / 2.0);
+				int reach = (int) Math.ceil(radius);
+				BlockPos middle = feet.relative(ahead, 2 + reach).above(reach);
+				for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(-reach, -reach, -reach), new BlockPos(reach, reach, reach))) {
+					double away = Math.sqrt(pos.distSqr(BlockPos.ZERO));
+					if (away <= radius + 0.25 && away > radius - 0.85) {
+						plan.add(middle.offset(pos), item);
+					}
+				}
+			}
+			case 10 -> {
+				double radius = Math.max(1.5, width / 2.0);
+				int reach = (int) Math.ceil(radius);
+				BlockPos middle = feet.relative(ahead, 2 + reach);
+				for (int y = 0; y < up; y++) {
+					for (int a = -reach; a <= reach; a++) {
+						for (int b = -reach; b <= reach; b++) {
+							double away = Math.sqrt(a * a + b * b);
+							boolean door = y < 2 && a == 0 && b < 0;
+							if (away <= radius + 0.25 && away > radius - 0.85 && !door) {
+								plan.add(middle.relative(side, a).relative(ahead, b).above(y), item);
+							}
+						}
+					}
+				}
+			}
+			case 11 -> {
+				for (int y = 0; y < width; y++) {
+					for (int a = 0; a < width; a++) {
+						if (HEART[Math.min(6, (width - 1 - y) * 7 / width)].charAt(Math.min(6, a * 7 / width)) == 'X') {
+							plan.add(feet.relative(ahead, 2).relative(side, a - half).above(y), item);
+						}
+					}
+				}
+			}
 			default -> {
 				for (int b = 1; b <= deep; b++) {
 					for (int a = 0; a < width; a++) {
@@ -229,7 +284,8 @@ public final class BuilderModule extends BotModule {
 			finish(lost == 0 ? "Fertig gebaut" : "Fertig, " + lost + " Blöcke waren nicht erreichbar", lost == 0);
 			return;
 		}
-		status("Baut, noch " + plan.size() + " von " + total + " Blöcken");
+		progress(1 - plan.size() / (double) Math.max(1, total));
+		status("Baut, noch " + plan.size() + " von " + total + " Blöcken (" + Math.round(progress() * 100) + " %)");
 		if (--wait > 0) {
 			return;
 		}

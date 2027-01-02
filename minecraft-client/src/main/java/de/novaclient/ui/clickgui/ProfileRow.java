@@ -1,6 +1,7 @@
 package de.novaclient.ui.clickgui;
 
 import java.util.List;
+import java.util.Locale;
 
 import de.novaclient.NovaClient;
 import de.novaclient.ui.anim.Anim;
@@ -54,7 +55,11 @@ final class ProfileRow extends Component {
 		canvas.rect(x, y, width, height, 11, Colors.fade(ThemeManager.primary(), 0.13F * strength));
 		canvas.outline(x, y, width, height, 11, canvas.hairline(), Colors.mix(ThemeManager.LINE, Colors.fade(ThemeManager.primary(), 0.55F), strength));
 		float middle = y + height / 2;
-		canvas.icon(Icon.LAYERS, x + 21, middle, 16, Colors.mix(ThemeManager.MUTED, ThemeManager.primary(), strength));
+		// The first letter in colors that belong to the name
+		float hue = Math.floorMod(name.hashCode(), 360) / 360F;
+		canvas.gradientDiagonal(x + 8, middle - 13, 26, 26, 9, Colors.fromHsv(hue, 0.62F, 0.95F, 1), Colors.fromHsv((hue + 0.12F) % 1, 0.72F, 0.72F, 1));
+		canvas.outline(x + 8, middle - 13, 26, 26, 9, canvas.hairline(), 0x50FFFFFF);
+		canvas.textMiddle(UiFont.SEMIBOLD, 12, name.substring(0, 1).toUpperCase(Locale.ROOT), x + 21, middle, 0xFFFFFFFF);
 
 		float right = x + width - 8;
 		for (Button button : List.of(delete, export, copy, rename)) {
@@ -64,9 +69,9 @@ final class ProfileRow extends Component {
 		right = load.placeRight(right - 6, middle - 13, 26);
 		load.render(ui);
 
-		float space = right - x - 38 - 12 - (isActive ? 48 : 0);
+		float space = right - x - 42 - 12 - (isActive ? 48 : 0);
 		String text = UiFont.SEMIBOLD.fit(name, 12, space);
-		float end = x + 38 + canvas.textCentered(UiFont.SEMIBOLD, 12, text, x + 38, middle, ThemeManager.TEXT);
+		float end = x + 42 + canvas.textCentered(UiFont.SEMIBOLD, 12, text, x + 42, middle, ThemeManager.TEXT);
 		if (isActive) {
 			canvas.rect(end + 9, middle - 8, 36, 16, 8, Colors.fade(ThemeManager.SUCCESS, 0.15F));
 			canvas.textMiddle(UiFont.SEMIBOLD, 9.5F, "Aktiv", end + 27, middle, ThemeManager.SUCCESS);

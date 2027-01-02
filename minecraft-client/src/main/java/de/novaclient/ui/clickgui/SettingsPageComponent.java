@@ -106,7 +106,7 @@ final class SettingsPageComponent extends Component {
 		canvas.save();
 		canvas.opacity(visible);
 		canvas.translate(0, (1 - visible) * 12);
-		canvas.textCentered(UiFont.SEMIBOLD, 17, "Settings", x + PADDING, y + 24, ThemeManager.TEXT);
+		canvas.textCentered(UiFont.SEMIBOLD, 17, "Einstellungen", x + PADDING, y + 24, ThemeManager.TEXT);
 		canvas.textCentered(UiFont.MEDIUM, 10.5F, "Aussehen, Bedienung und Profile", x + PADDING, y + 42, ThemeManager.MUTED);
 		boolean modified = ClientSettings.INSTANCE.isModified();
 		resetLook.disabled(!modified);
@@ -137,8 +137,10 @@ final class SettingsPageComponent extends Component {
 	}
 
 	private void section(Canvas canvas, Icon icon, String title, float left, float top) {
-		canvas.icon(icon, left + 7, top + 14, 14, Colors.mix(ThemeManager.accent(0), 0xFFFFFFFF, 0.2F));
-		canvas.textCentered(UiFont.SEMIBOLD, 12, title, left + 21, top + 14, ThemeManager.TEXT);
+		canvas.rect(left, top + 4, 20, 20, 7, Colors.fade(ThemeManager.accent(0), 0.18F));
+		canvas.icon(icon, left + 10, top + 14, 13, Colors.mix(ThemeManager.accent(0), 0xFFFFFFFF, 0.3F));
+		float end = left + 27 + canvas.textCentered(UiFont.SEMIBOLD, 12.5F, title, left + 27, top + 14, ThemeManager.TEXT);
+		canvas.gradientX(end + 10, top + 14, 120, canvas.hairline(), 0, Colors.fade(ThemeManager.accent(0), 0.6F), Colors.fade(ThemeManager.accent(0), 0));
 	}
 
 	private float renderPresets(UiContext ui, float top) {

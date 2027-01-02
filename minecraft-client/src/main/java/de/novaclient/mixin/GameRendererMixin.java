@@ -63,7 +63,7 @@ abstract class GameRendererMixin {
 		if (!worldView) {
 			return Modules.CUSTOM_FOV.hand(fov);
 		}
-		return Modules.CUSTOM_FOV.world(fov, Minecraft.getInstance().options.fov().get()) * Modules.ZOOM.factor();
+		return Modules.CUSTOM_FOV.world(fov, Minecraft.getInstance().options.fov().get()) * Modules.ZOOM.factor() * Modules.BASS_BOOSTER.zoom();
 	}
 
 	@ModifyReturnValue(method = "getProjectionMatrix", at = @At("RETURN"))

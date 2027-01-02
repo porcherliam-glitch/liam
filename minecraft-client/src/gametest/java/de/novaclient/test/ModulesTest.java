@@ -546,18 +546,29 @@ class ModulesTest {
 		off(Modules.NAME_PROTECT);
 
 		float wide = context.computeOnClient(c -> c.gameRenderer.getProjectionMatrix(70).m00());
+		set(Modules.STRETCHED_RES, "preset", "Eigene Breite");
 		on(Modules.STRETCHED_RES);
+		// The picture changes softly
+		context.waitTicks(30);
 		float stretched = context.computeOnClient(c -> c.gameRenderer.getProjectionMatrix(70).m00());
 		check(Math.abs(stretched / wide - 1.3F) < 0.01F, "stretched res makes the picture wider");
 		off(Modules.STRETCHED_RES);
 		on(Modules.CUSTOM_FOV);
-		check(client(c -> Modules.CUSTOM_FOV.world(80, 70) == 100 && Modules.CUSTOM_FOV.hand(70) == 70), "custom fov");
+		context.waitTicks(30);
+		check(client(c -> Math.abs(Modules.CUSTOM_FOV.world(80, 70) - 100) < 1 && Modules.CUSTOM_FOV.hand(70) == 70), "custom fov");
 		off(Modules.CUSTOM_FOV);
 		on(Modules.SMOOTH_CAMERA);
 		context.waitTicks(2);
-		check(client(c -> c.options.smoothCamera), "smooth camera on");
+		check(client(c -> {
+			double[] now = Modules.SMOOTH_CAMERA.soften(c, 100, 0);
+			return now[0] > 0 && now[0] < 90;
+		}), "smooth camera on");
 		off(Modules.SMOOTH_CAMERA);
-		check(client(c -> !c.options.smoothCamera), "smooth camera off");
+		context.waitTicks(2);
+		check(client(c -> {
+			Modules.SMOOTH_CAMERA.soften(c, 0, 0);
+			return Modules.SMOOTH_CAMERA.soften(c, 100, 0)[0] == 100;
+		}), "smooth camera off");
 		fresh();
 	}
 

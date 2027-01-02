@@ -15,6 +15,7 @@ import de.novaclient.setting.ModeSetting;
 import de.novaclient.ui.anim.Anim;
 import de.novaclient.ui.component.Button;
 import de.novaclient.ui.component.Component;
+import de.novaclient.ui.component.Glow;
 import de.novaclient.ui.component.NovaScreen;
 import de.novaclient.ui.component.UiContext;
 import de.novaclient.ui.render.Canvas;
@@ -30,7 +31,8 @@ import org.lwjgl.glfw.GLFW;
 /** Three questions on the first start: which look, what for, and how much the computer can do. */
 public final class WelcomeScreen extends NovaScreen {
 	private static final float MAX_WIDTH = 980;
-	private static final float MAX_HEIGHT = 560;
+	private static final float MAX_HEIGHT = 600;
+	private static final int IN_A_ROW = 7;
 	private static final float GAP = 10;
 
 	/** One answer. */
@@ -48,7 +50,7 @@ public final class WelcomeScreen extends NovaScreen {
 		private Tile(String title, String text, String picture, Icon icon, int number, int[] chosen, Consumer<Integer> choose) {
 			this.title = title;
 			this.text = text;
-			this.picture = picture == null ? null : NovaClient.id("textures/ui/look/" + picture.toLowerCase(java.util.Locale.ROOT) + ".png");
+			this.picture = picture == null ? null : NovaClient.id("textures/ui/look/" + picture.toLowerCase(java.util.Locale.ROOT).replace("ü", "ue") + ".png");
 			this.icon = icon;
 			this.number = number;
 			this.chosen = chosen;
@@ -67,11 +69,12 @@ public final class WelcomeScreen extends NovaScreen {
 			int line = Colors.mix(Colors.mix(ThemeManager.LINE_STRONG, 0x60FFFFFF, glow), ThemeManager.primary(), strength);
 			canvas.rect(x, y, width, height, 10, Colors.mix(0xFF15151F, 0xFF1D1D2B, glow));
 			if (picture != null) {
-				canvas.image(picture, x + 3, y + 3, width - 6, height - 25);
-				if (strength > 0) {
-					canvas.rect(x + 3, y + 3, width - 6, height - 25, 0, Colors.fade(ThemeManager.primary(), 0.10F * strength));
+				canvas.image(picture, x + 3, y + 3, width - 6, height - 23);
+				if (glow + strength > 0) {
+					canvas.rect(x + 3, y + 3, width - 6, height - 23, 0, Colors.fade(0xFFFFFFFF, 0.06F * glow));
+					canvas.shadow(x + 4, y + 6, width - 8, height - 10, 10, 12, Colors.fade(ThemeManager.primary(), 0.22F * strength));
 				}
-				canvas.textMiddle(UiFont.SEMIBOLD, 10.5F, title, x + width / 2, y + height - 11, ThemeManager.TEXT);
+				canvas.textMiddle(UiFont.SEMIBOLD, 10.5F, title, x + width / 2, y + height - 10.5F, Colors.mix(0xFFCDCEDC, 0xFFFFFFFF, Math.max(glow, strength)));
 			} else {
 				canvas.rect(x, y, width, height, 10, Colors.fade(ThemeManager.primary(), 0.16F * strength));
 				canvas.icon(icon, x + 22, y + height / 2, 18, Colors.mix(ThemeManager.MUTED, ThemeManager.primary(), Math.max(strength, glow * 0.5F)));
@@ -212,13 +215,19 @@ public final class WelcomeScreen extends NovaScreen {
 		top = (screenHeight - high) / 2;
 		// Title, three headings and the buttons need the same room in every window; the answers share the rest.
 		float rest = high - 76 - 3 * 30 - 56;
-		answerHeight = Math.min(64, rest * 0.25F);
-		pictureHeight = Math.min((wide - 48) / looks.size() * 0.70F + 24, rest - 2 * answerHeight);
+		answerHeight = Math.min(58, rest * 0.19F);
+		float each = (wide - 48 - GAP * (IN_A_ROW - 1)) / IN_A_ROW;
+		float one = Math.min(each * 0.70F + 22, (rest - 2 * answerHeight - GAP) / 2);
+		pictureHeight = 2 * one + GAP;
 		// No empty room below the last row
 		high -= Math.max(0, rest - pictureHeight - 2 * answerHeight);
 		top = (screenHeight - high) / 2;
 		rowTop = top + 76 + 24;
-		row(looks, rowTop, pictureHeight);
+		for (int i = 0; i < looks.size(); i++) {
+			// The second row is one tile shorter and stands in the middle
+			float shift = i < IN_A_ROW ? 0 : (IN_A_ROW - (looks.size() - IN_A_ROW)) * (each + GAP) / 2;
+			looks.get(i).setBounds(left + 24 + shift + i % IN_A_ROW * (each + GAP), rowTop + i / IN_A_ROW * (one + GAP), each, one);
+		}
 		row(plays, rowTop + pictureHeight + 32, answerHeight);
 		row(powers, rowTop + pictureHeight + answerHeight + 64, answerHeight);
 		done.setBounds(left + wide - 24 - 130, top + high - 44, 130, 30);
@@ -241,10 +250,12 @@ public final class WelcomeScreen extends NovaScreen {
 		canvas.translate(0, (1 - appear) * 12);
 		canvas.shadow(left, top + 10, wide, high, 18, 40, 0xB0000000);
 		canvas.rect(left, top, wide, high, 18, ThemeManager.panel());
-		canvas.gradientDiagonal(left, top, wide, high, 18, Colors.fade(ThemeManager.primary(), 0.16F), Colors.fade(ThemeManager.secondary(), 0.03F));
-		canvas.outline(left, top, wide, high, 18, canvas.hairline(), ThemeManager.LINE_STRONG);
+		canvas.gradientDiagonal(left, top, wide, high, 18, Colors.fade(ThemeManager.primary(), 0.12F), Colors.fade(ThemeManager.secondary(), 0.03F));
+		Glow.aurora(canvas, left, top, wide, high, 18, 1);
+		canvas.outlineGradient(left, top, wide, high, 18, canvas.hairline(), Colors.fade(ThemeManager.accent(0), 0.6F), ThemeManager.LINE_STRONG);
+		Modules.MENU_DEPTH.runner(canvas, left, top, wide, high, 18);
 		canvas.textGradient(UiFont.SEMIBOLD, 20, "Willkommen bei NOVA", left + 24, top + 38, 0, ThemeManager.primary(), ThemeManager.secondary());
-		canvas.textCentered(UiFont.MEDIUM, 10.5F, "Drei Klicks, und alles passt zu dir. Später änderst du es im Menü (rechte Umschalttaste).", left + 24, top + 54, ThemeManager.MUTED);
+		canvas.textCentered(UiFont.MEDIUM, 10.5F, "Drei Klicks, und alles passt zu dir. Jeder Look ist sofort hinter dem Fenster zu sehen. Später änderst du alles im Menü (rechte Umschalttaste).", left + 24, top + 54, ThemeManager.MUTED);
 		heading(canvas, "1", "Welcher Look?", rowTop - 12);
 		heading(canvas, "2", "Was spielst du?", rowTop + pictureHeight + 20);
 		heading(canvas, "3", "Wie stark ist dein Computer?", rowTop + pictureHeight + answerHeight + 52);

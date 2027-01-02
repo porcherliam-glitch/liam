@@ -28,6 +28,11 @@ abstract class LocalPlayerMixin {
 		return slow && !Modules.NO_SLOW.allowsSprint();
 	}
 
+	@ModifyExpressionValue(method = "modifyInput", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;getAttributeValue(Lnet/minecraft/core/Holder;)D"))
+	private double nova$fastSneak(double speed) {
+		return Modules.NO_SLOW.sneaking(speed);
+	}
+
 	@ModifyExpressionValue(method = {"raycastHitResult", "pick(Lnet/minecraft/world/entity/Entity;DDF)Lnet/minecraft/world/phys/HitResult;"},
 			at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/EntitySelector;CAN_BE_PICKED:Ljava/util/function/Predicate;"))
 	private static Predicate<Entity> nova$lookThrough(Predicate<Entity> original) {

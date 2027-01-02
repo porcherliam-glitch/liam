@@ -18,6 +18,8 @@ public final class GuiThemeModule extends Module {
 	private final BoolSetting title;
 	private final BoolSetting pause;
 	private final BoolSetting hotbar;
+	private final BoolSetting players;
+	private final BoolSetting death;
 	private final ModeSetting bars;
 	private final BoolSetting toasts;
 	private final BoolSetting font;
@@ -36,7 +38,9 @@ public final class GuiThemeModule extends Module {
 		tooltips = bool("tooltips", "Item-Infos mit Rand in Farbe der Seltenheit", true);
 		title = bool("title", "Eigenes Hauptmenü mit deiner Figur", true);
 		pause = bool("pause", "Eigenes Pausenmenü", true);
+		death = bool("death", "Eigener Bildschirm nach dem Tod", true);
 		heading("Im Spiel");
+		players = bool("players", "Spielerliste (Tab) mit Köpfen und Ping", true);
 		hotbar = bool("hotbar", "Hotbar und Erfahrungsleiste", true);
 		bars = mode("bars", "Leben und Hunger", "Runde Herzen", "Balken", "Original");
 		toasts = bool("toasts", "Meldungen und Bossbalken", true);
@@ -69,6 +73,14 @@ public final class GuiThemeModule extends Module {
 
 	public boolean pause() {
 		return isEnabled() && pause.on();
+	}
+
+	public boolean players() {
+		return isEnabled() && players.on();
+	}
+
+	public boolean death() {
+		return isEnabled() && death.on();
 	}
 
 	public boolean hotbar() {

@@ -5,10 +5,16 @@ import java.util.Locale;
 import java.util.Map;
 
 import de.novaclient.feature.combat.AimPoint;
+import de.novaclient.fx.Marks;
+import de.novaclient.fx.Shape;
+import de.novaclient.fx.WorldCanvas;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
 import de.novaclient.setting.TextSetting;
+import de.novaclient.ui.component.Toasts;
+import de.novaclient.ui.render.Colors;
+import de.novaclient.ui.theme.ThemeManager;
 import de.novaclient.util.Aim;
 import de.novaclient.util.Hotbar;
 import de.novaclient.util.Targets;
@@ -26,15 +32,20 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.phys.Vec3;
 
 /** Goes from villager to villager and repeats the offers you want. */
 public final class VillagerTraderModule extends BotModule {
+	private static final String[] JOBS = {"farmer", "librarian", "cleric", "armorer", "weaponsmith", "toolsmith", "butcher", "cartographer", "fisherman", "fletcher", "leatherworker", "mason", "shepherd"};
 	private ModeSetting choice;
 	private NumberSetting offer;
 	private TextSetting item;
 	private NumberSetting price;
 	private NumberSetting delay;
 	private BoolSetting walk;
+	private ModeSetting job;
+	private NumberSetting most;
+	private int emeralds;
 	private NumberSetting radius;
 	private final Map<Integer, Integer> visited = new HashMap<>();
 	private Villager current;
@@ -55,6 +66,9 @@ public final class VillagerTraderModule extends BotModule {
 		offer = number("offer", "Angebot Nummer", 1, 1, 12, 1);
 		offer.showIf(() -> choice.index() == 2);
 		price = number("price", "Höchstens bezahlen (Stück)", 64, 1, 64, 1);
+		job = mode("job", "Nur dieser Beruf", "Alle", "Bauer", "Bibliothekar", "Geistlicher", "Rüstungsschmied", "Waffenschmied", "Werkzeugschmied", "Fleischer", "Kartograf", "Fischer", "Pfeilmacher", "Gerber", "Maurer",
+				"Schäfer");
+		most = number("most", "Aufhören nach (Tausche, 0 = nie)", 0, 0, 1000, 10);
 		delay = number("delay", "Pause (Ticks)", 2, 1, 20, 1);
 		walk = bool("walk", "Selbst zu Dorfbewohnern laufen", true);
 		radius = number("radius", "Umkreis", 24, 4, 64, 4);
@@ -68,6 +82,22 @@ public final class VillagerTraderModule extends BotModule {
 		current = null;
 		trades = 0;
 		tried = -1;
+		emeralds = client.player == null ? 0 : Hotbar.countAll(client, Items.EMERALD);
+	}
+
+	@Override
+	protected void onDisable(Minecraft client) {
+		super.onDisable(client);
+		if (trades > 0 && client.player != null) {
+			int change = Hotbar.countAll(client, Items.EMERALD) - emeralds;
+			Toasts.success(name(), trades + " Tausche, " + (change >= 0 ? change + " Smaragde verdient" : -change + " Smaragde ausgegeben"));
+			trades = 0;
+		}
+	}
+
+	private boolean works(Villager villager) {
+		String name = villager.getVillagerData().profession().unwrapKey().map(key -> key.identifier().getPath()).orElse("none");
+		return job.index() == 0 || name.equals(JOBS[job.index() - 1]);
 	}
 
 	@Override
@@ -82,6 +112,14 @@ public final class VillagerTraderModule extends BotModule {
 		if (--wait > 0) {
 			return;
 		}
+		if (most.get() > 0) {
+			progress(trades / most.get());
+			if (trades >= most.asInt()) {
+				player.closeContainer();
+				finish(trades + " Tausche geschafft", true);
+				return;
+			}
+		}
 		if (player.containerMenu instanceof MerchantMenu menu) {
 			trade(client, menu);
 			return;
@@ -91,7 +129,7 @@ public final class VillagerTraderModule extends BotModule {
 			current = null;
 			double best = walk.on() ? radius.get() : 3;
 			for (Entity entity : client.level.entitiesForRendering()) {
-				if (entity instanceof Villager villager && !villager.isBaby() && !villager.isSleeping() && !visited.containsKey(entity.getId()) && entity.distanceTo(player) < best) {
+				if (entity instanceof Villager villager && !villager.isBaby() && !villager.isSleeping() && works(villager) && !visited.containsKey(entity.getId()) && entity.distanceTo(player) < best) {
 					best = entity.distanceTo(player);
 					current = villager;
 				}
@@ -177,5 +215,24 @@ public final class VillagerTraderModule extends BotModule {
 		current = null;
 		tried = -1;
 		client.player.closeContainer();
+	}
+
+	@Override
+	protected void mark(WorldCanvas canvas, Minecraft client, float partialTick) {
+		canvas.throughWalls(true);
+		for (Entity entity : client.level.entitiesForRendering()) {
+			if (!(entity instanceof Villager villager) || villager.isBaby() || entity.distanceTo(client.player) > radius.get() + 8 || !works(villager)) {
+				continue;
+			}
+			Vec3 at = entity.getPosition(partialTick);
+			if (villager == current) {
+				Marks.figure(canvas, villager, at, argb(), 0.9F);
+				canvas.label(at.add(0, 2.35, 0), villager.getVillagerData().profession().value().name().getString(), trades + " Tausche", argb());
+			} else {
+				boolean seen = visited.containsKey(entity.getId());
+				canvas.ground(Shape.RING, at.x, at.y + 0.05, at.z, 0.6F, 0, Colors.fade(seen ? ThemeManager.SUCCESS : argb(), seen ? 0.9F : 0.5F), 1, 0.85F, 0.05F, 0);
+			}
+		}
+		canvas.throughWalls(false);
 	}
 }

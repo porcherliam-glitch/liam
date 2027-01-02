@@ -76,6 +76,11 @@ public final class AutoFarmModule extends BotModule {
 		harvested = 0;
 	}
 
+	@Override
+	protected boolean mayReturn() {
+		return true;
+	}
+
 	private boolean isRipe(BlockState state) {
 		if (state.getBlock() instanceof CropBlock crop) {
 			return crop.isMaxAge(state);

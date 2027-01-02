@@ -1,11 +1,16 @@
 package de.novaclient.feature.bot;
 
+import java.util.Locale;
+
 import de.novaclient.Modules;
+import de.novaclient.fx.Shape;
+import de.novaclient.fx.WorldCanvas;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
 import de.novaclient.setting.TextSetting;
 import de.novaclient.ui.component.Toasts;
+import de.novaclient.ui.render.Colors;
 import de.novaclient.util.Aim;
 import de.novaclient.util.ElytraSwap;
 import de.novaclient.util.Hotbar;
@@ -34,6 +39,10 @@ public final class ElytraPilotModule extends BotModule {
 	private NumberSetting landDistance;
 	private BoolSetting land;
 	private BoolSetting leave;
+	private NumberSetting keep;
+	private BoolSetting tunnel;
+	private double far;
+	private double pace = 30;
 	private float course;
 	private int wait;
 	private boolean landing;
@@ -55,6 +64,8 @@ public final class ElytraPilotModule extends BotModule {
 		land = bool("land", "Am Ziel landen", true);
 		landDistance = number("land_distance", "Landeanflug ab (Blöcke)", 70, 30, 200, 10);
 		landDistance.showIf(land::on);
+		keep = number("keep", "So viele Raketen übrig lassen", 0, 0, 64, 1);
+		tunnel = bool("tunnel", "Lichtringe in Flugrichtung", true);
 		leave = bool("leave", "Anhalten, wenn die Raketen leer sind", true);
 	}
 
@@ -67,6 +78,8 @@ public final class ElytraPilotModule extends BotModule {
 		launch = null;
 		open = null;
 		airborne = 0;
+		far = 0;
+		pace = 30;
 	}
 
 	@Override
@@ -135,7 +148,15 @@ public final class ElytraPilotModule extends BotModule {
 			double wanted = Math.max(height.get(), ahead(client, player) + 25);
 			double missing = wanted - player.getY();
 			pitch = missing > 20 ? -38 : missing > 6 ? -22 : missing > 0 ? -7 : missing < -25 ? 18 : 3;
-			status("Fliegt" + (target == null ? "" : ", noch " + Math.round(away) + " m") + " (" + Math.round(speed) + " Blöcke/s, Höhe " + player.getBlockY() + ")");
+			pace += (speed - pace) * 0.02;
+			String rest = "";
+			if (target != null) {
+				far = Math.max(far, away);
+				progress(1 - away / Math.max(1, far));
+				long seconds = Math.round(away / Math.max(8, pace));
+				rest = ", noch " + (away > 2000 ? String.format(Locale.GERMANY, "%.1f km", away / 1000) : Math.round(away) + " m") + (seconds < 90 ? " (" + seconds + " Sek.)" : " (" + (seconds + 30) / 60 + " Min.)");
+			}
+			status("Fliegt" + rest + ", " + Math.round(speed) + " Blöcke/s, " + Hotbar.countAll(client, Items.FIREWORK_ROCKET) + " Raketen");
 			if (wait <= 0 && (speed < minSpeed.get() || missing > 12 && player.getDeltaMovement().y < 0.45)) {
 				rocket(client, yaw, pitch);
 			}
@@ -256,6 +277,11 @@ public final class ElytraPilotModule extends BotModule {
 	}
 
 	private void rocket(Minecraft client, float yaw, float pitch) {
+		if (keep.get() > 0 && Hotbar.countAll(client, Items.FIREWORK_ROCKET) <= keep.asInt() && !landing && airborne > 200) {
+			Toasts.info(name(), "Nur noch " + keep.asInt() + " Raketen, landet");
+			landing = true;
+			return;
+		}
 		int slot = Hotbar.find(client, stack -> stack.is(Items.FIREWORK_ROCKET));
 		if (slot < 0) {
 			int from = Hotbar.canSort(client) ? Hotbar.findAnywhere(client, stack -> stack.is(Items.FIREWORK_ROCKET)) : -1;
@@ -269,5 +295,23 @@ public final class ElytraPilotModule extends BotModule {
 		}
 		Hotbar.useLooking(client, slot, yaw, pitch);
 		wait = 22;
+	}
+
+	@Override
+	protected void mark(WorldCanvas canvas, Minecraft client, float partialTick) {
+		LocalPlayer player = client.player;
+		if (!tunnel.on() || !player.isFallFlying()) {
+			return;
+		}
+		// Rings that come towards you along the way you really fly
+		Vec3 way = player.getDeltaMovement().lengthSqr() > 0.05 ? player.getDeltaMovement().normalize() : player.getViewVector(partialTick);
+		Vec3 eyes = player.getPosition(partialTick);
+		double shift = player.position().dot(way) % 9;
+		for (int i = 1; i <= 7; i++) {
+			double away = i * 9 - shift;
+			Vec3 at = eyes.add(way.scale(away));
+			float strength = (float) Mth.clamp((away - 3) / 8, 0, 1) * (float) Mth.clamp((62 - away) / 20, 0, 1);
+			canvas.across(Shape.RING, at, way, 2.6F, 0, Colors.fade(landing ? 0xFFFFC857 : argb(), 0.55F * strength), 1, 0.9F, 0.03F, 0);
+		}
 	}
 }

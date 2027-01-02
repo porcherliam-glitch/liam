@@ -1,17 +1,23 @@
 package de.novaclient.ui.hudeditor;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import de.novaclient.Modules;
 import de.novaclient.NovaClient;
 import de.novaclient.module.HudModule;
+import de.novaclient.ui.HudRoom;
 import de.novaclient.ui.anim.Anim;
 import de.novaclient.ui.clickgui.ClickGuiScreen;
 import de.novaclient.ui.component.Button;
 import de.novaclient.ui.component.Component;
 import de.novaclient.ui.component.Dialog;
+import de.novaclient.ui.component.Glow;
 import de.novaclient.ui.component.NovaScreen;
 import de.novaclient.ui.component.Toasts;
 import de.novaclient.ui.component.UiContext;
@@ -37,6 +43,8 @@ public final class HudEditorScreen extends NovaScreen {
 	private final Button elementsButton = new Button(Icon.LAYERS, "Anzeigen", Button.Style.NORMAL, this::toggleList);
 	private final Button gridButton = Button.icon(Icon.GRID, "Raster: rastet an Linien ein", () -> grid = !grid);
 	private final Button guidesButton = Button.icon(Icon.ALIGN, "Hilfslinien: rastet an Rändern, Mitte und anderen Anzeigen ein", () -> guides = !guides);
+	private final Button tidyButton = Button.icon("wand-sparkles", "Aufräumen: schiebt Anzeigen auseinander, die sich überdecken", this::tidy);
+	private final Button undoButton = Button.icon("history", "Rückgängig (Strg+Z)", this::undo);
 	private final Button resetButton = Button.icon(Icon.RESET, "Layout zurücksetzen", this::askReset);
 	private final Button doneButton = new Button(Icon.CHECK, "Fertig", Button.Style.PRIMARY, this::onClose);
 
@@ -56,6 +64,8 @@ public final class HudEditorScreen extends NovaScreen {
 	private float bubbleX;
 	private float bubbleY;
 	private float bubbleWidth;
+	/** What the layout looked like before the last changes. */
+	private final Deque<Map<HudModule, double[]>> history = new ArrayDeque<>();
 
 	public HudEditorScreen(ClickGuiScreen menu) {
 		super("NOVA HUD-Editor");
@@ -70,6 +80,48 @@ public final class HudEditorScreen extends NovaScreen {
 	@Override
 	protected boolean blursGame() {
 		return false;
+	}
+
+	/** Remembers the layout before something changes. */
+	void remember() {
+		Map<HudModule, double[]> now = new IdentityHashMap<>();
+		for (HudModule module : Modules.hud()) {
+			now.put(module, new double[] {module.relativeX(), module.relativeY(), module.scale().get(), module.isEnabled() ? 1 : 0});
+		}
+		history.push(now);
+		if (history.size() > 50) {
+			history.removeLast();
+		}
+	}
+
+	private void undo() {
+		if (history.isEmpty()) {
+			return;
+		}
+		history.pop().forEach((module, values) -> {
+			module.setRelativePosition(values[0], values[1]);
+			module.scale().set(values[2]);
+			if (module.isEnabled() != values[3] > 0) {
+				module.setEnabled(values[3] > 0);
+			}
+		});
+		NovaClient.config().changed();
+	}
+
+	private void tidy() {
+		remember();
+		List<float[]> taken = new ArrayList<>();
+		int moved = 0;
+		for (HudBox box : boxes()) {
+			float shift = HudRoom.shift(taken, box.x(), box.y(), box.width(), box.height(), screenHeight(), 6, box.y() + box.height() / 2 < screenHeight() / 2);
+			if (Math.abs(shift) > 0.5F || box.module().isAtHome() && HudBox.ROOM.getOrDefault(box.module(), 0F) != 0) {
+				box.moveTo(box.x(), box.y() + shift, screenWidth(), screenHeight());
+				moved++;
+			}
+			taken.add(new float[] {box.x(), box.y() + shift, box.width(), box.height()});
+		}
+		NovaClient.config().changed();
+		Toasts.success("Aufgeräumt", moved == 0 ? "Es war schon alles ordentlich." : moved == 1 ? "Eine Anzeige hat Platz gemacht." : moved + " Anzeigen haben Platz gemacht.");
 	}
 
 	void highlight(HudModule module) {
@@ -102,6 +154,7 @@ public final class HudEditorScreen extends NovaScreen {
 	}
 
 	private void hideSelected() {
+		remember();
 		selected.setEnabled(false);
 		selected = null;
 		NovaClient.config().changed();
@@ -110,6 +163,7 @@ public final class HudEditorScreen extends NovaScreen {
 	private void askReset() {
 		open(Dialog.question("Layout zurücksetzen?", "Alle Anzeigen kommen zurück an ihren Platz und in Normalgröße. Ein- und ausgeblendet bleibt, wie es ist.",
 				"Zurücksetzen", true, text -> {
+			remember();
 			Modules.hud().forEach(HudModule::resetLayout);
 			NovaClient.config().changed();
 			Toasts.success("Layout zurückgesetzt", "Alle Anzeigen sind wieder am Platz.");
@@ -118,10 +172,25 @@ public final class HudEditorScreen extends NovaScreen {
 
 	private List<HudBox> boxes() {
 		List<HudBox> boxes = new ArrayList<>();
+		List<float[]> taken = new ArrayList<>();
+		HudBox.ROOM.clear();
 		for (HudModule module : Modules.hud()) {
-			if (module.isEnabled()) {
-				boxes.add(HudBox.of(module, unit()));
+			if (module.isEnabled() && !module.isAtHome()) {
+				HudBox box = HudBox.of(module, unit());
+				taken.add(new float[] {box.x(), box.y(), box.width(), box.height()});
 			}
+		}
+		for (HudModule module : Modules.hud()) {
+			if (!module.isEnabled()) {
+				continue;
+			}
+			if (module.isAtHome()) {
+				HudBox box = HudBox.of(module, unit());
+				float shift = HudRoom.shift(taken, box.x(), box.y(), box.width(), box.height(), screenHeight(), 5, module.relativeY() < 0.5);
+				HudBox.ROOM.put(module, shift);
+				taken.add(new float[] {box.x(), box.y() + shift, box.width(), box.height()});
+			}
+			boxes.add(HudBox.of(module, unit()));
 		}
 		return boxes;
 	}
@@ -141,13 +210,13 @@ public final class HudEditorScreen extends NovaScreen {
 
 	@Override
 	protected void layout(float screenWidth, float screenHeight) {
-		float barWidth = 24 + elementsButton.preferredWidth() + 3 * 34 + 22 + doneButton.preferredWidth();
+		float barWidth = 24 + elementsButton.preferredWidth() + 5 * 34 + 22 + doneButton.preferredWidth();
 		float left = (screenWidth - barWidth) / 2;
 		float top = screenHeight - 62;
 		float x = left + 8;
 		elementsButton.setBounds(x, top + 7, elementsButton.preferredWidth(), 30);
 		x += elementsButton.preferredWidth() + 10;
-		for (Button button : List.of(gridButton, guidesButton, resetButton)) {
+		for (Button button : List.of(gridButton, guidesButton, tidyButton, undoButton, resetButton)) {
 			button.setBounds(x, top + 7, 30, 30);
 			x += 34;
 		}
@@ -203,7 +272,7 @@ public final class HudEditorScreen extends NovaScreen {
 		if (Modules.INFO_BAR.isEnabled() || selected != null) {
 			return;
 		}
-		canvas.textMiddle(UiFont.MEDIUM, 11, "Ziehen zum Verschieben   ·   Ecken zum Vergrößern   ·   Umschalt halten: ohne Einrasten", screenWidth / 2, 22, ThemeManager.MUTED);
+		canvas.textMiddle(UiFont.MEDIUM, 11, "Ziehen: verschieben   ·   Ecken: größer   ·   Rechtsklick: ausblenden   ·   Umschalt: ohne Einrasten   ·   Strg+Z: zurück", screenWidth / 2, 22, ThemeManager.MUTED);
 	}
 
 	private static void renderGrid(Canvas canvas, float screenWidth, float screenHeight) {
@@ -274,6 +343,7 @@ public final class HudEditorScreen extends NovaScreen {
 			bubbleY = Math.max(6, box.y() + 10);
 		}
 		if (dragging) {
+			distances(canvas, box, screenWidth, screenHeight);
 			return;
 		}
 		canvas.shadow(bubbleX, bubbleY + 6, bubbleWidth, 32, 10, 18, 0x90000000);
@@ -292,6 +362,36 @@ public final class HudEditorScreen extends NovaScreen {
 		}
 	}
 
+	/** Thin lines to the nearest edges with the distance on them. */
+	private void distances(Canvas canvas, HudBox box, float screenWidth, float screenHeight) {
+		float middleX = box.x() + box.width() / 2;
+		float middleY = box.y() + box.height() / 2;
+		boolean toLeft = middleX < screenWidth / 2;
+		boolean toTop = middleY < screenHeight / 2;
+		float fromX = toLeft ? 0 : box.x() + box.width() + 2;
+		float wide = toLeft ? box.x() - 2 : screenWidth - fromX;
+		float fromY = toTop ? 0 : box.y() + box.height() + 2;
+		float high = toTop ? box.y() - 2 : screenHeight - fromY;
+		int line = Colors.fade(ThemeManager.accent(1), 0.8F);
+		if (wide > 4) {
+			canvas.rect(fromX, middleY - 0.5F, wide, 1, 0, line);
+			label(canvas, String.valueOf(Math.round(wide)), fromX + wide / 2, middleY);
+		}
+		if (high > 4) {
+			canvas.rect(middleX - 0.5F, fromY, 1, high, 0, line);
+			label(canvas, String.valueOf(Math.round(high)), middleX, fromY + high / 2);
+		}
+		label(canvas, selected.name() + "   " + Math.round(box.x()) + " × " + Math.round(box.y()) + "   " + Math.round(selected.scale().get() * 100) + " %", middleX,
+				box.y() > 30 ? box.y() - 16 : box.y() + box.height() + 16);
+	}
+
+	private static void label(Canvas canvas, String text, float middleX, float middleY) {
+		float wide = UiFont.SEMIBOLD.width(text, 9.5F) + 12;
+		canvas.rect(middleX - wide / 2, middleY - 8, wide, 16, 8, 0xF0101119);
+		canvas.outline(middleX - wide / 2, middleY - 8, wide, 16, 8, canvas.hairline(), Colors.fade(ThemeManager.accent(1), 0.6F));
+		canvas.textMiddle(UiFont.SEMIBOLD, 9.5F, text, middleX, middleY, 0xFFFFFFFF);
+	}
+
 	private boolean overBubble() {
 		return selected != null && ui.isOver(bubbleX, bubbleY, bubbleWidth, 32);
 	}
@@ -302,10 +402,13 @@ public final class HudEditorScreen extends NovaScreen {
 		float width = doneButton.x() + doneButton.width() + 8 - left;
 		canvas.shadow(left, top + 8, width, 44, 14, 26, 0xA0000000);
 		canvas.rect(left, top, width, 44, 14, Colors.fade(ThemeManager.background(), 0.95F));
+		Glow.aurora(canvas, left, top, width, 44, 14, 1.4F);
 		canvas.outline(left, top, width, 44, 14, canvas.hairline(), ThemeManager.LINE_STRONG);
 		elementsButton.render(ui);
 		gridButton.active(grid).render(ui);
 		guidesButton.active(guides).render(ui);
+		tidyButton.render(ui);
+		undoButton.disabled(history.isEmpty()).render(ui);
 		resetButton.render(ui);
 		canvas.rect(resetButton.x() + 37, top + 13, 1, 18, 0, ThemeManager.LINE_STRONG);
 		doneButton.render(ui);
@@ -315,7 +418,7 @@ public final class HudEditorScreen extends NovaScreen {
 
 	@Override
 	protected boolean pressed(double mouseX, double mouseY, int button, boolean doubleClick) {
-		for (Button candidate : List.of(elementsButton, gridButton, guidesButton, resetButton, doneButton)) {
+		for (Button candidate : List.of(elementsButton, gridButton, guidesButton, tidyButton, undoButton, resetButton, doneButton)) {
 			if (candidate.mousePressed(ui, mouseX, mouseY, button)) {
 				return true;
 			}
@@ -333,6 +436,7 @@ public final class HudEditorScreen extends NovaScreen {
 				return true;
 			}
 			if (handle.grabCorner(mouseX, mouseY)) {
+				remember();
 				ui.capture(handle);
 				return true;
 			}
@@ -351,6 +455,7 @@ public final class HudEditorScreen extends NovaScreen {
 			openSettings();
 			return true;
 		}
+		remember();
 		handle.grabBox(box, mouseX, mouseY);
 		ui.capture(handle);
 		return true;
@@ -378,6 +483,10 @@ public final class HudEditorScreen extends NovaScreen {
 				List<HudModule> modules = boxes.stream().map(HudBox::module).toList();
 				selected = modules.get(Math.floorMod(modules.indexOf(selected) + (event.hasShiftDown() ? -1 : 1), modules.size()));
 			}
+			return true;
+		}
+		if (event.key() == GLFW.GLFW_KEY_Z && event.hasControlDown()) {
+			undo();
 			return true;
 		}
 		if (selected == null || !selected.isEnabled()) {
@@ -482,6 +591,9 @@ public final class HudEditorScreen extends NovaScreen {
 		public void mouseReleased(UiContext context, double mouseX, double mouseY) {
 			if (dragging) {
 				NovaClient.config().changed();
+			} else if (!history.isEmpty()) {
+				// Only a click, nothing to take back
+				history.pop();
 			}
 			dragging = false;
 			guideX = Float.NaN;

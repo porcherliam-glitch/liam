@@ -15,6 +15,11 @@ abstract class PlayerMixin {
 		return staying || (Object) this instanceof LocalPlayer && Modules.SCAFFOLD.holdsEdge();
 	}
 
+	@ModifyReturnValue(method = "getBlockSpeedFactor", at = @At("RETURN"))
+	private float nova$fastOnSoulSand(float factor) {
+		return (Object) this instanceof LocalPlayer ? Modules.NO_SLOW.onBlock(factor) : factor;
+	}
+
 	@ModifyReturnValue(method = "entityInteractionRange", at = @At("RETURN"))
 	private double nova$attackRange(double range) {
 		return (Object) this instanceof LocalPlayer ? range + Modules.REACH.attack() : range;

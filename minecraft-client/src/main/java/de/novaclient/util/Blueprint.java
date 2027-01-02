@@ -5,8 +5,10 @@ import java.util.Map;
 import java.util.Set;
 
 import de.novaclient.fx.WorldCanvas;
+import de.novaclient.ui.anim.AnimationManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -100,7 +102,9 @@ public final class Blueprint {
 		int shown = 0;
 		for (BlockPos pos : blocks.keySet()) {
 			if (canvas.distance(pos.getX(), pos.getY(), pos.getZ()) < 40 && shown++ < 500) {
-				canvas.box(new AABB(pos).inflate(-0.06), color, 0.12F, 0.012F);
+				// A wave of light runs from you through everything that is still missing
+				float wave = Math.max(0, Mth.sin(AnimationManager.time() * 2.4F - (float) canvas.distance(pos.getX(), pos.getY(), pos.getZ()) * 0.6F));
+				canvas.box(new AABB(pos).inflate(-0.06), color, 0.07F + 0.13F * wave, 0.008F + 0.008F * wave);
 			}
 		}
 	}

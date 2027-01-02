@@ -85,7 +85,7 @@ public final class BowRageModule extends TargetingModule implements WorldEffect 
 		}
 		// Other players hardly report their speed, so it is measured.
 		Vec3 movement = Targets.movement(target).multiply(chance.get() / 100, 0, chance.get() / 100);
-		Vec3 spot = Ballistics.lead(player.getEyePosition(), target.getBoundingBox().getCenter(), movement, power, 0.05);
+		Vec3 spot = Ballistics.meet(player.getEyePosition(), target.getBoundingBox().getCenter(), movement, power);
 		float[] rotation = Rotations.toThrow(player, spot, power, 0.05);
 		if (rotation == null) {
 			return;

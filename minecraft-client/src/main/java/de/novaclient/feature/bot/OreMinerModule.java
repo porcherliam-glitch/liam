@@ -1,11 +1,18 @@
 package de.novaclient.feature.bot;
 
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
+import de.novaclient.feature.render.BlockEspModule;
+import de.novaclient.fx.Marks;
 import de.novaclient.fx.WorldCanvas;
 import de.novaclient.setting.BoolSetting;
+import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
+import de.novaclient.ui.render.Colors;
 import de.novaclient.util.BlockScanner;
 import de.novaclient.util.Miner;
 import de.novaclient.util.Work;
@@ -39,6 +46,11 @@ public final class OreMinerModule extends BotModule {
 	private NumberSetting stripHeight;
 	private BoolSetting full;
 	private BoolSetting pick;
+	private ModeSetting order;
+	private NumberSetting most;
+	private BoolSetting show;
+	private final Map<String, Integer> found = new LinkedHashMap<>();
+	private String name = "";
 	private final BlockScanner scanner = new BlockScanner(this::fits, 3000);
 	private final Set<BlockPos> unreachable = new HashSet<>();
 	private BlockPos target;
@@ -69,6 +81,9 @@ public final class OreMinerModule extends BotModule {
 		stripHeight = number("strip_height", "Höhe der Tunnel (Y)", -54, -60, 100, 1);
 		stripHeight.showIf(strip::on);
 		pick = bool("pick", "Erze aufsammeln", true);
+		order = mode("order", "Reihenfolge", "Nächstes zuerst", "Wertvollstes zuerst");
+		most = number("most", "Aufhören nach (Erze, 0 = nie)", 0, 0, 500, 5);
+		show = bool("show", "Alle gefundenen Erze zeigen", true);
 		full = bool("full", "Stoppen, wenn das Inventar voll ist", true);
 	}
 
@@ -78,11 +93,44 @@ public final class OreMinerModule extends BotModule {
 		target = null;
 		tunnel = null;
 		mined = 0;
+		found.clear();
 		unreachable.clear();
 		scanner.clear();
 		if (client.player != null) {
 			way = client.player.getDirection();
 		}
+	}
+
+	@Override
+	protected boolean mayReturn() {
+		return true;
+	}
+
+	/** "12 Diamanterz, 3 Antiker Schrott" */
+	private String summary() {
+		return found.isEmpty() ? "nichts gefunden" : found.entrySet().stream().map(entry -> entry.getValue() + "x " + entry.getKey()).collect(Collectors.joining(", "));
+	}
+
+	private static int worth(BlockState state) {
+		return state.is(Blocks.ANCIENT_DEBRIS) ? 9 : state.is(BlockTags.DIAMOND_ORES) ? 8 : state.is(BlockTags.EMERALD_ORES) ? 7 : state.is(BlockTags.GOLD_ORES) ? 5 : state.is(BlockTags.LAPIS_ORES) ? 4
+				: state.is(BlockTags.REDSTONE_ORES) ? 3 : state.is(BlockTags.IRON_ORES) ? 3 : 1;
+	}
+
+	private BlockPos choose(Minecraft client) {
+		if (order.index() == 0) {
+			return scanner.nearest(client, unreachable);
+		}
+		BlockPos best = null;
+		double bestValue = Double.MAX_VALUE;
+		for (BlockPos pos : scanner.found()) {
+			BlockState state = client.level.getBlockState(pos);
+			double value = Math.sqrt(pos.distSqr(client.player.blockPosition())) - worth(state) * 100;
+			if (!unreachable.contains(pos) && fits(state) && value < bestValue) {
+				best = pos;
+				bestValue = value;
+			}
+		}
+		return best;
 	}
 
 	private boolean fits(BlockState state) {
@@ -94,21 +142,29 @@ public final class OreMinerModule extends BotModule {
 	@Override
 	protected void work(Minecraft client, LocalPlayer player) {
 		if (full.on() && player.getInventory().getFreeSlot() < 0) {
-			finish("Das Inventar ist voll", false);
+			finish("Das Inventar ist voll: " + summary(), true);
 			return;
 		}
 		scanner.tick(client, radius.asInt(), 60);
 		if (target != null && !fits(client.level.getBlockState(target))) {
 			mined++;
+			found.merge(name, 1, Integer::sum);
 			// The rest of the vein first
 			target = neighbour(client, target);
 			navigator.stop();
+		}
+		if (most.get() > 0) {
+			progress(mined / most.get());
+			if (mined >= most.asInt() && !(pick.on() && collect(client, 5, stack -> true))) {
+				finish(summary(), true);
+				return;
+			}
 		}
 		if (target == null && pick.on() && collect(client, 5, stack -> true)) {
 			return;
 		}
 		if (target == null) {
-			target = scanner.nearest(client, unreachable);
+			target = choose(client);
 		}
 		if (target == null) {
 			if (!scanner.isComplete()) {
@@ -116,12 +172,13 @@ public final class OreMinerModule extends BotModule {
 			} else if (strip.on()) {
 				tunnel(client, player);
 			} else {
-				finish("Kein Erz mehr in der Nähe", false);
+				finish("Kein Erz mehr in der Nähe: " + summary(), mined > 0);
 			}
 			return;
 		}
 		tunnel = null;
-		status("Gräbt zu " + client.level.getBlockState(target).getBlock().getName().getString() + " (" + Math.round(Math.sqrt(target.distSqr(player.blockPosition()))) + " m), " + mined
+		name = client.level.getBlockState(target).getBlock().getName().getString();
+		status("Gräbt zu " + name + " (" + Math.round(Math.sqrt(target.distSqr(player.blockPosition()))) + " m), " + mined
 				+ " abgebaut");
 		if (Miner.inReach(client, target)) {
 			if (Miner.nextToLava(client, target)) {
@@ -179,10 +236,22 @@ public final class OreMinerModule extends BotModule {
 
 	@Override
 	protected void mark(WorldCanvas canvas, Minecraft client, float partialTick) {
-		if (target != null) {
+		if (show.on()) {
 			canvas.throughWalls(true);
-			canvas.box(new AABB(target).inflate(0.01), argb(), 0.2F, 0.02F);
+			int shown = 0;
+			for (BlockPos pos : scanner.found()) {
+				if (!pos.equals(target) && shown < 80 && canvas.distance(pos.getX(), pos.getY(), pos.getZ()) < 48 && fits(client.level.getBlockState(pos))) {
+					Marks.corners(canvas, new AABB(pos), Colors.fade(BlockEspModule.paint(client.level.getBlockState(pos)), 0.55F), 0.22F);
+					shown++;
+				}
+			}
+			canvas.throughWalls(false);
+		}
+		if (target != null) {
+			markWork(canvas, client, target, name);
+			canvas.throughWalls(true);
 			canvas.tracer(Vec3.atCenterOf(target), 1.2F, argb());
+			canvas.throughWalls(false);
 		}
 	}
 }

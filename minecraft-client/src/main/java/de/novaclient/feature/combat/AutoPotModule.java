@@ -40,7 +40,7 @@ public final class AutoPotModule extends Module {
 		return stack.is(Items.SPLASH_POTION) && isHealing(stack);
 	}
 
-	private static boolean isHealing(ItemStack stack) {
+	public static boolean isHealing(ItemStack stack) {
 		for (MobEffectInstance effect : stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).getAllEffects()) {
 			if (effect.is(MobEffects.INSTANT_HEALTH)) {
 				return true;

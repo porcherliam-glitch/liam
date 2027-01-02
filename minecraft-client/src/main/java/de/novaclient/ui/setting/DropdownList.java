@@ -7,6 +7,8 @@ import de.novaclient.NovaClient;
 import de.novaclient.fx.SoundFx;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.ui.anim.Anim;
+import de.novaclient.ui.clickgui.Preview;
+import de.novaclient.ui.component.Glow;
 import de.novaclient.ui.component.Overlay;
 import de.novaclient.ui.component.Scroller;
 import de.novaclient.ui.component.TextField;
@@ -33,6 +35,11 @@ public final class DropdownList extends Overlay {
 	private final Scroller scroller = new Scroller();
 	private int highlighted;
 	private boolean closed;
+	/** What was chosen before the list was opened. */
+	private final String before;
+	private boolean trying;
+	private double lastX = Double.NaN;
+	private double lastY;
 
 	DropdownList(ModeSetting setting, float boxX, float boxY, float boxWidth, float boxHeight) {
 		this.setting = setting;
@@ -45,6 +52,7 @@ public final class DropdownList extends Overlay {
 		this.boxY = boxY;
 		this.boxHeight = boxHeight;
 		this.highlighted = setting.index();
+		this.before = setting.get();
 		this.search = setting.options().size() >= MAX_ROWS - 1 ? new TextField(10.5F, 24).placeholder("Suchen …") : null;
 		if (search != null) {
 			search.onChange(text -> highlighted = 0).onSubmit(text -> choose(highlighted, null));
@@ -66,16 +74,30 @@ public final class DropdownList extends Overlay {
 	@Override
 	public void close(UiContext ui) {
 		closed = true;
+		if (trying) {
+			// Only looked at, not chosen
+			trying = false;
+			setting.set(before);
+		}
 		super.close(ui);
 	}
 
 	private void choose(int index, UiContext ui) {
 		List<String> options = options();
 		if (index >= 0 && index < options.size()) {
+			trying = false;
 			setting.set(options.get(index));
 			SoundFx.menu("select");
 			NovaClient.config().changed();
 			close(ui);
+		}
+	}
+
+	/** While the preview is open, the world shows every choice as soon as the mouse is on it. */
+	private void tryOut(List<String> options) {
+		if (Preview.isOn() && !closed && highlighted >= 0 && highlighted < options.size() && !setting.get().equals(options.get(highlighted))) {
+			trying = true;
+			setting.set(options.get(highlighted));
 		}
 	}
 
@@ -103,7 +125,8 @@ public final class DropdownList extends Overlay {
 		canvas.translate(0, (1 - Anim.easeOut(fade)) * (upwards ? 6 : -6));
 		canvas.shadow(x, y + 8, width, height, 10, 22, 0xA0000000);
 		canvas.rect(x, y, width, height, 10, ThemeManager.panel());
-		canvas.outline(x, y, width, height, 10, canvas.hairline(), ThemeManager.LINE_STRONG);
+		Glow.aurora(canvas, x, y, width, height, 10, 0.7F);
+		canvas.outlineGradient(x, y, width, height, 10, canvas.hairline(), Colors.fade(ThemeManager.accent(0), 0.6F), ThemeManager.LINE_STRONG);
 		if (search != null) {
 			search.setBounds(x + 5, y + 5, width - 10, 25);
 			search.render(ui);
@@ -113,20 +136,27 @@ public final class DropdownList extends Overlay {
 		float offset = scroller.update(options.size() * ROW);
 		canvas.pushClip(x, listTop, width, listHeight);
 		boolean mouse = ui.limitMouse(x, listTop, width, listHeight);
+		boolean moved = ui.mouseX() != lastX || ui.mouseY() != lastY;
+		boolean first = Double.isNaN(lastX);
+		lastX = ui.mouseX();
+		lastY = ui.mouseY();
 		for (int i = 0; i < options.size(); i++) {
 			String option = options.get(i);
 			float rowY = listTop + i * ROW - offset;
 			boolean over = ui.isOver(x + 5, rowY, width - 10, ROW);
 			if (over) {
 				ui.hand();
-				highlighted = i;
+				if (moved && !first) {
+					highlighted = i;
+					tryOut(options);
+				}
 			}
-			boolean chosen = option.equals(setting.get());
+			boolean chosen = option.equals(before);
 			if (i == highlighted) {
 				canvas.rect(x + 5, rowY + 1, width - 10, ROW - 2, 7, ThemeManager.SURFACE_HOVER);
 			}
 			if (chosen) {
-				canvas.rect(x + 5, rowY + 1, width - 10, ROW - 2, 7, Colors.fade(ThemeManager.primary(), 0.16F));
+				canvas.gradientX(x + 5, rowY + 1, width - 10, ROW - 2, 7, Colors.fade(ThemeManager.accent(0), 0.26F), Colors.fade(ThemeManager.accent(1), 0.08F));
 				canvas.icon(Icon.CHECK, x + width - 16, rowY + ROW / 2, 11, ThemeManager.primary());
 			}
 			canvas.textCentered(UiFont.MEDIUM, 11, UiFont.MEDIUM.fit(option, 11, width - 38), x + 13, rowY + ROW / 2,
@@ -174,6 +204,7 @@ public final class DropdownList extends Overlay {
 				if (size > 0) {
 					highlighted = Math.floorMod(highlighted + (event.isDown() ? 1 : -1), size);
 					scroller.reveal(highlighted * ROW, (highlighted + 1) * ROW);
+					tryOut(options());
 				}
 			}
 			case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> choose(highlighted, ui);

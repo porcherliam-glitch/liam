@@ -463,6 +463,19 @@ public final class WorldCanvas {
 				ux * cos + vx * sin, vy * sin, uz * cos + vz * sin, vx * cos - ux * sin, vy * cos, vz * cos - uz * sin, shape.ordinal(), color, glow, param, aux, phase);
 	}
 
+	/** A shape that stands across a direction, like a gate on a way. */
+	public void across(Shape shape, Vec3 place, Vec3 way, float size, float rotation, int color, float glow, float param, float aux, float phase) {
+		Vec3 side = way.cross(new Vec3(0, 1, 0));
+		side = side.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : side.normalize();
+		Vec3 top = side.cross(way).normalize();
+		float cos = (float) Math.cos(rotation) * size;
+		float sin = (float) Math.sin(rotation) * size;
+		Vec3 a = side.scale(cos).add(top.scale(sin));
+		Vec3 b = top.scale(cos).subtract(side.scale(sin));
+		quad((float) (place.x - cameraX), (float) (place.y - cameraY), (float) (place.z - cameraZ), (float) a.x, (float) a.y, (float) a.z, (float) b.x, (float) b.y, (float) b.z, shape.ordinal(), color, glow, param,
+				aux, phase);
+	}
+
 	// Free faces, in camera coordinates or inside a model
 
 	/** Four corners with their own colors; local goes around as (0,-1) (0,1) (1,1) (1,-1). */

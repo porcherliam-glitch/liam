@@ -5,8 +5,10 @@ import java.util.Locale;
 
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
+import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.NumberSetting;
 import de.novaclient.setting.TextSetting;
+import de.novaclient.ui.component.Toasts;
 import de.novaclient.util.Hotbar;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -38,6 +40,12 @@ public final class ItemMoverModule extends Module {
 	private final TextSetting command;
 	private final NumberSetting least;
 	private final NumberSetting delay = number("delay", "Pause (Ticks)", 1, 0, 10, 1);
+	private final NumberSetting keep = number("keep", "So viele immer behalten", 0, 0, 2000, 16);
+	private final BoolSetting report = bool("report", "Melden, wie viel es war", true);
+	private final BoolSetting whole;
+	private final NumberSetting pause;
+	private int amount;
+	private int quietFor;
 	private int wait;
 	private int opening;
 	private boolean moved;
@@ -47,6 +55,8 @@ public final class ItemMoverModule extends Module {
 		this.kind = kind;
 		items = text("items", "Welche Items", kind == Kind.DROP ? "bone, arrow" : "", kind == Kind.DROP ? "bone, arrow" : "leer = das in deiner Hand");
 		command = kind == Kind.SELL ? text("command", "Befehl", "/sell", "/sell") : null;
+		whole = kind == Kind.ORDER ? bool("whole", "Nur volle Stapel", false) : null;
+		pause = kind == Kind.SELL ? number("pause", "Pause zwischen zwei Verkäufen (Sek.)", 1, 1, 120, 1) : null;
 		least = kind == Kind.SELL ? number("least", "Ab so vielen Items", 64, 1, 2000, 1) : null;
 	}
 
@@ -61,8 +71,32 @@ public final class ItemMoverModule extends Module {
 		return Arrays.stream(items.get().split(",")).anyMatch(part -> name.equals(part.trim().toLowerCase(Locale.ROOT)));
 	}
 
+	private int count(Minecraft client) {
+		int count = 0;
+		for (int slot = 0; slot < 36; slot++) {
+			ItemStack stack = client.player.getInventory().getItem(slot);
+			count += fits(client, stack) ? stack.getCount() : 0;
+		}
+		return count;
+	}
+
+	@Override
+	protected void onDisable(Minecraft client) {
+		tell();
+	}
+
+	private void tell() {
+		if (amount > 0 && report.on()) {
+			Toasts.success(name(), amount + (kind == Kind.SELL ? " Stück verkauft" : kind == Kind.ORDER ? " Stück geliefert" : " Stück weggeworfen"));
+		}
+		amount = 0;
+	}
+
 	@Override
 	public void onTick(Minecraft client) {
+		if (++quietFor == 40) {
+			tell();
+		}
 		if (--wait > 0) {
 			return;
 		}
@@ -70,12 +104,7 @@ public final class ItemMoverModule extends Module {
 		boolean own = menu == client.player.inventoryMenu;
 		if (kind == Kind.SELL && own) {
 			moved = false;
-			int count = 0;
-			for (int slot = 0; slot < 36; slot++) {
-				ItemStack stack = client.player.getInventory().getItem(slot);
-				count += fits(client, stack) ? stack.getCount() : 0;
-			}
-			if (count >= least.asInt() && client.screen == null && --opening <= 0) {
+			if (count(client) >= least.asInt() + keep.asInt() && client.screen == null && --opening <= 0) {
 				String text = command.get().trim();
 				client.player.connection.sendCommand(text.startsWith("/") ? text.substring(1) : text);
 				// Wait for the window before asking again.
@@ -88,7 +117,8 @@ public final class ItemMoverModule extends Module {
 		}
 		for (Slot slot : menu.slots) {
 			boolean mine = slot.container == client.player.getInventory();
-			if (!fits(client, slot.getItem()) || !mine && kind != Kind.DROP || own && slot.index < 9) {
+			if (!fits(client, slot.getItem()) || !mine && kind != Kind.DROP || own && slot.index < 9
+					|| whole != null && whole.on() && slot.getItem().getCount() < slot.getItem().getMaxStackSize() || mine && keep.get() > 0 && count(client) - slot.getItem().getCount() < keep.asInt()) {
 				continue;
 			}
 			ItemStack before = slot.getItem().copy();
@@ -96,12 +126,14 @@ public final class ItemMoverModule extends Module {
 			wait = delay.asInt() + 1;
 			if (!ItemStack.matches(before, slot.getItem())) {
 				moved = true;
+				amount += before.getCount() - slot.getItem().getCount();
+				quietFor = 0;
 				return;
 			}
 		}
 		if (kind == Kind.SELL && moved) {
 			client.player.closeContainer();
-			opening = 20;
+			opening = pause.asInt() * 20;
 		}
 	}
 }

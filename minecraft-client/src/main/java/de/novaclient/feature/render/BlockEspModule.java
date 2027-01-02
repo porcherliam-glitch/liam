@@ -8,6 +8,9 @@ import java.util.Locale;
 import java.util.Map;
 
 import de.novaclient.fx.Cells;
+import de.novaclient.fx.Marks;
+import de.novaclient.fx.ScreenOverlay;
+import de.novaclient.fx.SoundFx;
 import de.novaclient.fx.WorldCanvas;
 import de.novaclient.fx.WorldEffect;
 import de.novaclient.module.Category;
@@ -19,6 +22,7 @@ import de.novaclient.setting.NumberSetting;
 import de.novaclient.setting.TextSetting;
 import de.novaclient.ui.anim.AnimationManager;
 import de.novaclient.ui.component.Toasts;
+import de.novaclient.ui.render.Canvas;
 import de.novaclient.ui.render.Colors;
 import de.novaclient.util.BlockScanner;
 import net.minecraft.client.Minecraft;
@@ -31,7 +35,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** Finds blocks of one kind in all loaded chunks. */
-public final class BlockEspModule extends Module implements WorldEffect {
+public final class BlockEspModule extends Module implements WorldEffect, ScreenOverlay {
 	public enum Kind {
 		CHOICE("block_esp", "BlockESP", "Findet Erze, Spawner, Amethyst und mehr durch Wände."),
 		NETHERITE("netherite_finder", "Netherite Finder", "Zeigt antiken Schutt durch Wände."),
@@ -61,6 +65,9 @@ public final class BlockEspModule extends Module implements WorldEffect {
 	private final BoolSetting natural = bool("natural", "Jeder Block in seiner eigenen Farbe", true);
 	private final BoolSetting names = bool("names", "Nächsten Fund beschriften", true);
 	private final BoolSetting pulse = bool("pulse", "Sanft pulsieren", true);
+	private final BoolSetting pointer = bool("pointer", "Pfeil zum nächsten Fund, wenn er nicht im Bild ist", true);
+	private final BoolSetting tell = bool("tell", "Ersten Fund melden", false);
+	private boolean told;
 	private final ThemedColor color = themedColor();
 	private final BlockScanner scanner = new BlockScanner(this::fits, LIMIT);
 	private final NumberSetting radius;
@@ -190,7 +197,7 @@ public final class BlockEspModule extends Module implements WorldEffect {
 	}
 
 	/** The color people know a block by. */
-	private static int paint(BlockState state) {
+	public static int paint(BlockState state) {
 		if (state.is(BlockTags.DIAMOND_ORES)) {
 			return 0xFF55E8F2;
 		} else if (state.is(BlockTags.EMERALD_ORES)) {
@@ -235,8 +242,15 @@ public final class BlockEspModule extends Module implements WorldEffect {
 				nearest = pos;
 			}
 		}
-		if (nearest != null) {
+		if (nearest == null) {
+			told = false;
+		} else {
 			nearestName = client.level.getBlockState(nearest).getBlock().getName().getString();
+			if (tell.on() && !told) {
+				told = true;
+				Toasts.success(name(), nearestName + " in " + Math.round(Math.sqrt(nearest.distSqr(client.player.blockPosition()))) + " m Entfernung");
+				SoundFx.play("hit.pling", 0.5F, 1.2F);
+			}
 		}
 	}
 
@@ -267,5 +281,13 @@ public final class BlockEspModule extends Module implements WorldEffect {
 	private int tint(int x, int y, int z) {
 		int own = natural.on() ? paints.getOrDefault(BlockPos.asLong(x, y, z), 0) : 0;
 		return own == 0 ? color.argb() : own;
+	}
+
+	@Override
+	public void renderScreen(Canvas canvas, Minecraft client, float width, float height, float partialTick) {
+		if (pointer.on() && nearest != null) {
+			Vec3 place = Vec3.atCenterOf(nearest);
+			Marks.pointer(canvas, client, width, height, place, nearestName + " " + Math.round(place.distanceTo(client.player.position())) + " m", tint(nearest.getX(), nearest.getY(), nearest.getZ()), 1);
+		}
 	}
 }

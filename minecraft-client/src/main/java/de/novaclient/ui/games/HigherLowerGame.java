@@ -15,7 +15,7 @@ final class HigherLowerGame extends Game {
 	private float turned = 1;
 
 	HigherLowerGame() {
-		super("Höher oder Tiefer", "Ist die nächste Karte höher oder tiefer? Gleich zählt als richtig.");
+		super("Höher oder Tiefer", "arrow-up-down", "Ist die nächste Karte höher oder tiefer? Gleich zählt als richtig.");
 		button("Höher", () -> guess(1));
 		button("Tiefer", () -> guess(-1));
 	}

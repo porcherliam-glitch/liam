@@ -12,7 +12,7 @@ final class EvenOddGame extends Game {
 	private int guess;
 
 	EvenOddGame() {
-		super("Gerade oder Ungerade", "Rate, was der Würfel zeigt.");
+		super("Gerade oder Ungerade", "dices", "Rate, was der Würfel zeigt.");
 		button("Gerade", () -> roll(0));
 		button("Ungerade", () -> roll(1));
 	}

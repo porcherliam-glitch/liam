@@ -12,7 +12,7 @@ final class FishingGame extends Game {
 	private float time;
 
 	FishingGame() {
-		super("Angel-Spiel", "Zieh genau dann, wenn der Haken im hellen Feld ist.");
+		super("Angel-Spiel", "fish-symbol", "Zieh genau dann, wenn der Haken im hellen Feld ist.");
 		button("Ziehen!", this::pull);
 	}
 

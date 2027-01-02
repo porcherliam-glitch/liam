@@ -60,12 +60,20 @@ public final class AutoTunnelModule extends BotModule {
 	}
 
 	@Override
+	protected boolean mayReturn() {
+		return true;
+	}
+
+	@Override
 	protected void work(Minecraft client, LocalPlayer player) {
 		BlockPos feet = player.blockPosition();
 		if (start == null) {
 			start = feet;
 		}
 		int done = Math.abs(ahead.getAxis() == Direction.Axis.X ? feet.getX() - start.getX() : feet.getZ() - start.getZ());
+		if (goal.get() > 0) {
+			progress(done / goal.get());
+		}
 		if (goal.asInt() > 0 && done >= goal.asInt()) {
 			finish("Der Tunnel ist " + done + " Blöcke lang", true);
 			return;

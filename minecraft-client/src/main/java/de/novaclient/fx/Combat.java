@@ -24,6 +24,7 @@ public final class Combat {
 		if (!(target instanceof LivingEntity living) || !living.isAlive()) {
 			return;
 		}
+		Modules.FAKE_PLAYER.onHit(living);
 		HIT.put(living, REMEMBER_TICKS);
 		opponent = living;
 		boolean critical = client.player.fallDistance > 0 && !client.player.onGround() && !client.player.isInWater()
@@ -61,6 +62,7 @@ public final class Combat {
 			if (target.isDeadOrDying()) {
 				iterator.remove();
 				Modules.KILL_EFFECT.onKill(target);
+				Modules.AUTO_GG.onKill(target);
 				Modules.PET.onHit(true);
 				Modules.CAPE.onKill();
 				Modules.SWORDS.onKill();

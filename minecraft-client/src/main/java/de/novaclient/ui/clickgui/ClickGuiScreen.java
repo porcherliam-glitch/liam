@@ -194,7 +194,7 @@ public final class ClickGuiScreen extends NovaScreen {
 		canvas.save();
 		canvas.opacity(1 - away);
 		canvas.scale(0.955F + 0.045F * eased, left + windowWidth / 2, top + windowHeight / 2);
-		canvas.translate(0, (1 - eased) * 10);
+		canvas.translate(0, (1 - eased) * 10 + Modules.MENU_DEPTH.floating());
 		boolean before = Preview.isOn() ? ui.hideMouse() : true;
 		if (away < 0.99F) {
 			renderContent(canvas);
@@ -301,6 +301,7 @@ public final class ClickGuiScreen extends NovaScreen {
 		Glow.aurora(canvas, left, top, windowWidth, windowHeight, radius, 1);
 		canvas.outlineGradient(left, top, windowWidth, windowHeight, radius, canvas.hairline(),
 				Colors.fade(Colors.mix(ThemeManager.accent(0), 0xFFFFFFFF, 0.3F), 0.4F), 0x1CFFFFFF);
+		Modules.MENU_DEPTH.runner(canvas, left, top, windowWidth, windowHeight, radius);
 		canvas.spot(left, top, windowWidth, windowHeight, radius, 1.3F, (float) ui.mouseX(), (float) ui.mouseY(), 190, Colors.fade(Colors.mix(ThemeManager.accent(0), 0xFFFFFFFF, 0.45F), 0.9F));
 	}
 
@@ -331,7 +332,7 @@ public final class ClickGuiScreen extends NovaScreen {
 		Preview.start(minecraft);
 	}
 
-	void openSettingsPage() {
+	public void openSettingsPage() {
 		header.search().clear();
 		state.select(Category.SETTINGS);
 	}

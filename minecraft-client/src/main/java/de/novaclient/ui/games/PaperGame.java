@@ -16,7 +16,7 @@ final class PaperGame extends Game {
 	private int other = -1;
 
 	PaperGame() {
-		super("Schere, Stein, Papier", "Gegen den Computer. Er weiß vorher nicht, was du nimmst.");
+		super("Schere, Stein, Papier", "hand-fist", "Gegen den Computer. Er weiß vorher nicht, was du nimmst.");
 		for (int i = 0; i < 3; i++) {
 			int choice = i;
 			button(NAMES[i], () -> play(choice));
@@ -27,8 +27,7 @@ final class PaperGame extends Game {
 		mine = choice;
 		other = RANDOM.nextInt(3);
 		if (mine == other) {
-			message = "Unentschieden";
-			messageAge = 0;
+			say("Unentschieden");
 		} else if ((mine - other + 3) % 3 == 1) {
 			won("Gewonnen!");
 		} else {

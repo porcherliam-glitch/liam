@@ -75,7 +75,13 @@ public final class BotStatusModule extends HudModule {
 			float turn = AnimationManager.time() * 0.7F + i * 0.2F;
 			canvas.shadow(12, middle - 9, 18, 18, 9, 11, Colors.fade(ThemeManager.accent(0), 0.3F));
 			canvas.arc(21, middle, 13, 2, 0, 1, 0x1EFFFFFF, 0x1EFFFFFF);
-			canvas.arc(21, middle, 13, 2, turn, 0.32F, ThemeManager.accent(0), ThemeManager.accent(1));
+			float share = bot == null ? 0.64F : bot.progress();
+			if (share >= 0) {
+				canvas.arc(21, middle, 13, 2, 0, Math.max(0.02F, share), ThemeManager.accent(0), ThemeManager.accent(1));
+				canvas.arc(21, middle, 13, 2, turn, 0.05F, 0xA0FFFFFF, 0x30FFFFFF);
+			} else {
+				canvas.arc(21, middle, 13, 2, turn, 0.32F, ThemeManager.accent(0), ThemeManager.accent(1));
+			}
 			canvas.icon(bot == null ? "pickaxe" : ModuleIcons.of(bot), 21, middle, 14, Colors.mix(ThemeManager.accent(0), 0xFFFFFFFF, 0.4F));
 			canvas.textCentered(UiFont.SEMIBOLD, 12, bot == null ? "Auto Ore Miner" : bot.name(), 43, middle - 7, ThemeManager.TEXT);
 			canvas.textCentered(UiFont.MEDIUM, 10.5F, bot == null ? "Gräbt zu Diamanterz (12 m)" : bot.status(), 43, middle + 7, 0xFFA9ACBF);

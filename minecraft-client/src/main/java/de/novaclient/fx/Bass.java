@@ -29,9 +29,14 @@ public final class Bass {
 			}
 			boolean on = Modules.BASS_BOOSTER.isEnabled();
 			float gain = Modules.BASS_BOOSTER.gain();
-			if (on && gain != current) {
-				current = gain;
+			float sum = gain + Modules.BASS_BOOSTER.border() * 100 + Modules.BASS_BOOSTER.middle() * 1.0E5F + Modules.BASS_BOOSTER.high() * 1.0E6F;
+			if (on && sum != current) {
+				current = sum;
 				EXTEfx.alEffectf(effect, EXTEfx.AL_EQUALIZER_LOW_GAIN, gain);
+				EXTEfx.alEffectf(effect, EXTEfx.AL_EQUALIZER_LOW_CUTOFF, Modules.BASS_BOOSTER.border());
+				EXTEfx.alEffectf(effect, EXTEfx.AL_EQUALIZER_MID1_GAIN, Modules.BASS_BOOSTER.middle());
+				EXTEfx.alEffectf(effect, EXTEfx.AL_EQUALIZER_MID2_GAIN, Modules.BASS_BOOSTER.middle());
+				EXTEfx.alEffectf(effect, EXTEfx.AL_EQUALIZER_HIGH_GAIN, Modules.BASS_BOOSTER.high());
 				EXTEfx.alAuxiliaryEffectSloti(slot, EXTEfx.AL_EFFECTSLOT_EFFECT, effect);
 			}
 			AL11.alSource3i(source, EXTEfx.AL_AUXILIARY_SEND_FILTER, on ? slot : EXTEfx.AL_EFFECTSLOT_NULL, 0, EXTEfx.AL_FILTER_NULL);

@@ -89,7 +89,13 @@ final class NumberRow extends SettingRow {
 		float progress = position.to((float) setting.fraction(), dragging ? 40 : Anim.NORMAL);
 		canvas.rect(trackX, trackY - 2, trackWidth(), 4, 2, 0xFF2A2D3E);
 		float filled = progress * trackWidth();
+		canvas.shadow(trackX, trackY - 2, filled, 4, 2, 5, Colors.fade(ThemeManager.accent(0), 0.25F + 0.25F * grow));
 		canvas.gradientX(trackX, trackY - 2, filled, 4, 2, ThemeManager.accent(0), ThemeManager.accent(0.7F));
+		// A small mark shows where the slider stood at first
+		if (setting.isModified()) {
+			float first = (float) ((setting.standard() - setting.min()) / (setting.max() - setting.min())) * trackWidth();
+			canvas.rect(trackX + first - 0.75F, trackY - 5, 1.5F, 10, 0.75F, 0x70FFFFFF);
+		}
 		float radius = 5.5F + grow;
 		canvas.shadow(trackX + filled - 4, trackY - 4, 8, 8, 4, 8, Colors.fade(ThemeManager.primary(), 0.35F + 0.4F * grow));
 		canvas.circle(trackX + filled, trackY, radius, 0xFFFFFFFF);
@@ -106,6 +112,11 @@ final class NumberRow extends SettingRow {
 		}
 		if (mouseY < y + 30) {
 			return false;
+		}
+		if (button == 1) {
+			setting.reset();
+			changed();
+			return true;
 		}
 		dragging = true;
 		ui.capture(this);

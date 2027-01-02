@@ -25,6 +25,7 @@
     "ClientLevelFlashMixin",
     "ClientPacketListenerMixin",
     "ContainerScreenAccessor",
+    "DeathScreenMixin",
     "DeltaTrackerTimerMixin",
     "EndCrystalRendererMixin",
     "EntityFireMixin",

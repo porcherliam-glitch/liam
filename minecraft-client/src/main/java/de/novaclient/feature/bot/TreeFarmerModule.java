@@ -8,10 +8,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import de.novaclient.fx.Particles;
+import de.novaclient.fx.Shape;
 import de.novaclient.fx.WorldCanvas;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
+import de.novaclient.ui.anim.AnimationManager;
+import de.novaclient.ui.theme.ThemeManager;
 import de.novaclient.util.BlockScanner;
 import de.novaclient.util.Hotbar;
 import de.novaclient.util.Miner;
@@ -26,6 +30,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
@@ -44,6 +49,8 @@ public final class TreeFarmerModule extends BotModule {
 	private BoolSetting replant;
 	private BoolSetting pick;
 	private NumberSetting amount;
+	private BoolSetting meal;
+	private BoolSetting effect;
 	private final BlockScanner scanner = new BlockScanner(this::fits, 4000);
 	private final Set<BlockPos> unreachable = new HashSet<>();
 	private final Deque<BlockPos> tree = new ArrayDeque<>();
@@ -67,6 +74,8 @@ public final class TreeFarmerModule extends BotModule {
 		kind = mode("kind", "Holz", "Alle", "Eiche", "Birke", "Fichte", "Tropenholz", "Akazie", "Schwarzeiche", "Kirsche", "Mangrove");
 		replant = bool("replant", "Setzlinge pflanzen", true);
 		pick = bool("pick", "Holz und Setzlinge aufsammeln", true);
+		meal = bool("meal", "Knochenmehl auf Setzlinge streuen", false);
+		effect = bool("effect", "Blätter fliegen beim Fällen", true);
 		amount = number("amount", "Aufhören nach so viel Holz (0 = nie)", 0, 0, 2000, 16);
 	}
 
@@ -80,6 +89,11 @@ public final class TreeFarmerModule extends BotModule {
 		cut = 0;
 	}
 
+	@Override
+	protected boolean mayReturn() {
+		return true;
+	}
+
 	private boolean fits(BlockState state) {
 		return state.is(KINDS[kind.index()]);
 	}
@@ -91,8 +105,14 @@ public final class TreeFarmerModule extends BotModule {
 			finish(cut + " Holz gefällt", true);
 			return;
 		}
+		if (amount.get() > 0) {
+			progress(cut / amount.get());
+		}
 		if (tree.isEmpty()) {
 			if (replant.on() && plant(client) || pick.on() && collect(client, 9, stack -> stack.is(ItemTags.LOGS) || stack.is(ItemTags.SAPLINGS) || stack.is(Items.APPLE) || stack.is(Items.STICK))) {
+				return;
+			}
+			if (meal.on() && fertilize(client)) {
 				return;
 			}
 			choose(client);
@@ -104,6 +124,10 @@ public final class TreeFarmerModule extends BotModule {
 		BlockPos log = tree.peek();
 		if (!fits(client.level.getBlockState(log))) {
 			cut++;
+			if (effect.on()) {
+				new Particles.Kind(Shape.LEAF).size(0.12F, 0.6F).life(34).gravity(0.005F).drag(0.92F).spin(0.1F).sway(0.014F).glow(0.25F).color(0xFF7FCB5A, 0xFFD9B25A)
+						.burst(log.getX() + 0.5, log.getY() + 0.5, log.getZ() + 0.5, 6, 0.12);
+			}
 			tree.poll();
 			patience = 0;
 			return;
@@ -164,6 +188,22 @@ public final class TreeFarmerModule extends BotModule {
 		navigator.stop();
 	}
 
+	/** Makes young trees near you grow at once. */
+	private boolean fertilize(Minecraft client) {
+		int slot = Hotbar.find(client, stack -> stack.is(Items.BONE_MEAL));
+		if (slot < 0) {
+			return false;
+		}
+		BlockPos feet = client.player.blockPosition();
+		for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-4, -2, -4), feet.offset(4, 2, 4))) {
+			if (client.level.getBlockState(pos).is(BlockTags.SAPLINGS) && Miner.inReach(client, pos) && !client.player.getBoundingBox().inflate(0.6).intersects(new AABB(pos))) {
+				status("Streut Knochenmehl");
+				return Work.useOn(client, pos.immutable(), Direction.UP, slot, turnSpeed()) != Work.Result.IMPOSSIBLE;
+			}
+		}
+		return false;
+	}
+
 	private boolean plant(Minecraft client) {
 		int sapling = Hotbar.find(client, stack -> stack.is(ItemTags.SAPLINGS));
 		if (sapling < 0) {
@@ -196,8 +236,18 @@ public final class TreeFarmerModule extends BotModule {
 	@Override
 	protected void mark(WorldCanvas canvas, Minecraft client, float partialTick) {
 		canvas.throughWalls(true);
+		BlockPos first = tree.peek();
 		for (BlockPos pos : tree) {
-			canvas.box(new AABB(pos).inflate(0.01), argb(), 0.10F, 0.016F);
+			if (!pos.equals(first)) {
+				canvas.box(new AABB(pos).inflate(0.01), argb(), 0.05F + 0.05F * Mth.sin(AnimationManager.time() * 3 + pos.getY()), 0.014F);
+			}
+		}
+		for (BlockPos pos : stumps) {
+			canvas.ground(Shape.RING, pos.getX() + 0.5, pos.getY() + 0.05, pos.getZ() + 0.5, 0.55F, 0, ThemeManager.SUCCESS, 1, 0.8F, 0.05F, 0);
+		}
+		canvas.throughWalls(false);
+		if (first != null) {
+			markWork(canvas, client, first, tree.size() + " Stämme");
 		}
 	}
 }

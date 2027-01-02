@@ -18,7 +18,7 @@ final class ArrowGame extends Game {
 	private float areaHeight;
 
 	ArrowGame() {
-		super("Pfeil-Spiel", "Triff in 20 Sekunden so viele Zielscheiben wie möglich.");
+		super("Pfeil-Spiel", "target", "Triff in 20 Sekunden so viele Zielscheiben wie möglich.");
 		button("Start", () -> {
 			left = ROUND;
 			streak = 0;
@@ -46,7 +46,7 @@ final class ArrowGame extends Game {
 		float dy = y - targetY * areaHeight;
 		if (dx * dx + dy * dy <= radius() * radius()) {
 			streak++;
-			best = Math.max(best, streak);
+			result(streak);
 			SoundFx.menu("select");
 			next();
 		}
@@ -68,8 +68,7 @@ final class ArrowGame extends Game {
 			next();
 		}
 		if (left <= 0) {
-			message = streak + " Treffer";
-			messageAge = 0;
+			say(streak + " Treffer");
 		}
 		float radius = radius();
 		int[] colors = {0xFFF4F4FA, 0xFFE2405E, 0xFFF4F4FA, 0xFFE2405E};
@@ -77,5 +76,10 @@ final class ArrowGame extends Game {
 			canvas.circle(x + targetX * width, y + targetY * height, radius * (4 - i) / 4, colors[i]);
 		}
 		canvas.rect(x, y + height - 4, width * left / ROUND, 4, 2, ThemeManager.accent(0));
+	}
+
+	@Override
+	String counts() {
+		return "Treffer";
 	}
 }

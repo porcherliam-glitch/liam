@@ -20,7 +20,7 @@ final class HorseGame extends Game {
 	private boolean running;
 
 	HorseGame() {
-		super("Pferderennen", "Wähle ein Pferd. Alle haben genau die gleiche Chance.");
+		super("Pferderennen", "trophy", "Wähle ein Pferd. Alle haben genau die gleiche Chance.");
 		for (int i = 0; i < 5; i++) {
 			int horse = i;
 			button(NAMES[i], () -> start(horse));

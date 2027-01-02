@@ -8,4 +8,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface LivingEntityAccessor {
 	@Accessor("noJumpDelay")
 	void nova$setNoJumpDelay(int ticks);
+
+	@Accessor("noJumpDelay")
+	int nova$noJumpDelay();
 }

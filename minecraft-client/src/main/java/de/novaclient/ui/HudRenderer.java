@@ -1,6 +1,8 @@
 package de.novaclient.ui;
 
+import java.util.ArrayList;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.mojang.blaze3d.platform.Window;
@@ -29,6 +31,10 @@ public final class HudRenderer implements HudElement {
 	private final Canvas canvas = new Canvas();
 	private final Map<HudModule, Anim> presence = new IdentityHashMap<>();
 	private final Anim bossRoom = new Anim(0);
+	private final Map<HudModule, Anim> shifts = new IdentityHashMap<>();
+	/** Where the displays were in the last picture, in real pixels. */
+	private final Map<HudModule, float[]> places = new IdentityHashMap<>();
+	private final List<float[]> taken = new ArrayList<>();
 
 	@Override
 	public void render(GuiGraphics graphics, DeltaTracker delta) {
@@ -45,6 +51,13 @@ public final class HudRenderer implements HudElement {
 			for (Module module : Modules.overlays()) {
 				if (module.isEnabled() || module instanceof ZoomModule) {
 					drawOverlay(module, client, window.getWidth() / units, window.getHeight() / units, units, delta.getGameTimeDeltaPartialTick(false));
+				}
+			}
+			taken.clear();
+			for (HudModule module : Modules.hud()) {
+				// Displays that somebody has moved stay; the others go around them.
+				if (module.isEnabled() && !module.isAtHome() && places.get(module) != null) {
+					taken.add(places.get(module));
 				}
 			}
 			for (HudModule module : Modules.hud()) {
@@ -71,6 +84,7 @@ public final class HudRenderer implements HudElement {
 			Anim appear = presence.computeIfAbsent(module, key -> new Anim(0));
 			if (width <= 0) {
 				appear.set(0);
+				places.remove(module);
 				return;
 			}
 			float visible = Anim.easeOut(appear.to(1, Anim.NORMAL));
@@ -81,7 +95,20 @@ public final class HudRenderer implements HudElement {
 			boolean above = module.relativeY() < 0.25 && Math.abs(module.relativeX() - 0.5) < 0.22;
 			int bars = above ? ((BossHealthOverlayAccessor) client.gui.getBossOverlay()).nova$events().size() : 0;
 			bossRoom.glide(Math.min(bars, 4) * 19 * client.getWindow().getGuiScale(), Anim.SLOW);
-			canvas.translate(Math.round(module.x(screenWidth, width * scale)), Math.round(module.y(screenHeight, height * scale) + (above ? bossRoom.get() : 0)));
+			float x = module.x(screenWidth, width * scale);
+			float y = module.y(screenHeight, height * scale) + (above ? bossRoom.get() : 0);
+			boolean home = module.isAtHome();
+			float shift = home ? HudRoom.shift(taken, x, y, width * scale, height * scale, screenHeight, 5 * UiScale.hud(), module.relativeY() < 0.5) : 0;
+			float[] place = {x, y + shift, width * scale, height * scale};
+			if (home) {
+				taken.add(place);
+			}
+			places.put(module, place);
+			Anim moving = shifts.computeIfAbsent(module, key -> new Anim(shift));
+			if (visible < 0.2F) {
+				moving.set(shift);
+			}
+			canvas.translate(Math.round(x), Math.round(y + moving.glide(shift, Anim.NORMAL)));
 			canvas.scale(scale, 0, 0);
 			if (visible < 1) {
 				canvas.opacity(visible);

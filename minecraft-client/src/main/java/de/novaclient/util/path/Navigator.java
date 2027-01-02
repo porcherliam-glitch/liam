@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import de.novaclient.fx.Marks;
 import de.novaclient.fx.Shape;
 import de.novaclient.fx.WorldCanvas;
 import de.novaclient.ui.anim.AnimationManager;
@@ -17,7 +18,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /** Walks along a way: looks for it, follows it, removes what is in the way and looks for a new one if it gets stuck. */
@@ -387,15 +387,17 @@ public final class Navigator {
 	/** A line of light along the way. */
 	public void render(WorldCanvas canvas, int color) {
 		float time = AnimationManager.time();
-		for (int i = Math.max(1, index); i < path.size() && i < index + 90; i++) {
-			Vec3 from = Vec3.atBottomCenterOf(path.get(i - 1)).add(0, 0.12, 0);
-			Vec3 to = Vec3.atBottomCenterOf(path.get(i)).add(0, 0.12, 0);
-			float run = 0.45F + 0.55F * Mth.square(Mth.sin(i * 0.35F - time * 4));
-			canvas.ribbon(from, to, 0.05F, 0.05F, Colors.fade(color, run), Colors.fade(color, run), 0.8F);
+		List<Vec3> points = new ArrayList<>();
+		for (int i = Math.max(1, index) - 1; i < path.size() && i < index + 90; i++) {
+			points.add(Vec3.atBottomCenterOf(path.get(i)));
+		}
+		if (points.size() > 1) {
+			Marks.path(canvas, points, 0.10, 0.10F, color, 1);
 		}
 		if (!path.isEmpty() && complete) {
 			BlockPos end = path.getLast();
 			canvas.ground(Shape.RUNE, end.getX() + 0.5, end.getY() + 0.05, end.getZ() + 0.5, 0.8F, 0, color, 1, 0, 0, time);
+			canvas.beam(end.getX() + 0.5, end.getY(), end.getZ() + 0.5, 0.16F, 6, Colors.fade(color, 0.45F), time * 0.4F);
 		}
 	}
 }

@@ -7,6 +7,7 @@ import de.novaclient.ui.anim.AnimationManager;
 import de.novaclient.ui.render.Colors;
 import de.novaclient.ui.theme.ThemeManager;
 import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 
@@ -16,6 +17,8 @@ public final class SkyPainter {
 	private static final Matrix4f TO_SCREEN = new Matrix4f();
 	private static final Matrix4f SCREEN = new Matrix4f();
 	private static float turned;
+	private static float leanX;
+	private static float leanY;
 	private static float turn;
 	private static float slope = 0.7F;
 
@@ -105,12 +108,18 @@ public final class SkyPainter {
 		}
 		RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
 		turned += AnimationManager.delta() * 0.012F * Modules.MENU_BACKGROUND.speed();
-		SCREEN.setPerspective((float) Math.toRadians(75), (float) main.width / main.height, 0.05F, 100).rotateX(-0.42F).rotateY(turned);
+		Minecraft client = Minecraft.getInstance();
+		float wantedX = (float) Mth.clamp(client.mouseHandler.xpos() / Math.max(1, client.getWindow().getScreenWidth()) * 2 - 1, -1, 1) * Modules.MENU_BACKGROUND.mouse();
+		float wantedY = (float) Mth.clamp(client.mouseHandler.ypos() / Math.max(1, client.getWindow().getScreenHeight()) * 2 - 1, -1, 1) * Modules.MENU_BACKGROUND.mouse();
+		float step = 1 - (float) Math.exp(-AnimationManager.delta() * 4);
+		leanX += (wantedX - leanX) * step;
+		leanY += (wantedY - leanY) * step;
+		SCREEN.setPerspective((float) Math.toRadians(75), (float) main.width / main.height, 0.05F, 100).rotateX(-0.42F + leanY * 0.6F).rotateY(turned + leanX);
 		SCREEN.invert(TO_WORLD);
 		int dark = ThemeManager.background();
 		try {
 			draw(Modules.MENU_BACKGROUND.style(), Colors.mix(dark, ThemeManager.primary(), 0.05F), Colors.mix(dark, ThemeManager.primary(), 0.22F),
-					ThemeManager.primary(), 1, 1, 4, 1, true, 0, 0);
+					ThemeManager.primary(), 1, Modules.MENU_BACKGROUND.light(), 4, 1, true, 0, 0);
 			return true;
 		} catch (RuntimeException exception) {
 			Fx.failed("title background", exception);

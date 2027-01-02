@@ -28,7 +28,7 @@ public final class LookPackModule extends Module {
 
 	private static final String[] NAMES = {"Anime", "Inferno", "Frost", "Schatten", "Galaxie", "Engel", "Kirschblüte", "Synthwave", "Gold", "Leere", "Regenbogen", "Weihnachten"};
 	/** So many of them have a picture for the first start. */
-	public static final int WITH_PICTURE = 6;
+	public static final int WITH_PICTURE = 12;
 
 	private final ModeSetting pack = mode("pack", "Paket", NAMES);
 	private final BoolSetting colors = bool("colors", "Farben vom Theme mit ändern", true);

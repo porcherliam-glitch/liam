@@ -1,16 +1,22 @@
 package de.novaclient.feature.bot;
 
+import de.novaclient.Modules;
 import de.novaclient.feature.combat.AimPoint;
 import de.novaclient.feature.combat.AutoCrystalModule;
+import de.novaclient.feature.combat.AutoPotModule;
 import de.novaclient.feature.movement.Circling;
 import de.novaclient.fx.Combat;
+import de.novaclient.fx.Marks;
 import de.novaclient.fx.Shape;
 import de.novaclient.fx.WorldCanvas;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.NumberSetting;
+import de.novaclient.ui.anim.AnimationManager;
 import de.novaclient.ui.render.Colors;
+import de.novaclient.ui.theme.ThemeManager;
 import de.novaclient.util.Aim;
+import de.novaclient.util.Ballistics;
 import de.novaclient.util.Explosions;
 import de.novaclient.util.Hotbar;
 import de.novaclient.util.Meal;
@@ -27,6 +33,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -92,6 +99,15 @@ public final class PvpBotModule extends BotModule {
 	private BoolSetting obsidian;
 	private NumberSetting windPause;
 	private BoolSetting digs;
+	private BoolSetting stun;
+	private BoolSetting potions;
+	private BoolSetting retreat;
+	private BoolSetting celebrate;
+	private NumberSetting most;
+	private int retreating;
+	private int potionWait;
+	private int partying;
+	private double expected;
 	private final Meal meal = new Meal();
 	private LivingEntity target;
 	private int direction = 1;
@@ -127,16 +143,18 @@ public final class PvpBotModule extends BotModule {
 		players = bool("players", "Spieler", true);
 		monsters = bool("monsters", "Monster", true);
 		animals = bool("animals", "Tiere", false);
-		priority = mode("priority", "Wer zuerst", "Nächster", "Wenig Leben", "Am Fadenkreuz");
+		priority = mode("priority", "Wer zuerst", "Nächster", "Wenig Leben", "Am Fadenkreuz", "Wer dich zuletzt getroffen hat");
 		range = number("range", "Gegner suchen bis", 32, 6, 64, 2);
 		digs = bool("digs", "Auf dem Weg graben und bauen", false);
+		most = number("most", "Aufhören nach (Siege, 0 = nie)", 0, 0, 100, 1);
+		celebrate = bool("celebrate", "Nach einem Sieg kurz tanzen", false);
 		heading("Kampf");
 		aimSpeed = number("aim_speed", "Kamera-Tempo beim Zielen", 55, 10, 100, 5);
 		point = mode("point", "Zielen auf", "Nächster Punkt", "Körper", "Kopf");
 		reach = number("reach", "Zuschlagen ab Entfernung", 3, 2, 4, 0.1);
 		distance = number("distance", "Abstand halten", kind == Style.CRYSTAL ? 4 : kind == Style.MACE ? 2 : 2.5, 1, 7, 0.1);
-		moving = kind == Style.CRYSTAL || kind == Style.MACE ? mode("moving", "Bewegung", "Umkreisen", "Rein und raus", "Vor und zurück", "Stehen bleiben")
-				: mode("moving", "Bewegung", "Rein und raus", "Umkreisen", "Vor und zurück", "Stehen bleiben");
+		moving = kind == Style.CRYSTAL || kind == Style.MACE ? mode("moving", "Bewegung", "Umkreisen", "Rein und raus", "Vor und zurück", "Stehen bleiben", "Wechselt ab")
+				: mode("moving", "Bewegung", "Rein und raus", "Umkreisen", "Vor und zurück", "Stehen bleiben", "Wechselt ab");
 		reaction = number("reaction", "Reaktionszeit (Ticks)", 1, 0, 10, 1);
 		criticals = bool("criticals", "Kritische Treffer im Sprung", kind != Style.CRYSTAL);
 		axe = bool("axe", "Schild mit der Axt brechen", true);
@@ -150,6 +168,7 @@ public final class PvpBotModule extends BotModule {
 			crystalDelay = number("crystal_delay", "Kristall: Pause (Ticks)", 1, 0, 10, 1);
 		}
 		if (kind == Style.MACE) {
+			stun = bool("stun", "Schild im Flug erst mit der Axt brechen", true);
 			windPause = number("wind_pause", "Pause zwischen Sprüngen (Ticks)", 25, 10, 100, 5);
 		}
 		if (kind == Style.UHC) {
@@ -161,6 +180,8 @@ public final class PvpBotModule extends BotModule {
 			pearls = bool("pearls", "Gegner mit Enderperlen folgen", kind == Style.SMP);
 		}
 		heading("Heilen");
+		potions = bool("potions", "Heiltränke vor die Füße werfen", true);
+		retreat = bool("retreat", "Zurückziehen, wenn es knapp wird", kind == Style.SMP || kind == Style.UHC);
 		apples = bool("apples", "Goldene Äpfel essen", true);
 		appleHealth = number("apple_health", "Äpfel ab Leben", kind == Style.CRYSTAL ? 12 : 9, 2, 19, 1);
 		appleHealth.showIf(apples::on);
@@ -173,6 +194,10 @@ public final class PvpBotModule extends BotModule {
 		base = null;
 		launched = false;
 		kills = 0;
+		retreating = 0;
+		potionWait = 0;
+		partying = 0;
+		expected = 0;
 		drawing = 0;
 		wait = 0;
 	}
@@ -215,6 +240,10 @@ public final class PvpBotModule extends BotModule {
 		}
 		if (target != null && target.isDeadOrDying()) {
 			kills++;
+			if (celebrate.on()) {
+				partying = 50;
+				Modules.EMOTES.play("Tanzen");
+			}
 		}
 		LivingEntity best = null;
 		double bestValue = Double.MAX_VALUE;
@@ -225,6 +254,7 @@ public final class PvpBotModule extends BotModule {
 			double value = switch (priority.index()) {
 				case 1 -> living.getHealth();
 				case 2 -> Aim.angleTo(client.player, living.getBoundingBox().getCenter());
+				case 3 -> living.distanceTo(client.player) - (client.player.getLastDamageSource() != null && client.player.getLastDamageSource().getEntity() == living ? 100 : 0);
 				default -> living.distanceTo(client.player);
 			};
 			// Somebody behind a wall is far away in truth.
@@ -251,6 +281,21 @@ public final class PvpBotModule extends BotModule {
 		if (totem != null && totem.on()) {
 			holdTotem(client);
 		}
+		if (most.get() > 0) {
+			progress(kills / most.get());
+			if (kills >= most.asInt()) {
+				finish(kills == 1 ? "Ein Gegner besiegt" : kills + " Gegner besiegt", true);
+				return;
+			}
+		} else if (target != null) {
+			progress(1 - target.getHealth() / Math.max(1, target.getMaxHealth()));
+		}
+		if (partying > 0 && (target == null || target.distanceTo(player) > 10)) {
+			partying--;
+			navigator.stop();
+			status("Feiert den Sieg");
+			return;
+		}
 		if (target == null) {
 			releaseUse(client);
 			aimed = 0;
@@ -258,7 +303,7 @@ public final class PvpBotModule extends BotModule {
 			return;
 		}
 		Combat.fight(target);
-		if (heal(client, player)) {
+		if (splash(client, player) || heal(client, player) || retreat(client, player)) {
 			return;
 		}
 		double away = Targets.trueReach(player, target);
@@ -310,6 +355,57 @@ public final class PvpBotModule extends BotModule {
 		}
 	}
 
+	/** One of the ways to move, or all of them in turns. */
+	private boolean moves(String name) {
+		if (moving.is("Wechselt ab")) {
+			return name.equals(new String[] {"Rein und raus", "Umkreisen", "Vor und zurück"}[Minecraft.getInstance().player.tickCount / 90 % 3]);
+		}
+		return moving.is(name);
+	}
+
+	/** A healing potion at your own feet works at once and costs no time. */
+	private boolean splash(Minecraft client, LocalPlayer player) {
+		if (--potionWait > 0 || !potions.on() || player.getHealth() > Math.min(appleHealth.get() + 1, player.getMaxHealth() - 6)) {
+			return false;
+		}
+		int slot = Hotbar.find(client, stack -> stack.is(Items.SPLASH_POTION) && AutoPotModule.isHealing(stack));
+		if (slot < 0) {
+			return false;
+		}
+		releaseUse(client);
+		Hotbar.useLooking(client, slot, player.getYRot(), 88);
+		potionWait = 8;
+		status("Wirft einen Heiltrank");
+		return true;
+	}
+
+	/** Away from the opponent until you are better, but not forever. */
+	private boolean retreat(Minecraft client, LocalPlayer player) {
+		boolean weak = retreat.on() && player.getHealth() <= 6 && !player.getOffhandItem().is(Items.TOTEM_OF_UNDYING);
+		retreating = weak ? retreating + 1 : 0;
+		if (!weak || retreating > 200 || player.distanceTo(target) > 22) {
+			return false;
+		}
+		releaseUse(client);
+		navigator.stop();
+		Vec3 away = player.position().subtract(target.position()).multiply(1, 0, 1);
+		away = away.length() < 0.1 ? new Vec3(1, 0, 0) : away.normalize();
+		int pearl = retreating == 1 ? Hotbar.find(client, stack -> stack.is(Items.ENDER_PEARL)) : -1;
+		if (pearl >= 0 && !player.getCooldowns().isOnCooldown(player.getInventory().getItem(pearl))) {
+			Hotbar.useLooking(client, pearl, (float) Math.toDegrees(Math.atan2(away.z, away.x)) - 90, -32);
+		}
+		// Around the corner if straight away is a hole
+		for (int turn = 0; turn < 5; turn++) {
+			Vec3 way = away.yRot((float) Math.toRadians(turn % 2 == 0 ? turn * 20 : -turn * 20));
+			if (Circling.isSafe(client.level, player.position(), way)) {
+				Walker.move(way, player.onGround(), false, true);
+				break;
+			}
+		}
+		status("Zieht sich zurück (" + Math.round(player.getHealth()) + " Leben)");
+		return true;
+	}
+
 	private void aim(Minecraft client) {
 		Aim.at(Aim.FIGHT, AimPoint.of(target, new int[] {2, 0, 1}[point.index()], 0), aimSpeed.asFloat());
 	}
@@ -319,10 +415,10 @@ public final class PvpBotModule extends BotModule {
 	}
 
 	private void move(Minecraft client, LocalPlayer player, double away) {
-		if (moving.is("Stehen bleiben") && away <= distance.get() + 0.6) {
+		if (moves("Stehen bleiben") && away <= distance.get() + 0.6) {
 			return;
 		}
-		if (moving.is("Rein und raus")) {
+		if (moves("Rein und raus")) {
 			space(client, player, away);
 			return;
 		}
@@ -331,7 +427,7 @@ public final class PvpBotModule extends BotModule {
 			changed = 0;
 		}
 		Vec3 way;
-		if (moving.is("Vor und zurück") || moving.is("Stehen bleiben")) {
+		if (moves("Vor und zurück") || moves("Stehen bleiben")) {
 			Vec3 to = target.position().subtract(player.position()).multiply(1, 0, 1);
 			double missing = away - distance.get();
 			way = Math.abs(missing) < 0.25 || to.length() < 0.1 ? Vec3.ZERO : to.normalize().scale(Math.signum(missing));
@@ -512,7 +608,7 @@ public final class PvpBotModule extends BotModule {
 		if (slot < 0 || player.getCooldowns().isOnCooldown(player.getInventory().getItem(slot))) {
 			return false;
 		}
-		float[] rotation = Rotations.toThrow(player, target.position().add(target.getDeltaMovement().multiply(8, 0, 8)), 1.5, 0.03);
+		float[] rotation = Rotations.toThrow(player, Ballistics.meet(player.getEyePosition(), target.position(), Targets.movement(target), 1.5), 1.5, 0.03);
 		if (rotation == null) {
 			return false;
 		}
@@ -531,9 +627,8 @@ public final class PvpBotModule extends BotModule {
 		LivingEntity enemy = target;
 		Aim.at(Aim.FIGHT, partialTick -> {
 			// Ahead of a moving opponent and higher for far shots
-			Vec3 at = enemy.getPosition(partialTick);
-			double flight = player.getEyePosition(partialTick).distanceTo(at) / 2.9;
-			return at.add(enemy.getDeltaMovement().multiply(flight, 0, flight)).add(0, enemy.getBbHeight() * 0.65 + 0.025 * flight * flight, 0);
+			Vec3 at = enemy.getPosition(partialTick).add(0, enemy.getBbHeight() * 0.65, 0);
+			return Ballistics.lead(player.getEyePosition(partialTick), at, Targets.movement(enemy), 3, 0.05);
 		}, aimSpeed.asFloat());
 		client.options.keyUse.setDown(true);
 		drawing++;
@@ -619,6 +714,7 @@ public final class PvpBotModule extends BotModule {
 			player.swing(hand);
 			wait = crystalDelay.asInt();
 			base = best;
+			expected = bestDamage;
 			status("Setzt einen Kristall");
 			return true;
 		}
@@ -682,13 +778,20 @@ public final class PvpBotModule extends BotModule {
 		if (launched || !player.onGround() && player.fallDistance > 1.5) {
 			Hotbar.select(client, mace);
 			// Steer onto the opponent and hit as late as possible: the deeper the fall, the harder the hit.
-			Vec3 way = target.position().add(target.getDeltaMovement().multiply(4, 0, 4)).subtract(player.position().add(player.getDeltaMovement().multiply(3, 0, 3))).multiply(1, 0, 1);
+			Vec3 way = target.position().add(Targets.movement(target).multiply(4, 0, 4)).subtract(player.position().add(player.getDeltaMovement().multiply(3, 0, 3))).multiply(1, 0, 1);
 			Walker.move(way.length() < 0.1 ? Vec3.ZERO : way.normalize().scale(Math.min(1, way.length() * 2)), false, false, false);
 			boolean falling = player.getDeltaMovement().y < 0 && player.fallDistance > 1.5;
 			double above = player.getY() - target.getY();
 			if (falling && away <= reach.get() && (above < 2.2 || above + player.getDeltaMovement().y * 2 < 0.6)) {
 				float[] rotation = Aim.angles(player.getEyePosition(), target.getBoundingBox().getCenter());
 				Rotations.send(player, rotation[0], rotation[1]);
+				int breaker = stun.on() && target instanceof Player other && other.isBlocking() ? Hotbar.find(client, stack -> stack.is(ItemTags.AXES)) : -1;
+				if (breaker >= 0) {
+					// The axe takes the shield away, the mace comes right behind it in the same fall
+					Hotbar.select(client, breaker);
+					Targets.attack(client, target);
+					Hotbar.select(client, mace);
+				}
 				Targets.attack(client, target);
 				noHit = 0;
 				launched = false;
@@ -716,9 +819,20 @@ public final class PvpBotModule extends BotModule {
 			return;
 		}
 		Vec3 at = target.getPosition(partialTick);
-		canvas.ground(Shape.RING, at.x, at.y + 0.04, at.z, target.getBbWidth() + 0.5F, 0, argb(), 1, 0.85F, 0.05F, 0);
+		float time = AnimationManager.time();
+		float life = Mth.clamp(target.getHealth() / Math.max(1, target.getMaxHealth()), 0, 1);
+		int tint = Colors.mix(ThemeManager.ERROR, argb(), life);
+		float round = target.getBbWidth() + 0.55F;
+		// The ring on the ground is the health of the opponent, a second one turns around it
+		canvas.ground(Shape.ARC, at.x, at.y + 0.05, at.z, round, -time * 0.5F, tint, 1, 0.82F, 0.07F, life);
+		canvas.ground(Shape.ARC, at.x, at.y + 0.05, at.z, round * 1.22F, time * 1.6F, Colors.fade(tint, 0.7F), 1, 0.9F, 0.03F, 0.28F);
+		canvas.ground(Shape.ARC, at.x, at.y + 0.05, at.z, round * 1.22F, time * 1.6F + Mth.PI, Colors.fade(tint, 0.7F), 1, 0.9F, 0.03F, 0.28F);
+		Marks.figure(canvas, target, at, tint, 0.45F);
 		if (base != null && style == Style.CRYSTAL) {
-			canvas.box(new AABB(base).inflate(0.005), Colors.fade(argb(), 0.8F), 0.12F, 0.016F);
+			AABB box = new AABB(base).inflate(0.005);
+			canvas.box(box, Colors.fade(argb(), 0.8F), 0.12F, 0);
+			Marks.corners(canvas, box, argb(), 0.3F);
+			canvas.label(box.getCenter().add(0, 1.1, 0), Math.round(expected) + " Schaden", null, argb());
 		}
 	}
 }

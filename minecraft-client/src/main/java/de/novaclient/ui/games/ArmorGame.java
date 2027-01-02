@@ -27,7 +27,7 @@ final class ArmorGame extends Game {
 	private float areaHeight;
 
 	ArmorGame() {
-		super("Rüstungs-Memory", "Finde alle sechs Paare mit möglichst wenig Versuchen.");
+		super("Rüstungs-Memory", "shield", "Finde alle sechs Paare mit möglichst wenig Versuchen.");
 		button("Neu mischen", this::shuffle);
 		shuffle();
 	}

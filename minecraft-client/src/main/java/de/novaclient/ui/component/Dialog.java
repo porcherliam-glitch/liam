@@ -4,6 +4,7 @@ import java.util.List;
 
 import de.novaclient.config.ConfigException;
 import de.novaclient.ui.anim.Anim;
+import de.novaclient.ui.anim.AnimationManager;
 import de.novaclient.ui.render.Canvas;
 import de.novaclient.ui.render.Colors;
 import de.novaclient.ui.render.Icon;
@@ -89,9 +90,13 @@ public final class Dialog extends Overlay {
 		canvas.rect(0, 0, screenWidth, screenHeight, 0, 0x8C05060A);
 		canvas.scale(0.94F + 0.06F * Anim.easeOut(fade), x + width / 2, y + height / 2);
 		canvas.shadow(x, y + 14, width, height, 16, 36, 0xB0000000);
-		canvas.rect(x, y, width, height, 16, ThemeManager.raised());
-		canvas.outline(x, y, width, height, 16, canvas.hairline(), ThemeManager.LINE_STRONG);
 		int color = danger ? ThemeManager.ERROR : ThemeManager.primary();
+		canvas.shadow(x + 20, y + 10, width - 40, height - 20, 16, 50, Colors.fade(color, 0.22F));
+		canvas.rect(x, y, width, height, 16, ThemeManager.raised());
+		canvas.spot(x, y, width, height, 16, 0, x + 35, y + 33, 170, Colors.fade(color, 0.20F));
+		canvas.outlineGradient(x, y, width, height, 16, canvas.hairline(), Colors.fade(color, 0.7F), ThemeManager.LINE_STRONG);
+		float beat = 0.5F + 0.5F * (float) Math.sin(AnimationManager.time() * 3);
+		canvas.outline(x + 20 - 3 * beat, y + 18 - 3 * beat, 30 + 6 * beat, 30 + 6 * beat, 10 + 3 * beat, 1, Colors.fade(color, 0.5F * (1 - beat)));
 		canvas.rect(x + 20, y + 18, 30, 30, 10, Colors.fade(color, 0.16F));
 		canvas.icon(icon, x + 35, y + 33, 17, color);
 		canvas.textCentered(UiFont.SEMIBOLD, 14, title, x + 60, y + 33, ThemeManager.TEXT);

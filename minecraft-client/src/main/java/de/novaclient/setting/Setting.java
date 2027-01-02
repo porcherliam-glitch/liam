@@ -46,6 +46,11 @@ public abstract class Setting<T> {
 		return true;
 	}
 
+	/** The value it has before anybody changes it. */
+	public final T standard() {
+		return defaultValue;
+	}
+
 	public final boolean isModified() {
 		return !value.equals(defaultValue);
 	}

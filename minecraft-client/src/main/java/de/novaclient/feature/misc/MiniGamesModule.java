@@ -9,7 +9,7 @@ import net.minecraft.client.Minecraft;
 public final class MiniGamesModule extends OneShotModule {
 	public MiniGamesModule() {
 		super("mini_games", "Minispiele", Category.MISC,
-				"Sieben faire Spiele ohne Einsatz: Höher/Tiefer, Gerade/Ungerade, Papier, Pferderennen, Angeln, Pfeile, Rüstung.");
+				"Zehn faire Spiele ohne Einsatz: Snake, Memory, Reaktion, Höher/Tiefer, Gerade/Ungerade, Papier, Pferderennen, Angeln, Pfeile, Rüstung.");
 		action("open", "Spiele öffnen", () -> Minecraft.getInstance().setScreen(new GamesScreen()));
 	}
 
