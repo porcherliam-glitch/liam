@@ -1,0 +1,38 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "novaclient:geist.ttf",
+      "size": 9.0,
+      "oversample": 4,
+      "shift": [
+        0,
+        0.5
+      ]
+    },
+    {
+      "type": "ttf",
+      "file": "novaclient:geist_ext.ttf",
+      "size": 9.0,
+      "oversample": 4,
+      "shift": [
+        0,
+        0.5
+      ]
+    },
+    {
+      "type": "ttf",
+      "file": "novaclient:geist_cyrillic.ttf",
+      "size": 9.0,
+      "oversample": 4,
+      "shift": [
+        0,
+        0.5
+      ]
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}
