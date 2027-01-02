@@ -217,11 +217,16 @@ void main() {
             float bolts = exp(-jag * 70.0) + 0.3 * exp(-jag * 14.0) + exp(-jag2 * 70.0) + 0.3 * exp(-jag2 * 14.0);
             a = a * 0.55 + bolts * 0.75 * smoothstep(1.0, 0.6, v) * smoothstep(0.0, 0.1, v);
             color = mix(color, white, clamp(bolts, 0.0, 1.0) * 0.75);
-        } else if (aux > 2.5) {
+        } else if (aux > 2.5 && aux < 3.5) {
             color = mix(color * 0.12, color, clamp(rim, 0.0, 1.0));
             a = clamp(a + inside * 0.35 * (1.0 - v), 0.0, 1.0);
+        } else if (aux > 3.5 && aux < 4.5) { // gold: deep at the edge of the flames, pale where it is hottest
+            color = mix(vec3(0.80, 0.38, 0.03), vec3(1.0, 0.80, 0.30), clamp(rim * 0.75 - v * 0.35 + flow * 0.45, 0.0, 1.0));
+            a *= 0.78;
+        } else if (aux > 6.5) { // all colors at once, running upwards
+            color = 0.56 + 0.44 * cos(2.0 * PI * (v * 0.85 + local.x * 0.12 - phase * 0.22 + vec3(0.0, 0.33, 0.67)));
         }
-        color = mix(color, white, clamp(rim - 0.55, 0.0, 1.0) * 0.5);
+        color = mix(color, white, clamp(rim - 0.55, 0.0, 1.0) * (aux > 3.5 ? 0.25 : 0.5));
         a = clamp(a, 0.0, 1.0);
     } else if (shape == 14) { // cracks
         float angle = atan(local.y, local.x) / (2.0 * PI) + 0.5;

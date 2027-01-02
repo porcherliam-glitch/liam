@@ -1,19 +1,19 @@
 # NOVA Client (Minecraft Java 1.21.11)
 
-Ein eigener Client als **Fabric-Mod**: 288 Module, eine eigene Oberfläche, viele visuelle Effekte, ein HUD-Editor und Profile.
+Ein eigener Client als **Fabric-Mod**: 289 Module, eine eigene Oberfläche, viele visuelle Effekte, ein HUD-Editor und Profile. Was in 0.9.0 an jedem einzelnen Modul neu ist, steht in [Neu in 0.9.0](NEU.md).
 
 ## Installieren (Windows)
 
 1. **Fabric installieren:** Auf <https://fabricmc.net/use/installer/> den Installer für Windows laden, starten, als Minecraft-Version **1.21.11** wählen und auf „Installieren“ klicken. Der Minecraft-Launcher sollte dabei geschlossen sein.
 2. **Fabric API laden:** Auf <https://modrinth.com/mod/fabric-api> die Datei für **1.21.11** herunterladen.
 3. **Mods-Ordner öffnen:** `Windows-Taste + R` drücken, `%appdata%\.minecraft` eingeben, Enter. Dort den Ordner `mods` öffnen (falls er fehlt: neu anlegen).
-4. **Beide Dateien hineinkopieren:** die Fabric API und `nova-client-1.21.11-0.8.0.jar`.
+4. **Beide Dateien hineinkopieren:** die Fabric API und `nova-client-1.21.11-0.9.0.jar`.
 5. **Alte Version löschen:** Liegt im Ordner noch eine ältere `nova-client`-Datei oder eine, die mit `liamclient` beginnt, bitte löschen. Es darf nur eine davon im Ordner sein. Deine Einstellungen bleiben erhalten.
 6. Im Minecraft-Launcher das Profil **fabric-loader-1.21.11** auswählen und spielen.
 
 ## Schnellstart
 
-Beim ersten Öffnen des Menüs (rechte Umschalttaste) stellt NOVA drei Fragen: welcher Look, was du spielst und wie stark dein Computer ist. Danach passt alles zu dir. Du findest den **Schnellstart** jederzeit wieder in der Kategorie Misc.
+Beim ersten Öffnen des Menüs (rechte Umschalttaste) stellt NOVA drei Fragen: welcher Look (dreizehn zur Auswahl, jeder sofort live zu sehen), was du spielst und wie stark dein Computer ist. Danach passt alles zu dir. Du findest den **Schnellstart** jederzeit wieder in der Kategorie Misc.
 
 ## Bedienung
 
@@ -23,6 +23,7 @@ Beim ersten Öffnen des Menüs (rechte Umschalttaste) stellt NOVA drei Fragen: w
 | **C** (halten) | Zoom |
 | **Linke Alt-Taste** (halten) | Freelook |
 | **Mittlere Maustaste** auf einen Spieler | Freund an/aus (Freunde werden nicht angegriffen) |
+| **Eigene Taste auf „Emotes“** | Emote-Rad mit 20 Bewegungen |
 
 ### Im Menü mit der Maus
 
@@ -33,6 +34,8 @@ Beim ersten Öffnen des Menüs (rechte Umschalttaste) stellt NOVA drei Fragen: w
 - **Einfach lostippen:** Module nach Name, Beschreibung oder anderen bekannten Namen suchen. Ein Klick auf eine Kategorie grenzt die Suche ein.
 - **Kleiner Pfeil** neben einer Einstellung: nur diesen Wert zurücksetzen
 - **Obere Leiste ziehen:** Fenster verschieben
+- **Auge in den Einstellungen:** Live-Vorschau. Das Menü geht zur Seite, du siehst deine Figur und drehst sie mit der Maus. Jede Auswahl in einer Liste ist sofort zu sehen, wenn du mit der Maus darüberfährst.
+- **Rechtsklick auf einen Regler:** Standardwert. **Rechtsklick auf eine Farbe:** kopieren, mit Umschalt einfügen.
 
 ### Im Menü mit der Tastatur
 
@@ -51,12 +54,16 @@ Beim ersten Öffnen des Menüs (rechte Umschalttaste) stellt NOVA drei Fragen: w
 Zu finden links unten im Menü. Dort siehst du alle Anzeigen direkt im laufenden Spiel.
 - **Ziehen:** verschieben. Die Anzeige rastet an Rändern, Mitte, anderen Anzeigen und am Raster ein. Mit gehaltener Umschalttaste bewegt sie sich frei.
 - **Ecken ziehen** oder **Mausrad:** Größe ändern
-- **Anzeigen:** ein- und ausblenden
+- **Anzeigen:** ein- und ausblenden, dazu fertige Vorlagen: Schlank, PvP, Abenteuer, Alles, Nichts
+- **Zauberstab:** aufräumen, schiebt Anzeigen auseinander, die sich überdecken
+- **Uhr mit Pfeil** oder **Strg + Z:** letzte Änderung zurück
 - **Pfeil im Kreis:** alles zurück an den alten Platz
 
 ### Aussehen und Profile
 
 Unter **Settings** gibt es 6 fertige Themes und eigene Farben, dazu Deckkraft, Eckenrundung, Menü- und HUD-Größe und Animationen.
+
+Das Modul **Nova GUI** bringt den Look auch in alle Fenster von Minecraft: Hauptmenü mit deiner Figur, Pausenmenü, Inventar, Kisten, Werkbänke, Hotbar, Herzen, Chat, Spielerliste (Tab) mit Köpfen und Ping, der Bildschirm nach dem Tod und die Item-Infos. Jeder Teil lässt sich einzeln abschalten.
 
 Ein **Profil** merkt sich alle Module, Tasten, Einstellungen und das HUD, zum Beispiel eines pro Server. Profile kannst du laden, umbenennen, löschen, kopieren, als JSON-Datei exportieren und importieren. Zum Importieren die Datei einfach in das Menü ziehen.
 
@@ -68,37 +75,39 @@ Alle Effekte siehst nur du. Farben folgen dem Theme, oder du wählst eigene.
 
 | Modul | Was es macht |
 |---|---|
-| **Look-Pakete** | Ein Klick, ein ganzer Look: Anime, Inferno, Frost, Schatten, Galaxie oder Engel. Ausschalten stellt alles zurück. |
+| **Look-Pakete** | Ein Klick, ein ganzer Look. Zwölf Pakete: Anime, Inferno, Frost, Schatten, Galaxie, Engel, Kirschblüte, Synthwave, Gold, Leere, Regenbogen und Weihnachten. Ausschalten stellt alles zurück. |
 | **Slow Hit Animation** | Langsame, schwere Schläge in 8 Stilen: weiter Bogen, von oben herab, Stich, Wirbel, Überschlag, Block und Schlag wie in der 1.7 und mehr. Dauer und Größe sind einstellbar, dein echtes Schlagtempo bleibt gleich. |
-| **Slash FX** | Leuchtende Schnitte durch die Luft bei jedem Treffer: Licht, Feuer, Blitz, Eis oder Schatten, dazu Risse im Boden bei kritischen Treffern |
-| **Hit Impact** | Treffer mit Wucht: Zoom-Stoß, Farbsplitter, Speed-Linien oder ein Schnitt durchs Bild |
-| **Power Aura** | Flammende Energie-Aura um dich oder deinen Gegner: Energie, Feuer, Blitze oder Schatten |
-| **Sword Orbit** | Bis zu 12 schwebende 3D-Schwerter, die beim Treffer auf den Gegner losfliegen |
-| **Sword Models** | 14 Waffen als 3D-Modell: Nova-Klinge, Katana, Drachenschwert, Eisklinge, Laserschwert, Königsschwert, Seelensense, Kirschblüte, Dämonenschwert, Riesenschwert, Engelsschwert, Blitzklinge, Streitaxt, Doppelklinge |
-| **Astral Weapon Trails** | Leuchtspur beim Zuschlagen: Lichtbogen, Feuer, Regenbogen oder feine Linie |
+| **Slash FX** | Leuchtende Schnitte durch die Luft bei jedem Treffer: 8 Formen (auch eine Schwertwelle, die weiterfliegt) in 9 Elementen, dazu Risse im Boden bei kritischen Treffern |
+| **Hit Impact** | Treffer mit Wucht: Zoom-Stoß, Farbsplitter, Speed-Linien, Bildstörung, Glasbruch oder ein Schnitt durchs Bild |
+| **Power Aura** | Flammende Aura um dich oder deinen Gegner in 8 Arten: Energie, Feuer, Blitze, Schatten, Gold mit Blitzen, Eis, Kirschblüten und Regenbogen |
+| **Sword Orbit** | Bis zu 12 schwebende 3D-Schwerter in 7 Anordnungen, die beim Treffer auf den Gegner losfliegen |
+| **Sword Models** | 14 Waffen als 3D-Modell: Nova-Klinge, Katana, Drachenschwert, Eisklinge, Laserschwert, Königsschwert, Seelensense, Kirschblüte, Dämonenschwert, Riesenschwert, Engelsschwert, Blitzklinge, Streitaxt, Doppelklinge. An der Klinge laufen auf Wunsch Flammen, Blitze, Sterne oder Blüten entlang. |
+| **Astral Weapon Trails** | Leuchtspur beim Zuschlagen in 9 Arten, zum Beispiel Lichtbogen, Feuer, Eis, Galaxie, Gold und Regenbogen |
 | **Old Hitting, Sword Inspect** | Schwert blocken wie in der 1.8 und das Schwert von allen Seiten ansehen |
 | **Flame Hands, EchoHand, Hand Chams** | Brennende Hände, leuchtende Nachbilder, leuchtende Hand mit Muster |
 | **Wet / Snow / Dark Ground** | Pfützen, in denen sich alles spiegelt, Schnee oder ein Neon-Raster auf dem Boden |
 | **Realistic Water, Waving Foliage** | Wasser mit Wellen und Spiegelungen, Pflanzen bewegen sich im Wind |
 | **Shader Light** | Schatten in Ecken und Sonnenstrahlen |
-| **CustomSky, Menu Background** | 6 gemalte Himmel in 6K (Sternennebel, Milchstraße, Abendrot, Ringplanet, Nordlicht, Sommerhimmel) und 8 bewegte: Nebel, Polarlicht, Galaxie, Retro-Sonne, Schwarzes Loch, Gewitter, Traumwolken, Farbverlauf |
-| **Celestial Weather, Line Glyphs, Ambient Particles** | Sternschnuppen, leuchtende Zeichen in der Luft, Schnee, Glühwürmchen und mehr |
+| **CustomSky, Menu Background** | 9 gemalte Himmel in HD (Sternennebel, Milchstraße, Abendrot, Ringplanet, Nordlicht, Sommerhimmel, Erdaufgang, Rosa Abend, Blutmond) und 8 bewegte: Nebel, Polarlicht, Galaxie, Retro-Sonne, Schwarzes Loch, Gewitter, Traumwolken, Farbverlauf |
+| **WorldColor** | Die ganze Welt in einem anderen Stil: Herbst, Kirschblüten-Land, Mars, Unterwelt, Neon-Linien, Hologramm und mehr |
+| **Shader Look** | 15 Bild-Looks wie im Film: Blockbuster, Anime, Comic, Horror, Retro-Film, Winter und mehr |
+| **Celestial Weather, Line Glyphs, Ambient Particles** | Sternschnuppen, leuchtende Zeichen in der Luft, 14 Arten von Partikeln: Schnee, Glühwürmchen, Schmetterlinge, Laub, Musiknoten und mehr |
 | **Crystal View** | Endkristalle als Edelstein, Planet, Stern oder Herz mit Ringen |
 | **Pearl Particles, Item Physic** | Leuchtspur hinter Perlen und Pfeilen, Items liegen flach am Boden |
-| **Emotes, Idle Emote, Walk Style** | Winken, tanzen, Dab und mehr, eigene Pausen-Bewegungen und Gangarten |
+| **Emotes, Idle Emote, Walk Style** | 20 Emotes im Emote-Rad, eigene Pausen-Bewegungen und 13 Gangarten |
 | **Player Model, Headless Korblox, Skin Changer** | Andere Körperform, Outfit ohne Kopf, 9 Skins oder deine eigene Skin-Datei |
-| **China Hat, Wings, Pets, Capes** | Hüte, Flügel, Begleiter (auch eine Krypto-Münze) und 16 HD-Umhänge |
-| **HitFX, KillFX, Damage Markers, TargetAura** | Treffer, Schaden, besiegte Gegner und dein Ziel werden schön angezeigt |
+| **China Hat, Wings, Pets, Capes** | 14 Hüte, 9 Paar Flügel, 12 Begleiter (Katze, Pinguin, Drache, Axolotl, UFO …) und 24 HD-Umhänge. Eigener Umhang: `cape.png` in den Ordner `config\novaclient` legen. |
+| **HitFX, KillFX, Damage Markers, TargetAura** | Treffer in 21 Arten, 14 Effekte für besiegte Gegner (Drache, Schwarzes Loch, Feuerwerk …), Schaden als Zahl und 12 Ringe um dein Ziel |
 | **Hit Sounds** | 20 Töne für Treffer und 5 für Kills |
 | **Totem Skins** | 6 eigene Totems mit eigenem Effekt beim Auslösen |
-| **Music Player** | 6 eigene Lieder sind dabei, deine eigenen (.ogg) spielt er auch |
-| **Island Lyrics, WorldLyrics** | Songtext (.lrc) als Insel oben oder groß in der Welt |
+| **Music Player** | 6 eigene Lieder sind dabei, deine eigenen (.ogg) spielt er auch. Weiche Übergänge, Equalizer-Ring und Lichtwellen im Takt um dich. |
+| **Island Lyrics, WorldLyrics** | Songtext (.lrc) als Insel oben oder in der Welt: schwebend, Wort für Wort, im Kreis um dich oder groß am Himmel |
 
 Hüte, Flügel, Umhang, Emotes und Skins siehst du in der Außenansicht (Taste F5).
 
 **Zu wenig FPS?** Im Modul „CustomSky“ die Qualität auf „Niedrig“ stellen, dann „Shader Light“, „Realistic Water“, „Shader Look“ und „Motion Blur“ ausschalten. Das Modul „Performance“ schaltet außerdem teure Details vom Spiel ab.
 
-**ESP** zeigt Spieler und Mobs durch Wände: als Leuchten, 3D-Box, Ecken oder Skelett mit echten Bewegungen, dazu auf Wunsch Lebensbalken und Blickrichtung.
+**ESP** zeigt Spieler und Mobs durch Wände: in 11 Arten, zum Beispiel als Leuchten, Hologramm, 3D-Box, Ecken oder Skelett mit echten Bewegungen, dazu auf Wunsch Lebensbalken und Blickrichtung.
 
 ## Rage (HvH)
 
@@ -140,7 +149,7 @@ Auf fremden Servern sind Cheat-Module fast immer verboten. Dort wirst du damit g
 
 ## Bots
 
-Alle Bots finden ihren Weg selbst: Sie laufen um Hindernisse herum, springen, schwimmen, steigen Leitern und graben oder bauen, wenn es erlaubt ist. Die Anzeige **Bot-Status** sagt dir immer, was sie gerade tun, und eine leuchtende Linie zeigt ihren Weg. Jeder Bot kann bei wenig Leben oder wenn ein Fremder kommt von selbst anhalten und isst bei Hunger.
+Alle Bots finden ihren Weg selbst: Sie laufen um Hindernisse herum, springen, schwimmen, steigen Leitern und graben oder bauen, wenn es erlaubt ist. Die Anzeige **Bot-Status** sagt dir immer, was sie gerade tun, und eine leuchtende Linie zeigt ihren Weg. Jeder Bot kann bei wenig Leben, fast kaputtem Werkzeug oder wenn ein Fremder kommt von selbst anhalten, isst bei Hunger und läuft am Ende auf Wunsch zum Start zurück.
 
 | Bot | Was er braucht |
 |---|---|
@@ -149,12 +158,12 @@ Alle Bots finden ihren Weg selbst: Sie laufen um Hindernisse herum, springen, sc
 | **Mace PvP** | Streitkolben und Windkugeln, dazu freien Himmel |
 | **UHC PvP** | Bogen und Pfeile, Angel, Schwert |
 | **SMP PvP** | Schwert, Axt, Schild in der zweiten Hand, Totems, Enderperlen |
-| **Auto Walker** | Ziel eintragen, zum Beispiel `1000 -500` |
+| **Auto Walker** | Ziel eintragen, zum Beispiel `1000 -500`. Mehrere Ziele mit Strichpunkt: `100 50; 200 80` |
 | **Auto Ore Miner** | Spitzhacke ab Eisen und ein paar Blöcke für Brücken. Erze in den Einstellungen wählen. |
 | **Auto Area Miner** | In die Richtung schauen, in der gegraben werden soll, Breite, Länge und Tiefe einstellen |
 | **Tree Farmer** | Axt und Setzlinge |
 | **Auto Farm** | Samen, am besten eine Hacke |
-| **Auto Builder, Printer** | Genug Blöcke im Inventar |
+| **Auto Builder, Printer** | Genug Blöcke im Inventar. Zwölf Formen: Haus, Turm, Pyramide, Kugel, Herz, Brücke und mehr |
 | **Villager Trader** | Smaragde und das gesuchte Item, zum Beispiel `bread` |
 | **Auto Elytra Pilot** | Elytra, Raketen und ein Ziel |
 
@@ -179,7 +188,8 @@ AutoCart, Auto Hit Crystal, Lunge Swap, Rod Swap, Auto Aggro Pearl, Auto Pearl C
 | **SpecialItemBuyer, AutoAuctionFlipper** | Item und Höchstpreis eintragen (zum Beispiel `elytra` und `50k`), dann das Auktionshaus öffnen |
 | **Auto Sell, Order Dropper, Bone Dropper** | Items eintragen, zum Beispiel `bone, arrow`, oder das Item in die Hand nehmen |
 | **Music Player** | Lieder als `.ogg` in den Ordner legen, den der Knopf öffnet. Songtext: gleiche Datei mit Endung `.lrc` |
-| **Skin Changer** | Für einen eigenen Skin `skin.png` (64 x 64) in den Ordner legen, den der Knopf öffnet |
+| **Skin Changer, Capes, Maparts** | Eigene Bilder in den Ordner `config\novaclient` legen: `skin.png` (64 x 64), `cape.png` und `map.png` |
+| **Base Finder, SusChunkFinder** | Nichts. Alle Funde stehen danach in `config\novaclient\funde.txt` |
 | **Discord Activity** | Auf <https://discord.com/developers/applications> kostenlos eine Anwendung anlegen und ihre „Application ID“ eintragen |
 
 ## Module
@@ -195,7 +205,7 @@ AutoCart, Auto Hit Crystal, Lunge Swap, Rod Swap, Auto Aggro Pearl, Auto Pearl C
 | Finder | Base Finder, Netherite Finder, SpawnerFinder, Amethyst Finder, Anchor Hunter, SusChunkFinder, Motion Scanner, Player Scanner, Deep Player Finder, TraderFinder, Elytra Finder, LootESP |
 | Bots | Sword PvP, Crystal PvP, Mace PvP, UHC PvP, SMP PvP, Auto Walker, AutoMine, Auto Area Miner, Auto Ore Miner, Tree Farmer, Auto Builder, Auto Elytra Pilot, Villager Trader, SpecialItemBuyer, AutoAuctionFlipper, Auto Sell, Order Dropper, Bone Dropper, SpawnerProtect, Base Alert, Auto TPA, Auto Promo |
 | Exploits | NoFall, NoSlowdown, Fast Use, No Break Delay, No Jump Delay |
-| Misc | Schnellstart, MCFriend, Auto GG, Fake Player, Performance, Name Protect, Fake Friends, Fake FPS, Name Changer, Menu Background, Music Player, WorldLyrics, Bass Booster, 3D UI, Minispiele, Discord Activity |
+| Misc | Schnellstart, MCFriend, Auto GG, Fake Player, Performance, Name Protect, Fake Friends, Fake FPS, Name Changer, Menu Background, Music Player, WorldLyrics, Bass Booster, 3D UI, Minispiele, Discord Activity, Nova GUI |
 | HUD | Bot-Status, Lag Finder, Info-Leiste, Aktive Module, Tastenanzeige, Koordinaten, FPS, CPS, Uhr, Server-Info, Tastenliste, Effekte, Rüstung, TargetHUD, Tempo, Inventar, Totem Counter, Spieler in der Nähe, Pfeile zu Spielern, Region Map, Staff List, Click Pulse, Island Lyrics |
 | Cosmetics | Look-Pakete, Sword Models, Slash FX, Sword Orbit, Power Aura, Slow Hit Animation, Astral Weapon Trails, Crystal View, Pearl Particles, Item Physic, China Hat, Wings, Capes, Pets, HitFX, Hit Sounds, Damage Markers, KillFX, TargetAura, Totem Skins, JumpFX, Player Trail, Hand Chams, ViewModel, SelfVisuals, Waving Foliage, Emotes, Idle Emote, Walk Style, Player Model, Headless Korblox, Skin Changer, Flame Hands, EchoHand, Old Hitting, Sword Inspect, Line Glyphs, Celestial Weather, Maparts |
 
@@ -206,7 +216,7 @@ Die Suche findet Module auch unter anderen bekannten Namen, zum Beispiel „Fast
 | Nicht dabei | Grund |
 |---|---|
 | FakePay, Fake Base, Fake Spawner, Fake Scoreboard, Fake Rank, FakeStats | Damit werden andere Spieler betrogen |
-| Glücksspiele um Server-Geld und gezinkte Spiele (GamblingRigger, 50-50, 45-45-10, Blackjack, Baccarat, Mexican Jack, Russian Roulette) | Betrug und Glücksspiel. Dafür gibt es sieben faire Minispiele ohne Einsatz. |
+| Glücksspiele um Server-Geld und gezinkte Spiele (GamblingRigger, 50-50, 45-45-10, Blackjack, Baccarat, Mexican Jack, Russian Roulette) | Betrug und Glücksspiel. Dafür gibt es zehn faire Minispiele ohne Einsatz. |
 | Client Spoofer, Stream Proof, Grim Speed, Anti Vanish, Anti-Cheat Detector | Der Client versteckt sich nicht vor Anti-Cheat oder Team |
 | Boobs | Keine sexuellen Inhalte |
 | Cosmetic Sharing | Dafür wäre ein eigener Server nötig, der Geld kostet |
@@ -248,5 +258,6 @@ Neues Modul: Klasse im passenden Ordner anlegen und in `Modules.java` zweimal ei
 
 ## Lizenzen
 
-- Logo, Symbole, Oberfläche, 3D-Modelle, Umhänge, Himmel, Musik und Töne sind eigene Arbeiten. Aus anderen Clients ist nichts kopiert.
+- Logo, Oberfläche, 3D-Modelle, Umhänge, Himmel, Musik und Töne sind eigene Arbeiten. Aus anderen Clients ist nichts kopiert.
 - Schrift: **Geist** von Vercel, SIL Open Font License 1.1 (Text liegt in der Mod unter `assets/novaclient/textures/ui/GEIST-FONT-LICENSE.txt`).
+- Viele kleine Symbole: **Lucide**, ISC-Lizenz (Text liegt in der Mod unter `assets/novaclient/textures/ui/LUCIDE-LICENSE.txt`).

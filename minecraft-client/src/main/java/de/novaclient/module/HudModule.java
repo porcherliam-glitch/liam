@@ -151,6 +151,11 @@ public abstract class HudModule extends Module {
 		relativeY = clamp(y);
 	}
 
+	/** False for wide frames around the crosshair that may lie over other displays. */
+	public boolean takesRoom() {
+		return true;
+	}
+
 	/** True as long as nobody has moved it. */
 	public final boolean isAtHome() {
 		return Math.abs(relativeX - defaultX) < 1.0E-6 && Math.abs(relativeY - defaultY) < 1.0E-6;

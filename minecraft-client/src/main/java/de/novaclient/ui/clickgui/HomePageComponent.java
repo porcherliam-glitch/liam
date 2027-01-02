@@ -5,12 +5,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import de.novaclient.Modules;
 import de.novaclient.NovaClient;
 import de.novaclient.config.ClientSettings;
+import de.novaclient.feature.cosmetic.LookPackModule;
 import de.novaclient.fx.SoundFx;
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
@@ -47,7 +47,7 @@ final class HomePageComponent extends Component {
 		private LookTile(int number, String title) {
 			this.number = number;
 			this.title = title;
-			this.picture = NovaClient.id("textures/ui/look/" + title.toLowerCase(Locale.ROOT) + ".png");
+			this.picture = LookPackModule.pictureOf(title);
 		}
 
 		@Override
@@ -67,7 +67,7 @@ final class HomePageComponent extends Component {
 			canvas.rect(x, y, width, height, 11, ThemeManager.panel());
 			canvas.image(picture, x + 3, y + 3, width - 6, height - 24);
 			canvas.outline(x, y, width, height, 11, strength > 0.5F ? 1.5F : canvas.hairline(), Colors.mix(Colors.mix(ThemeManager.LINE_STRONG, 0x60FFFFFF, glow), ThemeManager.primary(), strength));
-			canvas.textMiddle(UiFont.SEMIBOLD, 10.5F, title, x + width / 2, y + height - 10.5F, Colors.mix(0xFFCDCEDC, ThemeManager.TEXT, Math.max(glow, strength)));
+			canvas.textMiddle(UiFont.SEMIBOLD, 10.5F, UiFont.SEMIBOLD.fit(title, 10.5F, width - 8), x + width / 2, y + height - 10.5F, Colors.mix(0xFFCDCEDC, ThemeManager.TEXT, Math.max(glow, strength)));
 			if (strength > 0) {
 				canvas.circle(x + width - 11, y + 11, 7 * strength, ThemeManager.primary());
 				canvas.icon(Icon.CHECK, x + width - 11, y + 11, 9 * strength, ThemeManager.onAccent());
@@ -228,11 +228,14 @@ final class HomePageComponent extends Component {
 	private float gallery(UiContext ui, float top) {
 		heading(ui.canvas(), "sparkles", "Dein Look", "Ein Klick, und alles passt zusammen", x + PADDING, top);
 		float wide = width - 2 * PADDING;
-		int inRow = wide > 560 ? looks.size() : 4;
+		int inRow = wide > 560 ? 7 : 5;
 		float tile = (wide - (inRow - 1) * 8) / inRow;
 		float high = Math.min(110, tile * 0.72F + 24);
 		for (int i = 0; i < looks.size(); i++) {
-			looks.get(i).setBounds(x + PADDING + i % inRow * (tile + 8), top + 24 + i / inRow * (high + 8), tile, high);
+			// A last row that is shorter stands in the middle
+			int here = Math.min(inRow, looks.size() - i / inRow * inRow);
+			float shift = (inRow - here) * (tile + 8) / 2;
+			looks.get(i).setBounds(x + PADDING + shift + i % inRow * (tile + 8), top + 24 + i / inRow * (high + 8), tile, high);
 			looks.get(i).render(ui);
 		}
 		int rows = (looks.size() + inRow - 1) / inRow;

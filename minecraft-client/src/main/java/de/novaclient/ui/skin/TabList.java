@@ -34,9 +34,15 @@ import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 public final class TabList {
 	private static final int ROWS = 20;
 	private static final Anim OPEN = new Anim(0);
-	private static long lastFrame;
+	private static long lastFrame = -10;
+	private static float[] area = new float[4];
 
 	private TabList() {
+	}
+
+	/** True for a place on the screen, in real pixels, that lies under the open list. */
+	public static boolean covers(float[] place) {
+		return AnimationManager.frame() - lastFrame <= 2 && place[0] < area[0] + area[2] && place[0] + place[2] > area[0] && place[1] < area[1] + area[3] && place[1] + place[3] > area[1];
 	}
 
 	/** Returns false if the game should draw its own list. */
@@ -96,6 +102,8 @@ public final class TabList {
 		float left = (screenWidth - width) / 2F;
 		float top = 8 - (1 - open) * 8;
 		float height = 30 + above.size() * 9 + (above.isEmpty() ? 0 : 5) + rows * row + 7 + (below.isEmpty() ? 0 : below.size() * 9 + 6);
+		float pixels = (float) client.getWindow().getGuiScale();
+		area = new float[] {left * pixels, top * pixels, width * pixels, height * pixels};
 		Canvas canvas = Skin.begin(graphics);
 		canvas.save();
 		canvas.opacity(open);

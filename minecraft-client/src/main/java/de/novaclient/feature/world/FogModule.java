@@ -110,7 +110,9 @@ public final class FogModule extends Module implements WorldEffect {
 					continue;
 				}
 				float size = 3.8F + 2.0F * two;
-				canvas.billboard(Shape.SMOKE, x, ground + 0.35 + 0.35 * one, z, size, one * 6 + time * 0.04F * (two - 0.5F), Colors.fade(tint, 0.55F * strength * fade), 0, 0, 0, seed & 63);
+				// Drawn nearer to the camera, otherwise the ground would cut the clouds off in a hard line
+				canvas.front(Shape.SMOKE, x, ground + 0.5 + 0.4 * one, z, size, one * 6 + time * 0.04F * (two - 0.5F), Colors.fade(tint, 0.42F * strength * fade), 0, 0, 0, seed & 63, 0.38F);
+				canvas.ground(Shape.SMOKE, x, ground + 0.12 + 0.25 * two, z, size * 1.3F, two * 6 - time * 0.03F, Colors.fade(tint, 0.30F * strength * fade), 0, 0, 0, seed >>> 6 & 63);
 			}
 		}
 	}

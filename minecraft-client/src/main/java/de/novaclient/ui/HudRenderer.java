@@ -20,6 +20,7 @@ import de.novaclient.ui.component.Toasts;
 import de.novaclient.ui.hudeditor.HudEditorScreen;
 import de.novaclient.ui.render.Canvas;
 import de.novaclient.ui.render.UiScale;
+import de.novaclient.ui.skin.TabList;
 import de.novaclient.util.CostMeter;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.DeltaTracker;
@@ -56,7 +57,7 @@ public final class HudRenderer implements HudElement {
 			taken.clear();
 			for (HudModule module : Modules.hud()) {
 				// Displays that somebody has moved stay; the others go around them.
-				if (module.isEnabled() && !module.isAtHome() && places.get(module) != null) {
+				if (module.isEnabled() && module.takesRoom() && !module.isAtHome() && places.get(module) != null) {
 					taken.add(places.get(module));
 				}
 			}
@@ -97,13 +98,17 @@ public final class HudRenderer implements HudElement {
 			bossRoom.glide(Math.min(bars, 4) * 19 * client.getWindow().getGuiScale(), Anim.SLOW);
 			float x = module.x(screenWidth, width * scale);
 			float y = module.y(screenHeight, height * scale) + (above ? bossRoom.get() : 0);
-			boolean home = module.isAtHome();
+			boolean home = module.isAtHome() && module.takesRoom();
 			float shift = home ? HudRoom.shift(taken, x, y, width * scale, height * scale, screenHeight, 5 * UiScale.hud(), module.relativeY() < 0.5) : 0;
 			float[] place = {x, y + shift, width * scale, height * scale};
 			if (home) {
 				taken.add(place);
 			}
 			places.put(module, place);
+			if (TabList.covers(place)) {
+				canvas.restore();
+				return;
+			}
 			Anim moving = shifts.computeIfAbsent(module, key -> new Anim(shift));
 			if (visible < 0.2F) {
 				moving.set(shift);

@@ -2,11 +2,13 @@ package de.novaclient.feature.cosmetic;
 
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
 import de.novaclient.Modules;
+import de.novaclient.NovaClient;
 import de.novaclient.config.ClientSettings;
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
@@ -14,6 +16,7 @@ import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ModeSetting;
 import de.novaclient.setting.Setting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 
 /** Whole looks with one click: sword, sky, aura, cuts, cape and sounds that fit together. */
 public final class LookPackModule extends Module {
@@ -48,6 +51,11 @@ public final class LookPackModule extends Module {
 			setEnabled(false);
 			look(pack.index()).parts.forEach(part -> part.module.setEnabled(false));
 		});
+	}
+
+	/** The small picture of a look for the menus. */
+	public static Identifier pictureOf(String look) {
+		return NovaClient.id("textures/ui/look/" + look.toLowerCase(Locale.ROOT).replace("ü", "ue") + ".png");
 	}
 
 	public String[] names() {
@@ -121,7 +129,7 @@ public final class LookPackModule extends Module {
 			case 8 -> new Look(0xFFFFC23D, 0xFFFFF0B8, List.of(part(Modules.SWORDS, "design", "Königsschwert", "blade", "Sterne"), part(Modules.SLASH_FX, "element", "Gold", "form", "Schwertwelle fliegt weiter"),
 					part(Modules.POWER_AURA, "style", "Goldene Kraft mit Blitzen", "who", "Bei beiden"), part(Modules.WEAPON_TRAIL, "type", "Gold"), part(Modules.HIT_PARTICLES, "type", "Münzen"),
 					part(Modules.KILL_EFFECT, "type", "Feuerwerk"), part(Modules.CAPE, "design", "Gold-Marmor"), part(Modules.CHINA_HAT, "type", "Krone"), part(Modules.WINGS, "type", "Engel"),
-					part(Modules.TARGET_RING, "type", "Krone"), part(Modules.PET, "type", "Münze"), part(Modules.PICTURE, "look", "Goldene Stunde"), part(Modules.SKY, "style", "HD Sommerhimmel"),
+					part(Modules.TARGET_RING, "type", "Krone"), part(Modules.PET, "type", "Münze"), part(Modules.SKY, "style", "HD Abendrot"),
 					part(Modules.HIT_SOUNDS, "sound", "Münze", "kill_sound", "Level geschafft")));
 			case 9 -> new Look(0xFF7A3DFF, 0xFF2BE0D0, List.of(part(Modules.SWORDS, "design", "Nova-Klinge", "blade", "Seelen-Nebel"), part(Modules.SLASH_FX, "element", "Schatten", "form", "Schwertwelle fliegt weiter"),
 					part(Modules.POWER_AURA, "style", "Schatten", "who", "Bei beiden"), part(Modules.WEAPON_TRAIL, "type", "Galaxie"), part(Modules.HIT_PARTICLES, "type", "Totenköpfe"),

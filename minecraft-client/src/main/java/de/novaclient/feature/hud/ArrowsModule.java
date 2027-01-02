@@ -136,4 +136,9 @@ public final class ArrowsModule extends HudModule {
 			canvas.textMiddle(UiFont.SEMIBOLD, 9, String.valueOf(Math.round(away)), middle + Mth.sin(angle) * inner, middle - Mth.cos(angle) * inner, Colors.fade(ThemeManager.TEXT, strength));
 		}
 	}
+
+	@Override
+	public boolean takesRoom() {
+		return false;
+	}
 }

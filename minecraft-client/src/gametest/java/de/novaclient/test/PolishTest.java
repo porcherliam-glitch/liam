@@ -418,6 +418,8 @@ final class PolishTest extends MoreModulesTest {
 		context.waitTicks(8);
 		shot("welt-raster");
 		off(Modules.DARK_GROUND);
+		// Earth and moon stand in the north of the pictures
+		set(Modules.SKY, "turn", 180.0);
 		on(Modules.SKY);
 		for (String sky : new String[] {"HD Erdaufgang", "HD Rosa Abend", "HD Blutmond"}) {
 			set(Modules.SKY, "style", sky);
@@ -501,9 +503,28 @@ final class PolishTest extends MoreModulesTest {
 		return (de.novaclient.ui.clickgui.ClickGuiScreen) client.screen;
 	}
 
+	/** Field, name, category and description of every module, for the list that comes with the client. */
+	private void writeModules() {
+		context.runOnClient(c -> {
+			StringBuilder text = new StringBuilder();
+			try {
+				for (java.lang.reflect.Field field : Modules.class.getFields()) {
+					if (field.get(null) instanceof de.novaclient.module.Module module) {
+						text.append(field.getName()).append('\t').append(module.name()).append('\t').append(module.category().title()).append('\t').append(module.description()).append('\t')
+								.append(module.settings().size()).append('\n');
+					}
+				}
+				java.nio.file.Files.writeString(c.gameDirectory.toPath().resolve("modules.tsv"), text);
+			} catch (ReflectiveOperationException | java.io.IOException exception) {
+				throw new IllegalStateException(exception);
+			}
+		});
+	}
+
 	/** Every window that is new or looks different in 0.9. */
 	private void newWindows() {
 		fresh();
+		writeModules();
 		context.getInput().resizeWindow(1600, 900);
 		context.runOnClient(c -> c.options.guiScale().set(3));
 		context.waitTicks(5);
@@ -569,8 +590,14 @@ final class PolishTest extends MoreModulesTest {
 			int count = 0;
 			var modules = Modules.hud();
 			for (int i = 0; i < modules.size(); i++) {
+				if (!modules.get(i).takesRoom()) {
+					continue;
+				}
 				float[] a = editor.boxOf(modules.get(i));
 				for (int j = 0; j < i; j++) {
+					if (!modules.get(j).takesRoom()) {
+						continue;
+					}
 					float[] b = editor.boxOf(modules.get(j));
 					if (a[0] + 2 < b[0] + b[2] && a[0] + a[2] > b[0] + 2 && a[1] + 2 < b[1] + b[3] && a[1] + a[3] > b[1] + 2) {
 						de.novaclient.NovaClient.LOGGER.info("covered: {} by {}", modules.get(i).id(), modules.get(j).id());

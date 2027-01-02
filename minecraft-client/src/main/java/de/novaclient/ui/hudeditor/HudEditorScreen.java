@@ -113,6 +113,9 @@ public final class HudEditorScreen extends NovaScreen {
 		List<float[]> taken = new ArrayList<>();
 		int moved = 0;
 		for (HudBox box : boxes()) {
+			if (!box.module().takesRoom()) {
+				continue;
+			}
 			float shift = HudRoom.shift(taken, box.x(), box.y(), box.width(), box.height(), screenHeight(), 6, box.y() + box.height() / 2 < screenHeight() / 2);
 			if (Math.abs(shift) > 0.5F || box.module().isAtHome() && HudBox.ROOM.getOrDefault(box.module(), 0F) != 0) {
 				box.moveTo(box.x(), box.y() + shift, screenWidth(), screenHeight());
@@ -175,7 +178,7 @@ public final class HudEditorScreen extends NovaScreen {
 		List<float[]> taken = new ArrayList<>();
 		HudBox.ROOM.clear();
 		for (HudModule module : Modules.hud()) {
-			if (module.isEnabled() && !module.isAtHome()) {
+			if (module.isEnabled() && module.takesRoom() && !module.isAtHome()) {
 				HudBox box = HudBox.of(module, unit());
 				taken.add(new float[] {box.x(), box.y(), box.width(), box.height()});
 			}
@@ -184,7 +187,7 @@ public final class HudEditorScreen extends NovaScreen {
 			if (!module.isEnabled()) {
 				continue;
 			}
-			if (module.isAtHome()) {
+			if (module.isAtHome() && module.takesRoom()) {
 				HudBox box = HudBox.of(module, unit());
 				float shift = HudRoom.shift(taken, box.x(), box.y(), box.width(), box.height(), screenHeight(), 5, module.relativeY() < 0.5);
 				HudBox.ROOM.put(module, shift);

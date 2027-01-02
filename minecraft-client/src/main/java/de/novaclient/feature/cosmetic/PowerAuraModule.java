@@ -124,7 +124,7 @@ public final class PowerAuraModule extends Module implements WorldEffect {
 		float high = body.getBbHeight();
 		float big = high * 0.80F * size.asFloat() / 100 * (0.8F + 0.2F * appear) * (1 + 0.14F * flare);
 		int argb = Colors.fade(tint(), appear * strength.asFloat() / 100);
-		int pattern = style.index() < 4 ? style.index() : style.index() == 4 ? 1 : 0;
+		int pattern = style.index() <= 4 || style.index() == 7 ? style.index() : 0;
 		float thin = style.index() == 5 || style.index() == 6 ? 0.55F : 1;
 		canvas.front(Shape.AURA, feet.x, feet.y + big * 0.93, feet.z, big, 0, Colors.fade(argb, thin), style.index() == 3 ? 0.15F : 0.95F, 0, pattern, phase, 0.6F);
 		canvas.front(Shape.AURA, feet.x, feet.y + big * 0.93, feet.z, big * 1.12F, 0, Colors.fade(argb, 0.45F * thin), style.index() == 3 ? 0.3F : 1, 0, pattern, phase * 0.8F + 11, 0.6F);

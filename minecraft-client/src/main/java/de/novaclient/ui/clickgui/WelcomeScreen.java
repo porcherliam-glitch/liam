@@ -50,7 +50,7 @@ public final class WelcomeScreen extends NovaScreen {
 		private Tile(String title, String text, String picture, Icon icon, int number, int[] chosen, Consumer<Integer> choose) {
 			this.title = title;
 			this.text = text;
-			this.picture = picture == null ? null : NovaClient.id("textures/ui/look/" + picture.toLowerCase(java.util.Locale.ROOT).replace("ü", "ue") + ".png");
+			this.picture = picture == null ? null : LookPackModule.pictureOf(picture);
 			this.icon = icon;
 			this.number = number;
 			this.chosen = chosen;

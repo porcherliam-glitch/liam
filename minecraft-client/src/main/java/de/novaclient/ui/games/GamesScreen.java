@@ -17,9 +17,9 @@ import net.minecraft.client.input.KeyEvent;
 
 /** Small games for waiting times. Nothing is bet and nothing can be bought. */
 public final class GamesScreen extends NovaScreen {
-	private static final float WIDTH = 720;
+	private static final float WIDTH = 750;
 	private static final float HEIGHT = 430;
-	private static final float LIST = 184;
+	private static final float LIST = 212;
 	private static final float ROW = 34;
 
 	private final List<Game> games = List.of(new HigherLowerGame(), new EvenOddGame(), new PaperGame(), new HorseGame(), new FishingGame(), new ArrowGame(), new ArmorGame(), new SnakeGame(), new ReactionGame(), new MemoryGame());
