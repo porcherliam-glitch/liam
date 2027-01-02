@@ -102,8 +102,8 @@ public final class PowerAuraModule extends Module implements WorldEffect {
 		float high = body.getBbHeight();
 		float big = high * 0.80F * size.asFloat() / 100 * (0.8F + 0.2F * appear) * (1 + 0.14F * flare);
 		int argb = Colors.fade(tint(), appear * strength.asFloat() / 100);
-		canvas.billboard(Shape.AURA, feet.x, feet.y + big * 0.93, feet.z, big, 0, argb, style.index() == 3 ? 0.15F : 0.95F, 0, style.index(), phase);
-		canvas.billboard(Shape.AURA, feet.x, feet.y + big * 0.93, feet.z, big * 1.12F, 0, Colors.fade(argb, 0.45F), style.index() == 3 ? 0.3F : 1, 0, style.index(), phase * 0.8F + 11);
+		canvas.front(Shape.AURA, feet.x, feet.y + big * 0.93, feet.z, big, 0, argb, style.index() == 3 ? 0.15F : 0.95F, 0, style.index(), phase, 0.6F);
+		canvas.front(Shape.AURA, feet.x, feet.y + big * 0.93, feet.z, big * 1.12F, 0, Colors.fade(argb, 0.45F), style.index() == 3 ? 0.3F : 1, 0, style.index(), phase * 0.8F + 11, 0.6F);
 		if (ground.on()) {
 			float beat = 0.5F + 0.5F * Mth.sin(phase * 4);
 			canvas.ground(Shape.GLOW, feet.x, feet.y + 0.03, feet.z, big * 1.05F, 0, Colors.fade(argb, 0.40F + 0.15F * beat), 1, 0.2F, 0, 0);

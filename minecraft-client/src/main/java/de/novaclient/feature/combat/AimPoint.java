@@ -16,7 +16,8 @@ public final class AimPoint {
 	/** Moves along with the opponent between two ticks. */
 	public static Aim.Point of(LivingEntity target, int kind, double lead) {
 		return partialTick -> {
-			Vec3 feet = target.getPosition(partialTick).add(target.getDeltaMovement().multiply(lead, 0, lead));
+			// Other players have no speed of their own here, only places one after the other.
+			Vec3 feet = target.getPosition(partialTick).add((target.getX() - target.xo) * lead, 0, (target.getZ() - target.zo) * lead);
 			float height = target.getBbHeight();
 			return switch (kind) {
 				case 1 -> feet.add(0, target.getEyeHeight(), 0);

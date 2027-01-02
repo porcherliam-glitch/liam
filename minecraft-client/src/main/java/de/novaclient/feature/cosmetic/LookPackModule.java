@@ -46,6 +46,32 @@ public final class LookPackModule extends Module {
 		});
 	}
 
+	public String[] names() {
+		return NAMES.clone();
+	}
+
+	/** Shows a look at once; -1 brings everything back. */
+	public void choose(int index) {
+		if (index < 0) {
+			setEnabled(false);
+			return;
+		}
+		pack.set(NAMES[index]);
+		if (!isEnabled()) {
+			setEnabled(true);
+		} else {
+			restore();
+			apply();
+		}
+	}
+
+	/** Everything stays as it looks now, even when this module is switched off. */
+	public void keep() {
+		before.clear();
+		theme = null;
+		setEnabled(false);
+	}
+
 	private static Part part(Module module, String... values) {
 		return new Part(module, values);
 	}

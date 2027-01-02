@@ -21,7 +21,7 @@ import org.joml.Vector3f;
 
 /** A veil of light behind the blade when you strike. */
 public final class WeaponTrailModule extends Module {
-	private static final int STEPS = 5;
+	private static final int STEPS = 8;
 
 	private final ModeSetting type = mode("type", "Art", "Lichtbogen", "Feuer", "Regenbogen", "Feine Linie");
 	private final NumberSetting length = number("length", "Länge (%)", 100, 30, 250, 10);
@@ -34,7 +34,7 @@ public final class WeaponTrailModule extends Module {
 
 	/** How long a cut stays visible. */
 	public float seconds() {
-		return 0.16F * length.asFloat() / 100;
+		return 0.20F * length.asFloat() / 100;
 	}
 
 	private int colorAt(float age) {
@@ -84,20 +84,27 @@ public final class WeaponTrailModule extends Module {
 
 	private void segment(WorldCanvas canvas, Matrix4f back, HeldItems.Cut a, HeldItems.Cut b, float ageA, float ageB) {
 		float power = strength.asFloat() / 100;
-		int colorA = Colors.fade(colorAt(ageA), (1 - ageA) * power);
-		int colorB = Colors.fade(colorAt(ageB), (1 - ageB) * power);
+		int colorA = Colors.fade(colorAt(ageA), visible(ageA) * power);
+		int colorB = Colors.fade(colorAt(ageB), visible(ageB) * power);
 		Vector3f lowA = back.transformPosition(new Vector3f(a.low()));
 		Vector3f highA = back.transformPosition(new Vector3f(a.high()));
 		Vector3f lowB = back.transformPosition(new Vector3f(b.low()));
 		Vector3f highB = back.transformPosition(new Vector3f(b.high()));
 		if (type.index() != 3) {
-			canvas.face(Shape.SOLID, lowA, highA, highB, lowB, Colors.fade(colorA, 0), Colors.fade(colorA, 0.75F), Colors.fade(colorB, 0.75F), Colors.fade(colorB, 0), 0.85F, 0);
+			canvas.face(Shape.SWEEP, lowA, highA, highB, lowB, colorA, colorA, colorB, colorB, 0.9F, type.index() * 3.7F);
+			return;
 		}
-		// Bright edge along the path of the tip
+		// Only a bright line along the path of the tip
 		Vector3f innerA = new Vector3f(highA).lerp(lowA, 0.10F);
 		Vector3f innerB = new Vector3f(highB).lerp(lowB, 0.10F);
 		Vector3f outerA = new Vector3f(highA).lerp(lowA, -0.04F);
 		Vector3f outerB = new Vector3f(highB).lerp(lowB, -0.04F);
 		canvas.face(Shape.RIBBON, innerA, outerA, outerB, innerB, colorA, colorA, colorB, colorB, 0.9F, 0);
+	}
+
+	/** Soft at both ends: it grows out of the blade and fades behind it. */
+	private static float visible(float age) {
+		float start = Math.min(1, age / 0.14F);
+		return start * start * (3 - 2 * start) * (1 - age) * (1 - age * 0.4F);
 	}
 }

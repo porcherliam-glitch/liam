@@ -211,6 +211,16 @@ public final class WorldCanvas {
 				shape.ordinal(), color, glow, param, aux, phase);
 	}
 
+	/**
+	 * Looks exactly like a {@link #billboard} at this place but is drawn nearer to the camera, so that the ground does
+	 * not cut through it. Walls in front of it still hide it.
+	 *
+	 * @param share how much of the distance stays, from 0 to 1
+	 */
+	public void front(Shape shape, double x, double y, double z, float size, float rotation, int color, float glow, float param, float aux, float phase, float share) {
+		billboard(shape, cameraX + (x - cameraX) * share, cameraY + (y - cameraY) * share, cameraZ + (z - cameraZ) * share, size * share, rotation, color, glow, param, aux, phase);
+	}
+
 	public void glow(double x, double y, double z, float size, int color) {
 		billboard(Shape.GLOW, x, y, z, size, 0, color, 1, 0.5F, 0, 0);
 	}

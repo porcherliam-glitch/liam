@@ -28,6 +28,8 @@ public final class AuraModule extends TargetingModule {
 	private final BoolSetting onlyClick = bool("only_click", "Nur solange du Linksklick hältst", false);
 	private final ModeSetting turn;
 	private final NumberSetting turnSpeed;
+	private final NumberSetting before;
+	private final NumberSetting lead;
 	private final ModeSetting point;
 	private int wait;
 	private int axeBack = -1;
@@ -38,6 +40,10 @@ public final class AuraModule extends TargetingModule {
 		turn = mode("turn_mode", "Drehen", "Weiche Kamera", "Nur für den Server", "Gar nicht");
 		turnSpeed = number("turn_speed", "Kamera-Tempo", 45, 5, 100, 5);
 		turnSpeed.showIf(() -> turn.index() == 0);
+		before = number("before", "Schon vorher zielen (Blöcke)", 2, 0, 6, 0.5);
+		before.showIf(() -> turn.index() == 0);
+		lead = number("lead", "Bewegung vorausberechnen (Ticks)", 0.5, 0, 4, 0.5);
+		lead.showIf(() -> turn.index() != 2);
 		point = mode("point", "Zielen auf", AimPoint.NAMES);
 		point.showIf(() -> turn.index() != 2);
 	}
@@ -60,15 +66,25 @@ public final class AuraModule extends TargetingModule {
 			return;
 		}
 		LivingEntity target = pick(client, range.get(), false);
+		if (target == null) {
+			// On the server he may be here already, even if the picture is still on its way.
+			LivingEntity near = pick(client, range.get() + 1.2, false);
+			target = near != null && Targets.trueReach(player, near) <= range.get() ? near : null;
+		}
 		if (target == null && wallRange.get() > 0) {
 			target = pick(client, wallRange.get(), true);
 		}
 		shield(client, target);
 		if (target == null) {
+			// Whoever is about to come into reach is aimed at already, so that the first hit is yours.
+			LivingEntity next = turn.index() == 0 && before.get() > 0 && !Modules.CUSTOM_ROTATIONS.isEnabled() ? pick(client, range.get() + before.get(), false) : null;
+			if (next != null) {
+				Aim.at(Aim.FIGHT, AimPoint.of(next, point.index(), lead.get()), turnSpeed.asFloat());
+			}
 			return;
 		}
 		Combat.fight(target);
-		Aim.Point place = AimPoint.of(target, point.index(), 0);
+		Aim.Point place = AimPoint.of(target, point.index(), lead.get());
 		// Another module may decide how to turn.
 		boolean custom = Modules.CUSTOM_ROTATIONS.isEnabled() && turn.index() != 2;
 		boolean aimed = true;
@@ -81,11 +97,13 @@ public final class AuraModule extends TargetingModule {
 			aimed = client.hitResult instanceof EntityHitResult hit && hit.getEntity() == target || Aim.angleTo(player, place.at(1)) <= 14;
 		}
 		// Falling hits are stronger; on the ground there is nothing to wait for.
-		boolean rising = criticals.on() && !player.onGround() && player.getDeltaMovement().y > -0.02 && !player.isInWater() && !player.onClimbable() && !player.getAbilities().flying;
+		// Thrown into the air by a hit is no jump: hit back at once.
+		boolean rising = criticals.on() && player.hurtTime == 0 && !player.onGround() && player.getDeltaMovement().y > -0.02 && !player.isInWater() && !player.onClimbable() && !player.getAbilities().flying;
 		if (wait > 0 || rising || player.getAttackStrengthScale(0.5F) * 100 < charge.get()) {
 			return;
 		}
-		if (!aimed) {
+		// The chosen one may be a little further away than the reach, which is only for aiming.
+		if (!aimed || Math.min(Targets.trueReach(player, target), Targets.reachDistance(player, target)) > Math.max(range.get(), wallRange.get())) {
 			return;
 		}
 		Targets.attack(client, target);

@@ -6,6 +6,7 @@ import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
@@ -15,7 +16,6 @@ import com.mojang.blaze3d.textures.GpuTextureView;
 import de.novaclient.NovaClient;
 import de.novaclient.ui.anim.AnimationManager;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.util.Util;
 import org.lwjgl.stb.STBImage;
 import org.lwjgl.system.MemoryStack;
@@ -23,8 +23,8 @@ import org.lwjgl.system.MemoryUtil;
 
 /** Loads the large pictures of the sky in the background; only the one in use stays in memory. */
 public final class SkyPictures {
-	private static final Map<SkyStyle, CompletableFuture<NativeImage>> LOADING = new EnumMap<>(SkyStyle.class);
-	private static final Map<SkyStyle, DynamicTexture> READY = new EnumMap<>(SkyStyle.class);
+	private static final Map<SkyStyle, CompletableFuture<List<NativeImage>>> LOADING = new EnumMap<>(SkyStyle.class);
+	private static final Map<SkyStyle, SharpTexture> READY = new EnumMap<>(SkyStyle.class);
 	private static final Map<SkyStyle, Float> USED = new EnumMap<>(SkyStyle.class);
 
 	private SkyPictures() {
@@ -38,15 +38,15 @@ public final class SkyPictures {
 	static GpuTextureView get(SkyStyle style) {
 		float now = AnimationManager.time();
 		USED.put(style, now);
-		DynamicTexture texture = READY.get(style);
+		SharpTexture texture = READY.get(style);
 		if (texture == null) {
-			CompletableFuture<NativeImage> loading = LOADING.computeIfAbsent(style, key -> CompletableFuture.supplyAsync(() -> read(key), Util.backgroundExecutor()));
+			CompletableFuture<List<NativeImage>> loading = LOADING.computeIfAbsent(style, key -> CompletableFuture.supplyAsync(() -> SharpTexture.levels(read(key), 5), Util.backgroundExecutor()));
 			if (!loading.isDone()) {
 				return null;
 			}
 			LOADING.remove(style);
 			// A broken file ends here and switches the module off, see Fx.
-			texture = new DynamicTexture(() -> "NOVA sky " + style.picture(), loading.join());
+			texture = new SharpTexture("NOVA sky " + style.picture(), loading.join());
 			READY.put(style, texture);
 		}
 		// Others that nobody has seen for a while give their memory back.

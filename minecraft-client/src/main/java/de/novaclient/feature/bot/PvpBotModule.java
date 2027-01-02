@@ -25,6 +25,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
@@ -134,7 +135,8 @@ public final class PvpBotModule extends BotModule {
 		point = mode("point", "Zielen auf", "Nächster Punkt", "Körper", "Kopf");
 		reach = number("reach", "Zuschlagen ab Entfernung", 3, 2, 4, 0.1);
 		distance = number("distance", "Abstand halten", kind == Style.CRYSTAL ? 4 : kind == Style.MACE ? 2 : 2.5, 1, 7, 0.1);
-		moving = mode("moving", "Bewegung", "Umkreisen", "Vor und zurück", "Stehen bleiben");
+		moving = kind == Style.CRYSTAL || kind == Style.MACE ? mode("moving", "Bewegung", "Umkreisen", "Rein und raus", "Vor und zurück", "Stehen bleiben")
+				: mode("moving", "Bewegung", "Rein und raus", "Umkreisen", "Vor und zurück", "Stehen bleiben");
 		reaction = number("reaction", "Reaktionszeit (Ticks)", 1, 0, 10, 1);
 		criticals = bool("criticals", "Kritische Treffer im Sprung", kind != Style.CRYSTAL);
 		axe = bool("axe", "Schild mit der Axt brechen", true);
@@ -259,7 +261,7 @@ public final class PvpBotModule extends BotModule {
 		if (heal(client, player)) {
 			return;
 		}
-		double away = Targets.reachDistance(player, target);
+		double away = Targets.trueReach(player, target);
 		boolean visible = player.hasLineOfSight(target);
 		String name = target.getName().getString();
 		double close = Math.max(reach.get(), distance.get()) + (style == Style.CRYSTAL ? 2 : 1.6);
@@ -317,7 +319,11 @@ public final class PvpBotModule extends BotModule {
 	}
 
 	private void move(Minecraft client, LocalPlayer player, double away) {
-		if (moving.index() == 2 && away <= distance.get() + 0.6) {
+		if (moving.is("Stehen bleiben") && away <= distance.get() + 0.6) {
+			return;
+		}
+		if (moving.is("Rein und raus")) {
+			space(client, player, away);
 			return;
 		}
 		if (player.horizontalCollision && changed > 6 || changed > 45 && player.getRandom().nextInt(25) == 0) {
@@ -325,7 +331,7 @@ public final class PvpBotModule extends BotModule {
 			changed = 0;
 		}
 		Vec3 way;
-		if (moving.index() == 1 || moving.index() == 2) {
+		if (moving.is("Vor und zurück") || moving.is("Stehen bleiben")) {
 			Vec3 to = target.position().subtract(player.position()).multiply(1, 0, 1);
 			double missing = away - distance.get();
 			way = Math.abs(missing) < 0.25 || to.length() < 0.1 ? Vec3.ZERO : to.normalize().scale(Math.signum(missing));
@@ -346,6 +352,37 @@ public final class PvpBotModule extends BotModule {
 		Walker.move(way, hop, false, away > reach.get() + 0.8 && !criticals.on());
 	}
 
+	/** Ticks until the weapon is fully charged. */
+	private static float charging(LocalPlayer player) {
+		return Math.max(0, 1 - player.getAttackStrengthScale(0)) * player.getCurrentItemAttackStrengthDelay();
+	}
+
+	/** How good players fight: out of reach while the weapon charges, in with a sprint exactly when it is ready. */
+	private void space(Minecraft client, LocalPlayer player, double away) {
+		if (player.horizontalCollision && changed > 6 || changed > 14 && player.getRandom().nextInt(16) == 0) {
+			direction = -direction;
+			changed = 0;
+		}
+		Vec3 to = target.position().subtract(player.position()).multiply(1, 0, 1);
+		to = to.length() < 0.1 ? new Vec3(1, 0, 0) : to.normalize();
+		// Blocks per tick by which the opponent comes closer
+		double coming = -((target.getX() - target.xo) * to.x + (target.getZ() - target.zo) * to.z);
+		double gap = away - reach.get();
+		double arrive = gap <= 0 ? 0 : gap / Math.max(0.12, 0.26 + coming);
+		boolean in = charging(player) <= arrive + 1;
+		Vec3 side = new Vec3(-to.z * direction, 0, to.x * direction);
+		Vec3 way = (in ? to.add(side.scale(gap > 1.2 ? 0.15 : 0.45)) : side.scale(0.65).subtract(to)).normalize();
+		if (player.onGround() && !Circling.isSafe(client.level, player.position(), way)) {
+			direction = -direction;
+			changed = 0;
+			way = to;
+			if (!Circling.isSafe(client.level, player.position(), way)) {
+				return;
+			}
+		}
+		Walker.move(way, player.onGround() && player.horizontalCollision || player.isInWater(), false, in);
+	}
+
 	/** A hit with sword or axe. */
 	private void strike(Minecraft client, LocalPlayer player, double away) {
 		boolean blocking = target instanceof Player other && other.isBlocking();
@@ -353,13 +390,27 @@ public final class PvpBotModule extends BotModule {
 		if (shield != null && shield.on()) {
 			defend(client, player, away);
 		}
-		aimed = away <= reach.get() && isAimed(client, 10) ? aimed + 1 : 0;
-		if (aimed <= reaction.asInt() || wait > 0 || player.getAttackStrengthScale(0.5F) < (blocking ? 0.2F : 0.95F)) {
+		// Aiming starts before the opponent is in reach, like the eyes of a player.
+		aimed = away <= reach.get() + 2 && isAimed(client, 12) ? aimed + 1 : 0;
+		if (aimed <= reaction.asInt() || away > reach.get() || wait > 0 || player.getAttackStrengthScale(0.5F) < (blocking ? 0.2F : 0.95F)) {
 			charged = aimed == 0 ? charged : 0;
 			return;
 		}
 		charged++;
 		boolean inAir = !player.onGround() && !player.isInWater() && !player.onClimbable();
+		if (target instanceof Player) {
+			// Against players every tick counts: critical if you fall anyway, otherwise with a sprint for more knockback.
+			boolean falling = inAir && player.getDeltaMovement().y < -0.03 && player.fallDistance > 0;
+			if (criticals.on() && inAir && !falling && player.hurtTime == 0 && charged < 5) {
+				return;
+			}
+			releaseUse(client);
+			noHit = 0;
+			charged = 0;
+			sprint(player, !(criticals.on() && falling));
+			Targets.attack(client, target);
+			return;
+		}
 		// A critical hit is worth a short wait, but not a long one.
 		if (criticals.on() && !blocking && charged < 14 && (inAir ? player.getDeltaMovement().y > -0.03 : !player.isInWater() && !player.horizontalCollision && hasRoomAbove(client, player))) {
 			// Wait until you fall.
@@ -370,6 +421,12 @@ public final class PvpBotModule extends BotModule {
 		noHit = 0;
 		charged = 0;
 		Targets.attack(client, target);
+	}
+
+	/** The server must know it before the hit arrives. */
+	private static void sprint(LocalPlayer player, boolean on) {
+		player.connection.send(new ServerboundPlayerCommandPacket(player, on ? ServerboundPlayerCommandPacket.Action.START_SPRINTING : ServerboundPlayerCommandPacket.Action.STOP_SPRINTING));
+		player.setSprinting(on);
 	}
 
 	private static boolean hasRoomAbove(Minecraft client, LocalPlayer player) {
@@ -396,9 +453,11 @@ public final class PvpBotModule extends BotModule {
 
 	private void defend(Minecraft client, LocalPlayer player, double away) {
 		boolean has = player.getOffhandItem().is(Items.SHIELD);
-		boolean danger = has && away < 4.5 && target.swinging && player.getAttackStrengthScale(0) < 0.7F && !player.getCooldowns().isOnCooldown(player.getOffhandItem());
+		// A shield makes slow. It only pays if the opponent is already here and the weapon still needs a while.
+		boolean up = shieldTicks > 0;
+		boolean danger = has && away < (up ? 4.5 : 3.7) && charging(player) > (up ? 1.5F : 6) && !player.getCooldowns().isOnCooldown(player.getOffhandItem());
 		if (danger) {
-			shieldTicks = 8;
+			shieldTicks = 2;
 		}
 		if (shieldTicks > 0) {
 			client.options.keyUse.setDown(--shieldTicks > 0);
@@ -415,6 +474,10 @@ public final class PvpBotModule extends BotModule {
 
 	private boolean heal(Minecraft client, LocalPlayer player) {
 		boolean needed = apples.on() && player.getHealth() <= appleHealth.get() && !player.hasEffect(MobEffects.REGENERATION);
+		// Eating next to the opponent only helps him: wait for the moment after a hit, unless it is urgent.
+		if (needed && !meal.isEating() && target instanceof Player && Targets.reachDistance(player, target) < 4 && player.getHealth() > appleHealth.get() * 0.55) {
+			needed = false;
+		}
 		if (!meal.isEating() && needed) {
 			releaseUse(client);
 		}

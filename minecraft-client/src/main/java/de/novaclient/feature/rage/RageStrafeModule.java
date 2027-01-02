@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 public final class RageStrafeModule extends TargetingModule implements WorldEffect {
 	private final ModeSetting mode = mode("mode", "Bewegung", "Kreis", "Immer hinter den Gegner", "Unberechenbar", "Rein und raus");
 	private final NumberSetting range = number("range", "Ab Entfernung", 12, 3, 40, 1);
-	private final NumberSetting distance = number("distance", "Abstand", 2.2, 0.5, 6, 0.1);
+	private final NumberSetting distance = number("distance", "Abstand (ab 3,3 trifft er dich kaum)", 3.5, 0.5, 6, 0.1);
 	private final NumberSetting speed = number("speed", "Tempo (Blöcke pro Tick)", 0.42, 0.15, 1.2, 0.01);
 	private final ModeSetting hop = mode("hop", "Sprünge", "Flache Hüpfer", "Normale Sprünge", "Am Boden bleiben");
 	private final BoolSetting chase = bool("chase", "Weit entfernten Gegnern nachjagen", true);

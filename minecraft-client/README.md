@@ -1,15 +1,19 @@
 # NOVA Client (Minecraft Java 1.21.11)
 
-Ein eigener Client als **Fabric-Mod**: 287 Module, eine eigene Oberfläche, viele visuelle Effekte, ein HUD-Editor und Profile.
+Ein eigener Client als **Fabric-Mod**: 288 Module, eine eigene Oberfläche, viele visuelle Effekte, ein HUD-Editor und Profile.
 
 ## Installieren (Windows)
 
 1. **Fabric installieren:** Auf <https://fabricmc.net/use/installer/> den Installer für Windows laden, starten, als Minecraft-Version **1.21.11** wählen und auf „Installieren“ klicken. Der Minecraft-Launcher sollte dabei geschlossen sein.
 2. **Fabric API laden:** Auf <https://modrinth.com/mod/fabric-api> die Datei für **1.21.11** herunterladen.
 3. **Mods-Ordner öffnen:** `Windows-Taste + R` drücken, `%appdata%\.minecraft` eingeben, Enter. Dort den Ordner `mods` öffnen (falls er fehlt: neu anlegen).
-4. **Beide Dateien hineinkopieren:** die Fabric API und `nova-client-1.21.11-0.7.0.jar`.
+4. **Beide Dateien hineinkopieren:** die Fabric API und `nova-client-1.21.11-0.8.0.jar`.
 5. **Alte Version löschen:** Liegt im Ordner noch eine ältere `nova-client`-Datei oder eine, die mit `liamclient` beginnt, bitte löschen. Es darf nur eine davon im Ordner sein. Deine Einstellungen bleiben erhalten.
 6. Im Minecraft-Launcher das Profil **fabric-loader-1.21.11** auswählen und spielen.
+
+## Schnellstart
+
+Beim ersten Öffnen des Menüs (rechte Umschalttaste) stellt NOVA drei Fragen: welcher Look, was du spielst und wie stark dein Computer ist. Danach passt alles zu dir. Du findest den **Schnellstart** jederzeit wieder in der Kategorie Misc.
 
 ## Bedienung
 
@@ -154,6 +158,8 @@ Alle Bots finden ihren Weg selbst: Sie laufen um Hindernisse herum, springen, sc
 | **Villager Trader** | Smaragde und das gesuchte Item, zum Beispiel `bread` |
 | **Auto Elytra Pilot** | Elytra, Raketen und ein Ziel |
 
+Die PvP-Bots und die Kill Aura sind gegen einen künstlichen Spieler getestet, der sprintet, ausweicht, mit dem Schild blockt und zurückschlägt. Sie halten Abstand, solange die Waffe lädt, und schlagen mit Sprint zu, sobald er in Reichweite kommt.
+
 ## Wenn etwas ruckelt
 
 Das Modul **Lag Finder** (Kategorie HUD) zeigt, wie gleichmäßig das Spiel läuft und welche Module am meisten Leistung brauchen. Schalte das oberste in der Liste aus oder stell es sparsamer ein.
@@ -189,7 +195,7 @@ AutoCart, Auto Hit Crystal, Lunge Swap, Rod Swap, Auto Aggro Pearl, Auto Pearl C
 | Finder | Base Finder, Netherite Finder, SpawnerFinder, Amethyst Finder, Anchor Hunter, SusChunkFinder, Motion Scanner, Player Scanner, Deep Player Finder, TraderFinder, Elytra Finder, LootESP |
 | Bots | Sword PvP, Crystal PvP, Mace PvP, UHC PvP, SMP PvP, Auto Walker, AutoMine, Auto Area Miner, Auto Ore Miner, Tree Farmer, Auto Builder, Auto Elytra Pilot, Villager Trader, SpecialItemBuyer, AutoAuctionFlipper, Auto Sell, Order Dropper, Bone Dropper, SpawnerProtect, Base Alert, Auto TPA, Auto Promo |
 | Exploits | NoFall, NoSlowdown, Fast Use, No Break Delay, No Jump Delay |
-| Misc | MCFriend, Auto GG, Fake Player, Performance, Name Protect, Fake Friends, Fake FPS, Name Changer, Menu Background, Music Player, WorldLyrics, Bass Booster, 3D UI, Minispiele, Discord Activity |
+| Misc | Schnellstart, MCFriend, Auto GG, Fake Player, Performance, Name Protect, Fake Friends, Fake FPS, Name Changer, Menu Background, Music Player, WorldLyrics, Bass Booster, 3D UI, Minispiele, Discord Activity |
 | HUD | Bot-Status, Lag Finder, Info-Leiste, Aktive Module, Tastenanzeige, Koordinaten, FPS, CPS, Uhr, Server-Info, Tastenliste, Effekte, Rüstung, TargetHUD, Tempo, Inventar, Totem Counter, Spieler in der Nähe, Pfeile zu Spielern, Region Map, Staff List, Click Pulse, Island Lyrics |
 | Cosmetics | Look-Pakete, Sword Models, Slash FX, Sword Orbit, Power Aura, Slow Hit Animation, Astral Weapon Trails, Crystal View, Pearl Particles, Item Physic, China Hat, Wings, Capes, Pets, HitFX, Hit Sounds, Damage Markers, KillFX, TargetAura, Totem Skins, JumpFX, Player Trail, Hand Chams, ViewModel, SelfVisuals, Waving Foliage, Emotes, Idle Emote, Walk Style, Player Model, Headless Korblox, Skin Changer, Flame Hands, EchoHand, Old Hitting, Sword Inspect, Line Glyphs, Celestial Weather, Maparts |
 

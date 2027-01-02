@@ -144,6 +144,7 @@ import de.novaclient.feature.misc.MiniGamesModule;
 import de.novaclient.feature.misc.MusicModule;
 import de.novaclient.feature.misc.NameProtectModule;
 import de.novaclient.feature.misc.PerformanceModule;
+import de.novaclient.feature.misc.QuickStartModule;
 import de.novaclient.feature.misc.WorldLyricsModule;
 import de.novaclient.feature.movement.AirStuckModule;
 import de.novaclient.feature.movement.AutoMlgModule;
@@ -492,6 +493,7 @@ public final class Modules {
 	public static final NoJumpDelayModule NO_JUMP_DELAY = new NoJumpDelayModule();
 
 	// Misc
+	public static final QuickStartModule QUICK_START = new QuickStartModule();
 	public static final FriendsModule FRIENDS = new FriendsModule();
 	public static final AutoGgModule AUTO_GG = new AutoGgModule();
 	public static final FakePlayerModule FAKE_PLAYER = new FakePlayerModule();
@@ -609,7 +611,7 @@ public final class Modules {
 			// Exploits
 			NO_FALL, NO_SLOW, FAST_USE, NO_BREAK_DELAY, NO_JUMP_DELAY,
 			// Misc
-			FRIENDS, AUTO_GG, FAKE_PLAYER, PERFORMANCE, NAME_PROTECT, FAKE_FRIENDS, FAKE_FPS, NAME_CHANGER, MENU_BACKGROUND, MUSIC, WORLD_LYRICS, BASS_BOOSTER,
+			QUICK_START, FRIENDS, AUTO_GG, FAKE_PLAYER, PERFORMANCE, NAME_PROTECT, FAKE_FRIENDS, FAKE_FPS, NAME_CHANGER, MENU_BACKGROUND, MUSIC, WORLD_LYRICS, BASS_BOOSTER,
 			MENU_DEPTH, MINI_GAMES, DISCORD,
 			// HUD
 			INFO_BAR, ARRAY_LIST, KEYSTROKES, COORDINATES, FPS, CPS, CLOCK, SERVER_INFO, KEYBIND_LIST, POTIONS, ARMOR, TARGET_HUD, SPEED_DISPLAY, INVENTORY,

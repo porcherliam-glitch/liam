@@ -26,8 +26,8 @@ float hash(vec2 p) {
 }
 
 // Soft between the pixels of the picture, so that it does not look blocky when zooming in
-vec3 picture(vec2 uv) {
-    vec2 size = vec2(textureSize(Sampler0, 0));
+vec3 level(vec2 uv, int lod) {
+    vec2 size = vec2(textureSize(Sampler0, lod));
     vec2 place = uv * size - 0.5;
     vec2 cell = floor(place);
     vec2 f = place - cell;
@@ -38,20 +38,32 @@ vec3 picture(vec2 uv) {
             ivec2 at = ivec2(cell) + ivec2(x, y);
             at.x = int(mod(float(at.x), size.x));
             at.y = clamp(at.y, 0, int(size.y) - 1);
-            sum += texelFetch(Sampler0, at, 0).rgb * (x == 0 ? 1.0 - f.x : f.x) * (y == 0 ? 1.0 - f.y : f.y);
+            sum += texelFetch(Sampler0, at, lod).rgb * (x == 0 ? 1.0 - f.x : f.x) * (y == 0 ? 1.0 - f.y : f.y);
         }
     }
     return sum;
 }
 
+// The copy of the picture whose pixels are about as large as those of the screen; a fine one alone would flicker.
+vec3 picture(vec2 uv, float wide) {
+    float lod = clamp(log2(max(wide, 1.0e-6)), 0.0, 4.0);
+    int low = int(floor(lod));
+    vec3 color = level(uv, low);
+    float more = lod - float(low);
+    return more < 0.02 ? color : mix(color, level(uv, min(low + 1, 4)), more);
+}
+
 void main() {
     vec3 dir = normalize(ray);
     vec2 uv = vec2(atan(dir.x, -dir.z) / (2.0 * PI) + 0.5 + TURN, 0.5 - asin(clamp(dir.y, -1.0, 1.0)) / PI);
-    vec3 color = picture(vec2(fract(uv.x), uv.y));
+    float wide = length(fwidth(dir)) * 0.75 * float(textureSize(Sampler0, 0).x) / (2.0 * PI);
+    vec3 color = picture(vec2(fract(uv.x), uv.y), wide);
     float light = dot(color, vec3(0.299, 0.587, 0.114));
     // Bright points in the dark are stars: they twinkle a little.
-    float star = smoothstep(0.35, 0.8, light) * STARS;
-    float pulse = 0.5 + 0.5 * sin(TIME * (1.5 + 2.5 * hash(floor(uv * vec2(900.0, 450.0)))) + 40.0 * hash(floor(uv * vec2(900.0, 450.0)) + 7.0));
+    // Only what is much brighter than everything around it; a bright cloud is no star.
+    float around = dot(level(vec2(fract(uv.x), uv.y), 4), vec3(0.299, 0.587, 0.114));
+    float star = smoothstep(0.18, 0.5, light - around * 1.15) * STARS;
+    float pulse = 0.5 + 0.5 * sin(TIME * (1.5 + 2.5 * hash(floor(uv * vec2(700.0, 350.0)))) + 40.0 * hash(floor(uv * vec2(700.0, 350.0)) + 7.0));
     color *= 1.0 + star * (pulse - 0.5) * 0.5;
     // In the colors of the theme, if wanted
     color = mix(color, light * (ACCENT * 1.3 + 0.15), TINT);

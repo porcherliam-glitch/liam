@@ -445,7 +445,7 @@ class RealWorldTest extends MoreModulesTest {
 		for (int i = 0; i < count; i++) {
 			int index = i;
 			String name = context.computeOnClient(c -> Modules.all().get(index).id());
-			if (name.equals("mini_games") || name.equals("timer") || name.equals("relog")) {
+			if (name.equals("mini_games") || name.equals("quick_start") || name.equals("timer") || name.equals("relog")) {
 				continue;
 			}
 			context.runOnClient(c -> Modules.all().get(index).setEnabled(true));
@@ -462,5 +462,78 @@ class RealWorldTest extends MoreModulesTest {
 		report.sort(Comparator.reverseOrder());
 		NovaClient.LOGGER.info("cost: worst, worst tick, tick, worst frame");
 		report.stream().filter(line -> !line.isEmpty()).limit(45).forEach(line -> NovaClient.LOGGER.info("cost: {}", line));
+	}
+
+	// ------------------------------------------------------------------ pictures for the guide
+
+	private void picture(String name) {
+		context.takeScreenshot(TestScreenshotOptions.of(name).withSize(1920, 1080));
+		NovaClient.LOGGER.info("picture {}", name);
+	}
+
+	private void enemy() {
+		command("kill @e[type=minecraft:husk]");
+		command("execute at @p run summon minecraft:husk ^ ^ ^3.4 {NoAI:1b,Silent:1b,PersistenceRequired:1b}");
+		command("gamerule send_command_feedback false");
+		command("execute as @e[type=minecraft:husk] at @s facing entity @p feet run tp @s ~ ~ ~ ~ 0");
+		context.waitTicks(6);
+	}
+
+	private void strike() {
+		context.runOnClient(c -> {
+			c.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+			for (net.minecraft.world.entity.Entity entity : c.level.entitiesForRendering()) {
+				if (entity instanceof Husk husk && husk.distanceTo(c.player) < 8) {
+					de.novaclient.fx.Combat.onAttack(c, husk);
+				}
+			}
+		});
+	}
+
+	/** The looks in a landscape, large enough for the guide and the quick start. */
+	void gallery() {
+		context.runOnClient(c -> {
+			c.options.renderDistance().set(7);
+			c.options.fov().set(75);
+		});
+		at(0, 0);
+		command("item replace entity @p hotbar.0 with minecraft:netherite_sword");
+		command("effect clear @p");
+		context.waitTicks(200);
+		// A clearing with a view
+		command("execute at @p run fill ~-9 ~ ~-14 ~9 ~12 ~8 minecraft:air");
+		command("execute at @p run fill ~-9 ~-1 ~-14 ~9 ~-1 ~8 minecraft:grass_block");
+		command("gamerule send_command_feedback false");
+		command("gamerule mob_drops false");
+		command("kill @e[type=minecraft:item]");
+		context.getInput().resizeWindow(1920, 1080);
+		context.waitTicks(40);
+		context.runOnClient(c -> c.gui.getChat().clearMessages(false));
+		look(200, 6);
+		enemy();
+		picture("gallery-plain");
+		for (String look : Modules.LOOK_PACK.names()) {
+			command(look.equals("Engel") ? "time set noon" : look.equals("Frost") || look.equals("Schatten") || look.equals("Galaxie") ? "time set 13200" : "time set 12300");
+			set(Modules.LOOK_PACK, "pack", look);
+			on(Modules.LOOK_PACK);
+			set(Modules.SLASH_FX, "length", 300.0);
+			set(Modules.SLASH_FX, "critical", false);
+			context.waitTicks(50);
+			look(200, 6);
+			enemy();
+			context.runOnClient(c -> c.player.setDeltaMovement(0, 0, 0));
+			strike();
+			context.waitTicks(4);
+			picture("gallery-" + look + "-hit");
+			context.waitTicks(30);
+			command("kill @e[type=minecraft:husk]");
+			context.runOnClient(c -> c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+			look(200, 10);
+			context.waitTicks(20);
+			picture("gallery-" + look + "-back");
+			context.runOnClient(c -> c.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+			context.waitTicks(4);
+		}
+		off(Modules.LOOK_PACK);
 	}
 }

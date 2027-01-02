@@ -234,7 +234,7 @@ final class SettingsTest extends MoreModulesTest {
 		for (int i = 0; i < count; i++) {
 			int place = i;
 			Module module = context.computeOnClient(c -> Modules.all().get(place));
-			if (module.id().equals("relog") || module.id().equals("mini_games") || module.id().equals("command_macro") || module.id().equals("timer")) {
+			if (module.id().equals("relog") || module.id().equals("quick_start") || module.id().equals("mini_games") || module.id().equals("command_macro") || module.id().equals("timer")) {
 				continue;
 			}
 			int options = context.computeOnClient(c -> module.settings().stream().filter(ModeSetting.class::isInstance).mapToInt(s -> ((ModeSetting) s).options().size()).max().orElse(1));

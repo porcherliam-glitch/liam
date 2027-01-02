@@ -1,12 +1,27 @@
 package de.novaclient.feature.cosmetic;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import de.novaclient.NovaClient;
+import de.novaclient.fx.SharpTexture;
 import de.novaclient.module.Category;
 import de.novaclient.module.Module;
 import de.novaclient.setting.BoolSetting;
 import de.novaclient.setting.ModeSetting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 import net.minecraft.world.entity.player.PlayerSkin;
 
 /** A cape that only you see. The skin mixin asks this module. */
@@ -16,6 +31,8 @@ public final class CapeModule extends Module {
 	private final ModeSetting design = mode("design", "Motiv", "Nova", "Galaxie", "Polarlicht", "Drachenschuppen", "Kirschblüte", "Ozean", "Glut", "Fuji", "Platine", "Gletscher", "König", "Gewitter", "Totenkopf", "Hologramm", "Gift", "Phönix");
 	private final BoolSetting elytra = bool("elytra", "Auch auf der Elytra", true);
 	private final ClientAsset.Texture[] textures = new ClientAsset.Texture[FILES.length];
+	private final Map<Integer, CompletableFuture<List<NativeImage>>> loading = new HashMap<>();
+	private final Set<Integer> ready = new HashSet<>();
 
 	public CapeModule() {
 		super("cape", "Capes", Category.COSMETICS, "Sechzehn eigene HD-Umhänge (nur für dich sichtbar).");
@@ -29,7 +46,32 @@ public final class CapeModule extends Module {
 		if (!isEnabled()) {
 			return skin;
 		}
-		ClientAsset.Texture texture = textures[design.index()];
+		int index = design.index();
+		if (!ready.contains(index)) {
+			load(index);
+			return skin;
+		}
+		ClientAsset.Texture texture = textures[index];
 		return new PlayerSkin(skin.body(), texture, elytra.on() ? texture : skin.elytra(), skin.model(), skin.secure());
+	}
+
+	/** Once per cape, in the background, with smaller copies against flickering from far away. */
+	private void load(int index) {
+		Identifier path = textures[index].texturePath();
+		CompletableFuture<List<NativeImage>> picture = loading.computeIfAbsent(index, key -> CompletableFuture.supplyAsync(() -> {
+			try (InputStream stream = Minecraft.getInstance().getResourceManager().open(path)) {
+				return SharpTexture.levels(NativeImage.read(stream), 5);
+			} catch (IOException exception) {
+				throw new UncheckedIOException(exception);
+			}
+		}, Util.backgroundExecutor()));
+		if (picture.isDone() && RenderSystem.isOnRenderThread()) {
+			loading.remove(index);
+			if (!picture.isCompletedExceptionally()) {
+				Minecraft.getInstance().getTextureManager().register(path, new SharpTexture("NOVA cape " + FILES[index], picture.join()));
+			}
+			// A broken file is left to the game, which shows its own pattern for it.
+			ready.add(index);
+		}
 	}
 }

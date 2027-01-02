@@ -30,5 +30,7 @@ public enum Shape {
 	/** Flames of energy around a body; aux = 0 energy, 1 fire, 2 lightning, 3 shadow. */
 	AURA,
 	/** Glowing cracks in the ground; param = how far they have grown from 0 to 1. */
-	CRACKS
+	CRACKS,
+	/** What a blade leaves in the air: local y runs from the grip (-1) to the tip (1). */
+	SWEEP
 }

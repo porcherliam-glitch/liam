@@ -116,7 +116,7 @@ public final class SlashFxModule extends Module implements WorldEffect {
 				// In front of the body, or half of it would hide inside
 				Vec3 way = canvas.camera().subtract(at);
 				at = at.add(way.normalize().scale(Math.min(0.7 * slash.target.getBbWidth() + 0.15, way.length() * 0.5)));
-				canvas.billboard(Shape.SLASH, at.x, at.y, at.z, slash.size * (0.85F + 0.3F * t), slash.angle + 0.35F * t, argb, glow, t, element.index(), slash.seed);
+				canvas.front(Shape.SLASH, at.x, at.y, at.z, slash.size * (0.85F + 0.3F * t), slash.angle + 0.35F * t, argb, glow, t, element.index(), slash.seed, 0.45F);
 				if (t < 0.35F) {
 					canvas.billboard(Shape.GLOW, at.x, at.y, at.z, slash.size * 0.55F, 0, Colors.fade(argb, 0.7F * (1 - t / 0.35F)), 1, 0.8F, 0, 0);
 				}

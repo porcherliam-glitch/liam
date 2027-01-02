@@ -8,6 +8,7 @@ import de.novaclient.fx.SoundFx;
 import de.novaclient.module.Module;
 import de.novaclient.ui.HudRenderer;
 import de.novaclient.ui.clickgui.ClickGuiScreen;
+import de.novaclient.ui.clickgui.WelcomeScreen;
 import de.novaclient.ui.component.Toasts;
 import de.novaclient.ui.render.UiPipeline;
 import de.novaclient.util.Aim;
@@ -81,7 +82,7 @@ public final class NovaClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (menuKey.consumeClick()) {
 				if (client.screen == null) {
-					client.setScreen(new ClickGuiScreen());
+					client.setScreen(WelcomeScreen.isNeeded() ? new WelcomeScreen() : new ClickGuiScreen());
 					SoundFx.menu("open");
 				}
 			}

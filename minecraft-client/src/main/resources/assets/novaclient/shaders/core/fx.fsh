@@ -203,6 +203,14 @@ void main() {
         float middle = exp(-d * d * 34.0) * 0.8;
         a = clamp(lines + middle, 0.0, 1.0) * smoothstep(1.0, 0.9, d);
         color = mix(color, white, clamp(lines - 0.45, 0.0, 1.0) * 0.8);
+    } else if (shape == 15) { // sweep
+        float v = clamp(local.y * 0.5 + 0.5, 0.0, 1.0);
+        // Fine lines along the way, as if the air was combed
+        float comb = 0.55 * noise(vec2(v * 23.0, phase)) + 0.45 * noise(vec2(v * 71.0, phase + 9.0));
+        float body = pow(v, 2.2) * (0.25 + 0.95 * comb) * smoothstep(1.0, 0.94, v);
+        float edge = exp(-pow((v - 0.93) / 0.045, 2.0));
+        a = clamp(body * 0.85 + edge, 0.0, 1.0);
+        color = mix(color, white, edge * 0.65);
     }
 
     a *= vertexColor.a;

@@ -7,6 +7,7 @@ import de.novaclient.feature.misc.Friends;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Enemy;
@@ -38,6 +39,21 @@ public final class Targets {
 	public static double reachDistance(Player from, Entity to) {
 		Vec3 eyes = from.getEyePosition();
 		AABB box = to.getBoundingBox();
+		double x = Math.max(box.minX, Math.min(eyes.x, box.maxX));
+		double y = Math.max(box.minY, Math.min(eyes.y, box.maxY));
+		double z = Math.max(box.minZ, Math.min(eyes.z, box.maxZ));
+		return eyes.distanceTo(new Vec3(x, y, z));
+	}
+
+	/**
+	 * Distance to where the creature is on the server right now. What you see lags behind by about three ticks,
+	 * because the game moves others softly from place to place.
+	 */
+	public static double trueReach(Player from, Entity to) {
+		InterpolationHandler way = to.getInterpolation();
+		Vec3 real = way != null && way.hasActiveInterpolation() ? way.position() : to.position();
+		Vec3 eyes = from.getEyePosition();
+		AABB box = to.getBoundingBox().move(real.subtract(to.position()));
 		double x = Math.max(box.minX, Math.min(eyes.x, box.maxX));
 		double y = Math.max(box.minY, Math.min(eyes.y, box.maxY));
 		double z = Math.max(box.minZ, Math.min(eyes.z, box.maxZ));

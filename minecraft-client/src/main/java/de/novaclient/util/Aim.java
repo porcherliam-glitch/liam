@@ -27,6 +27,9 @@ public final class Aim {
 	private static float speed;
 	private static int keep;
 	private static float error = 180;
+	/** Where the place was in the picture before, to move along with it. */
+	private static float lastYaw = Float.NaN;
+	private static float lastPitch;
 
 	private Aim() {
 	}
@@ -58,6 +61,7 @@ public final class Aim {
 	}
 
 	public static void stop() {
+		lastYaw = Float.NaN;
 		point = null;
 		priority = -1;
 		keep = 0;
@@ -80,6 +84,17 @@ public final class Aim {
 			return;
 		}
 		float[] wanted = angles(player.getEyePosition(partialTick), point.at(partialTick));
+		if (priority == FIGHT && !Float.isNaN(lastYaw)) {
+			// Somebody who runs around you is followed at his own speed; only what is left is turned softly.
+			float side = Mth.wrapDegrees(wanted[0] - lastYaw);
+			float height = wanted[1] - lastPitch;
+			if (Math.abs(side) < 25 && Math.abs(height) < 25) {
+				float follow = Math.min(1, 0.35F + speed * 0.011F);
+				turn(player, side * follow, height * follow);
+			}
+		}
+		lastYaw = wanted[0];
+		lastPitch = wanted[1];
 		float yaw = Mth.wrapDegrees(wanted[0] - player.getYRot());
 		float pitch = wanted[1] - player.getXRot();
 		error = (float) Math.sqrt(yaw * yaw + pitch * pitch);

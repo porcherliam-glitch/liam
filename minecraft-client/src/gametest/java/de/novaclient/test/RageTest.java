@@ -23,9 +23,10 @@ final class RageTest extends MoreModulesTest {
 
 	/** @param only one of the names, or everything for "rage" */
 	void run(String only) {
+		chosen = only.startsWith("rage-duels-") ? only.substring(11) : "";
 		for (var part : java.util.Map.<String, Runnable>of("aura", this::aura, "strafe", this::strafe, "teleport", this::teleporting, "mace", this::maces, "crystal", this::crystals, "build", this::building,
-				"move", this::moving2, "bed", this::beds, "slam", this::slam).entrySet()) {
-			if (only.equals("rage") || only.contains(part.getKey())) {
+				"move", this::moving2, "bed", this::beds, "slam", this::slam, "duels", this::duels).entrySet()) {
+			if (only.equals("rage") && !part.getKey().equals("duels") || only.contains(part.getKey())) {
 				part.getValue().run();
 			}
 		}
@@ -165,7 +166,7 @@ final class RageTest extends MoreModulesTest {
 				shot("fx-rage-strafe");
 			}
 			float left = huskHealth();
-			check(around > (mode.equals("Rein und raus") ? 120 : 250) && distance < 4.5 && left < 270 && lag < 3 && client(c -> c.player.getYRot() == 0), String.format(
+			check(around > (mode.equals("Rein und raus") ? 50 : 200) && distance < 5.5 && left < 270 && lag < 3 && client(c -> c.player.getYRot() == 0), String.format(
 					"rage strafe \"%s\": %.0f degrees in 4 s, %.1f blocks away, %.0f degrees from behind, %.0f of 300 health left, server at most %.1f blocks behind", mode, around, distance, back, left, lag));
 		}
 	}
@@ -362,6 +363,96 @@ final class RageTest extends MoreModulesTest {
 			context.waitTicks(10);
 		}
 		context.runOnClient(c -> Modules.IGNORE_NPCS.restoreDefaults());
+	}
+
+	// ------------------------------------------------------------------ duels against somebody who fights back
+
+	private Duelist duelist;
+
+	private void duel(String name, boolean shield, String[] items, java.util.List<de.novaclient.module.Module> modules) {
+		int won = 0;
+		float dealt = 0;
+		StringBuilder story = new StringBuilder();
+		for (int round = 0; round < 3; round++) {
+			clean();
+			command("gamerule natural_health_regeneration false");
+			for (String part : new String[] {"head minecraft:diamond_helmet", "chest minecraft:diamond_chestplate", "legs minecraft:diamond_leggings", "feet minecraft:diamond_boots"}) {
+				command("item replace entity @p armor." + part.replace(" ", " with "));
+			}
+			command("item replace entity @p hotbar.0 with minecraft:netherite_sword");
+			command("item replace entity @p hotbar.1 with minecraft:netherite_axe");
+			command("item replace entity @p hotbar.2 with minecraft:golden_apple 8");
+			boolean strong = modules.contains(Modules.CRYSTAL_PVP);
+			if (strong) {
+				armor();
+			}
+			for (String item : items) {
+				command("item replace entity @p " + item);
+			}
+			context.runOnClient(c -> Modules.IGNORE_NPCS.setEnabled(false));
+			context.waitTicks(4);
+			test.host().runOnServer(server -> {
+				duelist = new Duelist(server.overworld(), java.util.UUID.fromString("4f6a0c1e-7b1d-4c55-9a51-0d5f3a2b1c12"), "Gegner", shield);
+				duelist.join(0.5, -60, 9.5);
+				if (strong) {
+					duelist.copyArmor(server.getPlayerList().getPlayers().getFirst());
+				}
+			});
+			context.runOnClient(c -> modules.forEach(module -> module.setEnabled(true)));
+			int ticks = 0;
+			float mine = 20;
+			while (ticks < 900) {
+				context.waitTick();
+				ticks++;
+				if (ticks % 5 == 0) {
+					mine = health();
+					if (mine <= 0 || test.host().computeOnServer(server -> !duelist.isAlive())) {
+						break;
+					}
+				}
+			}
+			float his = test.host().computeOnServer(server -> duelist.isAlive() ? duelist.getHealth() : 0);
+			int hits = test.host().computeOnServer(server -> duelist.hits);
+			dealt += 20 - his;
+			if (his <= 0 && mine > 0) {
+				won++;
+			}
+			story.append(String.format("%s%s in %.1f s, %.0f health left, hit %d times", round == 0 ? "" : "; ", his <= 0 ? "won" : mine <= 0 ? "LOST (he has " + Math.round(his) + ")" : "no end (he has " + Math.round(his) + ")", ticks / 20.0, mine, hits));
+			context.runOnClient(c -> modules.forEach(module -> module.setEnabled(false)));
+			test.host().runOnServer(server -> duelist.leave());
+			context.waitTicks(4);
+			if (client(c -> c.player.isDeadOrDying() || c.screen instanceof net.minecraft.client.gui.screens.DeathScreen)) {
+				context.runOnClient(c -> c.player.respawn());
+				context.waitTicks(30);
+			}
+		}
+		command("gamerule natural_health_regeneration true");
+		boolean still = modules.equals(java.util.List.of(Modules.AURA)) || modules.equals(java.util.List.of(Modules.AURA, Modules.SHIELD_BREAKER));
+		check(won >= (still ? 1 : 2) || still && dealt > 36, String.format("(%d of 3, %.0f damage) ", won, dealt) + name + (shield ? " against shield and sword: " : " against a sword: ") + story);
+	}
+
+	/** Only some of them: the name of the part ends with their numbers, for example rage-duels-0-4. */
+	private String chosen = "";
+
+	private boolean wants(int number) {
+		return chosen.isEmpty() || java.util.List.of(chosen.split("-")).contains(String.valueOf(number));
+	}
+
+	private void duels() {
+		String[] none = {};
+		if (wants(0)) duel("Kill Aura", false, none, java.util.List.of(Modules.AURA));
+		if (wants(1)) duel("Kill Aura and Target Strafe", false, none, java.util.List.of(Modules.AURA, Modules.TARGET_STRAFE));
+		if (wants(2)) duel("Kill Aura and Shield Breaker", true, none, java.util.List.of(Modules.AURA, Modules.SHIELD_BREAKER));
+		if (wants(3)) duel("HvH Modus", true, none, java.util.List.of(Modules.HVH_MODE));
+		if (wants(4)) duel("Sword PvP", false, none, java.util.List.of(Modules.SWORD_PVP));
+		if (wants(5)) duel("Sword PvP", true, none, java.util.List.of(Modules.SWORD_PVP));
+		if (wants(6)) duel("SMP PvP", true, new String[] {"weapon.offhand with minecraft:shield", "hotbar.3 with minecraft:ender_pearl 16"}, java.util.List.of(Modules.SMP_PVP));
+		if (wants(7)) duel("UHC PvP", false, new String[] {"hotbar.3 with minecraft:bow", "hotbar.4 with minecraft:fishing_rod", "inventory.0 with minecraft:arrow 64"}, java.util.List.of(Modules.UHC_PVP));
+		if (wants(8)) duel("Mace PvP", true, new String[] {"hotbar.3 with minecraft:mace", "hotbar.4 with minecraft:wind_charge 64"}, java.util.List.of(Modules.MACE_PVP));
+		if (wants(9)) duel("Crystal PvP", false, new String[] {"hotbar.3 with minecraft:end_crystal 64", "hotbar.4 with minecraft:obsidian 64", "inventory.0 with minecraft:totem_of_undying", "inventory.1 with minecraft:totem_of_undying"},
+				java.util.List.of(Modules.CRYSTAL_PVP));
+		context.runOnClient(c -> Modules.IGNORE_NPCS.restoreDefaults());
+		repairGround();
 	}
 
 	// ------------------------------------------------------------------ crystals

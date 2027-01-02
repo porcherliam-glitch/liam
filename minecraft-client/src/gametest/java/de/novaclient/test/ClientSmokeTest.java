@@ -38,6 +38,7 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext testContext) {
+		testContext.runOnClient(c -> de.novaclient.ui.clickgui.WelcomeScreen.remember());
 		context = testContext;
 		input = context.getInput();
 		String part = System.getProperty("nova.test", "all");
@@ -166,6 +167,9 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 			if (all || part.equals("chores")) {
 				more.chores();
 			}
+			if (all || part.equals("interface") || part.equals("start")) {
+				interfaceTest.quickStart();
+			}
 			if (all || part.equals("interface")) {
 				interfaceTest.menu();
 				interfaceTest.hudEditor();
@@ -226,6 +230,7 @@ public final class ClientSmokeTest implements FabricClientGameTest {
 				case "real-combat" -> new RealCombatTest(this, context, world).combat();
 				case "real-seeing" -> new RealCombatTest(this, context, world).seeing();
 				case "real-costs" -> test.costs();
+				case "real-gallery" -> test.gallery();
 				case "real-walk" -> test.walking();
 				case "real-fight" -> test.fighting(false);
 				case "real-smash" -> test.fighting(true);

@@ -46,6 +46,45 @@ final class InterfaceTest {
 		this.input = context.getInput();
 	}
 
+	/** The three questions of the first start. */
+	void quickStart() {
+		input.resizeWindow(1280, 720);
+		context.waitTicks(5);
+		context.runOnClient(c -> Modules.all().forEach(Module::restoreDefaults));
+		context.setScreen(de.novaclient.ui.clickgui.WelcomeScreen::new);
+		context.waitTicks(20);
+		shot("nova-00-start");
+		clickPoint(start(screen -> screen.answerCenter(0, 1)));
+		context.waitTicks(30);
+		check(client(c -> Modules.SWORDS.isEnabled() && Modules.SKY.isEnabled()), "the quick start shows a look at once");
+		shot("nova-00-start-anime");
+		clickPoint(start(screen -> screen.answerCenter(0, 0)));
+		context.waitTick();
+		check(client(c -> !Modules.SWORDS.isEnabled() && !Modules.SKY.isEnabled()), "the plain look takes it away again");
+		clickPoint(start(screen -> screen.answerCenter(0, 2)));
+		clickPoint(start(screen -> screen.answerCenter(1, 3)));
+		clickPoint(start(screen -> screen.answerCenter(2, 0)));
+		context.waitTicks(5);
+		clickPoint(start(de.novaclient.ui.clickgui.WelcomeScreen::doneCenter));
+		context.waitTicks(5);
+		check(client(c -> c.screen instanceof ClickGuiScreen && Modules.HVH_MODE.key() == GLFW.GLFW_KEY_R && Modules.PERFORMANCE.isEnabled() && Modules.SWORDS.isEnabled() && !Modules.LOOK_PACK.isEnabled()
+				&& !Modules.RAGE_AURA.isEnabled()), "the answers are applied and the menu opens");
+		context.setScreen(() -> null);
+		input.resizeWindow(854, 480);
+		context.waitTicks(5);
+		context.setScreen(de.novaclient.ui.clickgui.WelcomeScreen::new);
+		context.waitTicks(20);
+		shot("nova-00-start-small");
+		context.setScreen(() -> null);
+		context.runOnClient(c -> Modules.all().forEach(Module::restoreDefaults));
+		input.resizeWindow(1280, 720);
+		context.waitTicks(5);
+	}
+
+	private float[] start(java.util.function.Function<de.novaclient.ui.clickgui.WelcomeScreen, float[]> place) {
+		return context.computeOnClient(c -> place.apply((de.novaclient.ui.clickgui.WelcomeScreen) c.screen));
+	}
+
 	void menu() {
 		input.resizeWindow(1280, 720);
 		context.waitTicks(5);

@@ -16,6 +16,7 @@ import de.novaclient.util.Aim;
 import de.novaclient.util.Walker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
@@ -24,6 +25,7 @@ public final class TargetStrafeModule extends TargetingModule implements WorldEf
 	private final ModeSetting when = mode("when", "Wann", "Sobald ein Gegner nah ist", "Solange du W hältst", "Solange du springst", "Erst nach dem ersten Treffer");
 	private final NumberSetting range = number("range", "Ab Entfernung zum Gegner", 6, 3, 16, 0.5);
 	private final NumberSetting distance = number("distance", "Abstand halten", 2.6, 1, 6, 0.1);
+	private final NumberSetting charging = number("charging", "Beim Nachladen weiter weg (Blöcke)", 1, 0, 3, 0.1);
 	private final ModeSetting speed = mode("speed", "Tempo", "Sprint", "Gehen", "Eigenes Tempo");
 	private final NumberSetting own = number("own", "Eigenes Tempo", 0.32, 0.1, 0.9, 0.01);
 	private final ModeSetting side = mode("side", "Richtung", "Wechselt an Hindernissen", "Zufällig", "Immer links", "Immer rechts", "Mit A und D");
@@ -90,12 +92,15 @@ public final class TargetStrafeModule extends TargetingModule implements WorldEf
 		if (player.horizontalCollision && changed > 6 && side.index() < 2) {
 			turn();
 		}
-		Vec3 way = Circling.way(player.position(), target.position(), distance.get(), direction);
+		// While the weapon charges there is nothing to win close to the opponent.
+		boolean empty = player.getAttackStrengthScale(0) < 0.7F && player.getMainHandItem().has(DataComponents.WEAPON);
+		double radius = distance.get() + (empty ? charging.get() : 0);
+		Vec3 way = Circling.way(player.position(), target.position(), radius, direction);
 		if (edges.on() && player.onGround() && !Circling.isSafe(client.level, player.position(), way)) {
 			if (changed > 6) {
 				turn();
 			}
-			way = Circling.way(player.position(), target.position(), distance.get(), direction);
+			way = Circling.way(player.position(), target.position(), radius, direction);
 			if (!Circling.isSafe(client.level, player.position(), way)) {
 				return;
 			}

@@ -27,16 +27,17 @@ void main() {
     // A cut through the picture: both halves move apart along a slanted line.
     float side = sign(q.y * 1.0 + q.x * 0.55);
     q += side * vec2(0.55, -1.0) * 0.5 * SPLIT * -0.06 + side * vec2(1.0, 0.55) * SPLIT * 0.012;
-    vec2 at = q + 0.5;
     vec3 color = vec3(0.0);
-    float total = 0.0;
-    for (int i = 0; i < 8; i++) {
-        float k = float(i) / 7.0;
-        float pull = RUSH * k * dot(q, q) * 0.45;
-        vec2 p = 0.5 + q * (1.0 - pull);
-        vec2 shift = q * length(q) * ABERRATION * 0.11;
-        color += vec3(texture(Sampler0, p + shift).r, texture(Sampler0, p).g, texture(Sampler0, p - shift).b);
-        total += 1.0;
+    vec3 total = vec3(0.0);
+    vec2 drift = q * length(q) * ABERRATION * 0.16;
+    float start = hash(dot(floor(gl_FragCoord.xy), vec2(0.754, 0.569)));
+    for (int i = 0; i < 12; i++) {
+        float k = (float(i) + start) / 12.0;
+        // Red on one side, blue on the other, everything in between: no doubled edges
+        vec3 part = clamp(vec3(1.5 - 3.0 * abs(k - 0.15), 1.5 - 3.0 * abs(k - 0.5), 1.5 - 3.0 * abs(k - 0.85)), 0.0, 1.0);
+        vec2 p = 0.5 + q * (1.0 - RUSH * k * dot(q, q) * 0.45) + drift * (0.5 - k);
+        color += texture(Sampler0, clamp(p, 0.001, 0.999)).rgb * part;
+        total += part;
     }
     color /= total;
     vec2 wide = (uv - 0.5) * vec2(ASPECT, 1.0);
